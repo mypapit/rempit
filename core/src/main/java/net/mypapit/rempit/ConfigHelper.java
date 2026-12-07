@@ -19,7 +19,7 @@ public class ConfigHelper {
 	private static final String KEY_BIKE_CLASS = "bike_class";
 
 	public enum BikeClass {
-		KAPCAI_150("Kapcai 150", 0.80f, 135f, 38f, 0.60f, 82f, 1.08f, 1),
+		KAPCAI_125("Kapcai 125", 0.80f, 135f, 38f, 0.60f, 82f, 1.08f, 1),
 		SPORT_250("Sport 250", 0.90f, 165f, 44f, 0.80f, 96f, 1.12f, 2),
 		SUPERBIKE_1000("Superbike 1000", 1.00f, 200f, 50f, 1.00f, 110f, 1.00f, 0);
 
@@ -42,6 +42,21 @@ public class ConfigHelper {
 			this.supermanThreshold = supermanThreshold;
 			this.enginePitchScale = enginePitchScale;
 			this.liveryId = liveryId;
+		}
+
+		/**
+		 * Resolves a stored enum name or display label, including labels saved by older
+		 * builds (the Kapcai was called "Kapcai 150" / KAPCAI_150 before it became a 125).
+		 * Returns null when nothing matches.
+		 */
+		public static BikeClass fromStoredName(String raw) {
+			if (raw == null) return null;
+			String key = raw.trim();
+			if (key.equals("KAPCAI_150") || key.equalsIgnoreCase("Kapcai 150")) return KAPCAI_125;
+			for (BikeClass bc : values()) {
+				if (bc.name().equals(key) || bc.displayName.equalsIgnoreCase(key)) return bc;
+			}
+			return null;
 		}
 	}
 
@@ -260,11 +275,8 @@ public class ConfigHelper {
 
 	public static BikeClass getBikeClass() {
 		String saved = prefs().getString(KEY_BIKE_CLASS, BikeClass.SUPERBIKE_1000.name());
-		try {
-			return BikeClass.valueOf(saved);
-		} catch (IllegalArgumentException e) {
-			return BikeClass.SUPERBIKE_1000;
-		}
+		BikeClass bc = BikeClass.fromStoredName(saved);
+		return bc != null ? bc : BikeClass.SUPERBIKE_1000;
 	}
 
 	public static void setBikeClass(BikeClass bikeClass) {

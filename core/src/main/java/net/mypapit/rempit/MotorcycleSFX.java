@@ -65,7 +65,7 @@ public class MotorcycleSFX {
 	public void initAudio(RempitAudioEngine audioEngine) {
 		if (audioEngine == null || !audioEngine.isInitialized()) return;
 		this.audioEngine = audioEngine;
-		twoStrokeProfile = motorcycle.getBikeClass() == ConfigHelper.BikeClass.KAPCAI_150;
+		twoStrokeProfile = motorcycle.getBikeClass() == ConfigHelper.BikeClass.KAPCAI_125;
 
 		soundIdle = createLoop(audioEngine,
 				twoStrokeProfile ? "data/kapcaiIdleSound.wav" : "data/engineSoundIdle.wav", 3f, 85f, 1.0f);
