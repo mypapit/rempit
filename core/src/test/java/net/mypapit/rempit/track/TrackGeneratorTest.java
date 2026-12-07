@@ -79,6 +79,40 @@ class TrackGeneratorTest {
 	}
 
 	@Test
+	void classicPresetMatchesOriginalRaceParameters() {
+		assertEquals(fingerprint(raceGenerator(7).generate()),
+				fingerprint(CircuitPreset.CLASSIC.createGenerator(7).generate()));
+	}
+
+	@Test
+	void everyCircuitPresetIsBoundedAndComplete() {
+		assertTimeoutPreemptively(Duration.ofSeconds(120), () -> {
+			for (CircuitPreset preset : CircuitPreset.values()) {
+				long worst = 0;
+				for (int seed = 0; seed < 200; seed++) {
+					long t0 = System.nanoTime();
+					TrackGenerator tg = preset.createGenerator(seed);
+					TrackData td = tg.generate();
+					long ms = (System.nanoTime() - t0) / 1_000_000;
+					worst = Math.max(worst, ms);
+					assertTrue(ms < 1500, preset + " seed " + seed + " took " + ms + " ms");
+					assertTrackIsContiguous(td, tg.trackLen, seed);
+				}
+				System.out.println(preset + " worst ms=" + worst);
+			}
+		});
+	}
+
+	@Test
+	void presetsProduceDifferentLayoutsForSameSeed() {
+		java.util.Set<String> prints = new java.util.HashSet<String>();
+		for (CircuitPreset preset : CircuitPreset.values()) {
+			prints.add(fingerprint(preset.createGenerator(4242).generate()));
+		}
+		assertEquals(CircuitPreset.values().length, prints.size());
+	}
+
+	@Test
 	void generatorRestoresCallerRandomAfterReseeding() {
 		TrackGenerator tg = raceGenerator(2);
 		IRandom original = tg.random;

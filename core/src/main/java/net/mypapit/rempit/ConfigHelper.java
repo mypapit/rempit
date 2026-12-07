@@ -3,6 +3,8 @@ package net.mypapit.rempit;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Preferences;
 
+import net.mypapit.rempit.track.CircuitPreset;
+
 public class ConfigHelper {
 	public static final String PREFS_NAME = "net.mypapit.rempit.prefs";
 	public static final int DEFAULT_TRACK_SEED = 999939;
@@ -17,6 +19,8 @@ public class ConfigHelper {
 	private static final String KEY_TRACK_SEED = "track_seed";
 	private static final String KEY_USE_CUSTOM_SEED = "use_custom_seed";
 	private static final String KEY_BIKE_CLASS = "bike_class";
+	private static final String KEY_GAME_MODE = "game_mode";
+	private static final String KEY_CIRCUIT = "circuit_preset";
 
 	public enum BikeClass {
 		KAPCAI_125("Kapcai 125", 0.80f, 135f, 38f, 0.60f, 82f, 1.08f, 1),
@@ -80,6 +84,29 @@ public class ConfigHelper {
 			this.defaultAntiAliasing = defaultAntiAliasing;
 			this.blurPasses = blurPasses;
 			this.maxMotionBlur = maxMotionBlur;
+		}
+	}
+
+	/** What a run is scored on. */
+	public enum GameMode {
+		TIME("Time Attack", "Race the clock to the finish line"),
+		STUNTS("Stunt Show", "Chain tricks for marks, then finish");
+
+		public final String displayName;
+		public final String tagline;
+
+		GameMode(String displayName, String tagline) {
+			this.displayName = displayName;
+			this.tagline = tagline;
+		}
+
+		public static GameMode fromStoredName(String raw) {
+			if (raw != null) {
+				for (GameMode m : values()) {
+					if (m.name().equals(raw.trim())) return m;
+				}
+			}
+			return null;
 		}
 	}
 
@@ -282,6 +309,28 @@ public class ConfigHelper {
 	public static void setBikeClass(BikeClass bikeClass) {
 		Preferences p = prefs();
 		p.putString(KEY_BIKE_CLASS, bikeClass.name());
+		p.flush();
+	}
+
+	public static GameMode getGameMode() {
+		GameMode m = GameMode.fromStoredName(prefs().getString(KEY_GAME_MODE, GameMode.STUNTS.name()));
+		return m != null ? m : GameMode.STUNTS;
+	}
+
+	public static void setGameMode(GameMode mode) {
+		Preferences p = prefs();
+		p.putString(KEY_GAME_MODE, mode.name());
+		p.flush();
+	}
+
+	public static CircuitPreset getCircuit() {
+		CircuitPreset c = CircuitPreset.fromStoredName(prefs().getString(KEY_CIRCUIT, CircuitPreset.CLASSIC.name()));
+		return c != null ? c : CircuitPreset.CLASSIC;
+	}
+
+	public static void setCircuit(CircuitPreset circuit) {
+		Preferences p = prefs();
+		p.putString(KEY_CIRCUIT, circuit.name());
 		p.flush();
 	}
 }

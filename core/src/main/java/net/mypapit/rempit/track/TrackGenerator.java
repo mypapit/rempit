@@ -13,6 +13,8 @@ public class TrackGenerator {
 	public int turnAngleSmoothFactor = 2;
 	public float turnAngleZeroFactor = 0.2f;
 	public float sharpAngleReference = 75;
+	/** Largest single turn in degrees. 90 keeps the original Motoman layout. */
+	public float maxTurnAngle = 90;
 	public float trackLen = 100;
 	public float segLen = 1;
 	public float segWidth = 1;
@@ -65,7 +67,7 @@ public class TrackGenerator {
 			return lastTurnAngle;
 		}
 		float a = random.next();
-		a = Math.max(0, -turnAngleZeroFactor + a * (1 + turnAngleZeroFactor)) * 90;
+		a = Math.max(0, -turnAngleZeroFactor + a * (1 + turnAngleZeroFactor)) * maxTurnAngle;
 		float signedA = a * (random.next() > 0.5f ? 1 : -1);
 		if (a < sharpAngleReference) {
 			lastTurnAngle = signedA;

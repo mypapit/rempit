@@ -5,7 +5,7 @@ import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.physics.bullet.Bullet;
 import net.mypapit.rempit.audio.PlatformAudioHook;
 import net.mypapit.rempit.audio.RempitAudioEngine;
-import net.mypapit.rempit.track.BasicRandom;
+import net.mypapit.rempit.track.CircuitPreset;
 import net.mypapit.rempit.track.TrackGenerator;
 
 public class MotomanGame extends Game {
@@ -17,6 +17,8 @@ public class MotomanGame extends Game {
 	private int genTrackSegmentsSeed = ConfigHelper.DEFAULT_TRACK_SEED;
 	private int lastRaceSeed = ConfigHelper.DEFAULT_TRACK_SEED;
 	private ConfigHelper.BikeClass lastRaceBike = ConfigHelper.BikeClass.SUPERBIKE_1000;
+	private CircuitPreset lastRaceCircuit = CircuitPreset.CLASSIC;
+	private ConfigHelper.GameMode lastRaceMode = ConfigHelper.GameMode.STUNTS;
 
 	public MotomanGame() {
 		this(null, false, false, false, false, false, null, null);
@@ -174,6 +176,14 @@ public class MotomanGame extends Game {
 		return lastRaceBike;
 	}
 
+	public CircuitPreset getLastRaceCircuit() {
+		return lastRaceCircuit;
+	}
+
+	public ConfigHelper.GameMode getLastRaceMode() {
+		return lastRaceMode;
+	}
+
 	public void startNewRace(boolean baselineRun, boolean bulletVerifyRun, boolean stuntVerifyRun, boolean visualVerifyRun, boolean audioVerifyRun) {
 		boolean deterministicHarness = baselineRun || bulletVerifyRun || stuntVerifyRun || visualVerifyRun || audioVerifyRun;
 		lastRaceBike = resolveBikeClass(deterministicHarness);
@@ -252,14 +262,10 @@ public class MotomanGame extends Game {
 		}
 		lastRaceSeed = seed;
 		com.badlogic.gdx.Gdx.app.log("REMPIT_SEED", "seed=" + seed + " custom=" + (!deterministicHarness && ConfigHelper.isUseCustomSeed()));
-		TrackGenerator trackGenerator = new TrackGenerator();
-		trackGenerator.random = new BasicRandom(seed);
-		trackGenerator.trackDataRandomSeed = seed;
-		trackGenerator.trackLen = 500;
-		trackGenerator.turnAngleZeroFactor = 0.3f;
-		trackGenerator.segLen = 2;
-		trackGenerator.segWidth = 1;
-		trackGenerator.segPad = 0.5f;
+		CircuitPreset circuit = deterministicHarness ? CircuitPreset.CLASSIC : ConfigHelper.getCircuit();
+		lastRaceCircuit = circuit;
+		lastRaceMode = deterministicHarness ? ConfigHelper.GameMode.STUNTS : ConfigHelper.getGameMode();
+		TrackGenerator trackGenerator = circuit.createGenerator(seed);
 		return trackGenerator;
 	}
 

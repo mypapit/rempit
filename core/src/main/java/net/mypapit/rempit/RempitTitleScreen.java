@@ -35,7 +35,6 @@ import com.crashinvaders.vfx.effects.GaussianBlurEffect.BlurType;
 import net.mypapit.rempit.ConfigHelper.BikeClass;
 import net.mypapit.rempit.ConfigHelper.RideTime;
 import net.mypapit.rempit.RempitUiTheme.SpringState;
-import net.mypapit.rempit.track.BasicRandom;
 import net.mypapit.rempit.track.TrackData;
 import net.mypapit.rempit.track.TrackGenerator;
 import net.mypapit.rempit.track.TrackSegment;
@@ -288,14 +287,7 @@ public class RempitTitleScreen implements Screen {
 		if (titleTrack != null) {
 			titleTrack.dispose();
 		}
-		TrackGenerator tg = new TrackGenerator();
-		tg.random = new BasicRandom(previewSeed);
-		tg.trackDataRandomSeed = previewSeed;
-		tg.trackLen = 60;
-		tg.turnAngleZeroFactor = 0.3f;
-		tg.segLen = 2;
-		tg.segWidth = 1;
-		tg.segPad = 0.5f;
+		TrackGenerator tg = ConfigHelper.getCircuit().createPreviewGenerator(previewSeed);
 		TrackData td = tg.generate();
 		titleTrack = new Track(td, 2);
 
