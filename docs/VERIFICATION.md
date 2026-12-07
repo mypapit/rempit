@@ -57,4 +57,5 @@ On the phone, after installing the debug APK:
 7. **Highscores**: old scores appear under Stunt Show / Classic Circuit. RACE on a row loads that track, circuit, mode and bike.
 8. **Exhaust**: Kapcai 125 leaves thick blue-white smoke (also at idle); Sport 250 and Superbike 1000 only light vapour on hard throttle.
 9. **Engine sound**: Sport 250 has its own parallel-twin beat (uneven double pulse at idle, smooth rasp at high revs), different from the Kapcai two-stroke and the Superbike four.
-10. Re-run the existing harnesses in section 3, especially `stunt_verify` (combo banking changed how stunt points are held).
+10. **Turbo**: on Sport 250 and Superbike 1000, hold throttle and hear a whistle rise about 1 s behind the revs; lift off at speed and hear a `pssh` blow-off (louder on the Superbike). Kapcai 125 has no turbo sound.
+11. Re-run the existing harnesses in section 3, especially `stunt_verify` (combo banking changed how stunt points are held).

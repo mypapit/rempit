@@ -265,10 +265,10 @@ public class RempitTitleMenu {
 		case KAPCAI_125:
 			return "Two-stroke underbone. Light, loud, cheeky";
 		case SPORT_250:
-			return "Twin-cylinder all-rounder. Best marks";
+			return "Turbo twin all-rounder. Best marks";
 		case SUPERBIKE_1000:
 		default:
-			return "Litre-class rocket. Pure top speed";
+			return "Turbo litre rocket. Pure top speed";
 		}
 	}
 

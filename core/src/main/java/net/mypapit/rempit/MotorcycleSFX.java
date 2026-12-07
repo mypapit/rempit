@@ -54,6 +54,14 @@ public class MotorcycleSFX {
 	private boolean twoStrokeProfile = false;
 	/** Sport 250 parallel-twin loops (tools/audio/synth_sport250_twin.py). */
 	private boolean twinProfile = false;
+	/** Turbo spool whine loop and blow-off one-shot (tools/audio/synth_turbo.py). */
+	private MASound soundTurboWhine;
+	private MASound soundTurboBlowOff;
+	/** 0 = no turbo (Kapcai), otherwise overall turbo loudness for this bike. */
+	private float turboGain = 0f;
+	/** Current boost 0..1: builds with throttle and revs, falls when the throttle closes. */
+	private float turboBoost = 0f;
+	private boolean turboLastThrottle = false;
 
 	public MotorcycleSFX(Motorcycle motorcycle, BackfireReporter backfireReporter) {
 		this.motorcycle = motorcycle;
@@ -94,12 +102,69 @@ public class MotorcycleSFX {
 		soundScreech = audioEngine.createWorldSound("data/tyreScreechSound.wav", false, 4f, 100f, 1.0f);
 		soundStuntCue = audioEngine.createWorldSound("data/stuntCueSound.wav", false, 4f, 95f, 1.0f);
 
+		turboGain = turboGainFor(motorcycle.getBikeClass());
+		if (turboGain > 0f) {
+			soundTurboWhine = createLoop(audioEngine, "data/turboWhineSound.wav", 3f, 80f, 1.0f);
+			soundTurboBlowOff = audioEngine.createWorldSound("data/turboBlowOffSound.wav", false, 3f, 90f, 1.0f);
+		}
+
 		updateSourcePositions();
 		playLoopSilent(soundIdle);
 		playLoopSilent(soundDryClutch);
 		playLoopSilent(soundExhaust);
 		playLoopSilent(soundCrankShaft);
 		playLoopSilent(soundBrakeDisc);
+		playLoopSilent(soundTurboWhine);
+	}
+
+	/** Turbo loudness per bike. The two-stroke Kapcai has none. */
+	public static float turboGainFor(ConfigHelper.BikeClass bike) {
+		switch (bike) {
+		case SUPERBIKE_1000:
+			return 1.0f;
+		case SPORT_250:
+			return 0.7f;
+		case KAPCAI_125:
+		default:
+			return 0f;
+		}
+	}
+
+	/** Boost after one frame: spools up with throttle and revs (about 0.8 s lag), bleeds off fast when closed. */
+	public static float nextTurboBoost(float boost, boolean throttle, float engineOutput, float delta) {
+		float target = throttle ? Math.max(0f, Math.min(1f, 0.25f + engineOutput * 0.9f)) : 0f;
+		float rate = target > boost ? 1.25f : 3.5f;
+		float step = rate * delta;
+		if (Math.abs(target - boost) <= step) return target;
+		return boost + Math.signum(target - boost) * step;
+	}
+
+	/** True when a throttle lift should fire the blow-off valve. */
+	public static boolean shouldBlowOff(boolean wasThrottle, boolean throttle, float boost) {
+		return wasThrottle && !throttle && boost >= 0.4f;
+	}
+
+	private void updateTurbo(float delta, float engineOutput, int engineGearOrder) {
+		if (soundTurboWhine == null) return;
+		boolean throttle = !motorcycle.state.isStandBy && motorcycle.getEngineAndBrakeMeter() > 0;
+		float boostBefore = turboBoost;
+		turboBoost = nextTurboBoost(turboBoost, throttle, engineOutput, delta);
+		boolean upshift = engineGearOrder > lastEngineGearOrder && boostBefore >= 0.55f;
+		if (shouldBlowOff(turboLastThrottle, throttle, boostBefore)) {
+			playOneShot(soundTurboBlowOff, Math.min(1f, turboGain * (0.45f + boostBefore * 0.55f)));
+			turboBoost *= 0.3f;
+		} else if (upshift) {
+			playOneShot(soundTurboBlowOff, Math.min(1f, turboGain * 0.35f));
+			turboBoost *= 0.7f;
+		}
+		turboLastThrottle = throttle;
+		float b = turboBoost;
+		soundTurboWhine.setVolume(turboGain * 0.55f * b * b);
+		soundTurboWhine.setPitch(Math.min(2.4f, 0.55f + b * 1.25f));
+	}
+
+	public float getTurboBoost() {
+		return turboBoost;
 	}
 
 	private static MASound createLoop(RempitAudioEngine engine, String path, float minDist, float maxDist, float rolloff) {
@@ -123,6 +188,8 @@ public class MotorcycleSFX {
 		if (soundDryClutch != null) soundDryClutch.setPosition(tmpChassisPos.x, tmpChassisPos.y + 0.5f, tmpChassisPos.z);
 		if (soundCrankShaft != null) soundCrankShaft.setPosition(tmpChassisPos.x, tmpChassisPos.y + 0.5f, tmpChassisPos.z);
 		if (soundCrash != null) soundCrash.setPosition(tmpChassisPos.x, tmpChassisPos.y + 0.8f, tmpChassisPos.z);
+		if (soundTurboWhine != null) soundTurboWhine.setPosition(tmpChassisPos.x, tmpChassisPos.y + 0.6f, tmpChassisPos.z);
+		if (soundTurboBlowOff != null) soundTurboBlowOff.setPosition(tmpChassisPos.x, tmpChassisPos.y + 0.6f, tmpChassisPos.z);
 		if (soundStuntCue != null) soundStuntCue.setPosition(tmpChassisPos.x, tmpChassisPos.y + 1.0f, tmpChassisPos.z);
 
 		tmpExhaustPos.set(motorcycle.backfirePos).mul(motorcycle.state.lean).mul(motorcycle.state.pos);
@@ -201,6 +268,7 @@ public class MotorcycleSFX {
 		if (soundCrankShaft != null && !soundCrankShaft.isPlaying()) soundCrankShaft.play();
 		if (soundDryClutch != null && !soundDryClutch.isPlaying()) soundDryClutch.play();
 		if (soundBrakeDisc != null && !soundBrakeDisc.isPlaying()) soundBrakeDisc.play();
+		if (soundTurboWhine != null && !soundTurboWhine.isPlaying()) soundTurboWhine.play();
 	}
 
 	private void muteMainSFX() {
@@ -209,6 +277,9 @@ public class MotorcycleSFX {
 		if (soundCrankShaft != null) soundCrankShaft.setVolume(0f);
 		if (soundDryClutch != null) soundDryClutch.setVolume(0f);
 		if (soundBrakeDisc != null) soundBrakeDisc.setVolume(0f);
+		if (soundTurboWhine != null) soundTurboWhine.setVolume(0f);
+		turboBoost = 0f;
+		turboLastThrottle = false;
 		if (soundKneeDragging != null) soundKneeDragging.stop();
 		if (soundKneeDragging2 != null) soundKneeDragging2.stop();
 	}
@@ -350,6 +421,8 @@ public class MotorcycleSFX {
 			lastEngineOutput = engineOutput;
 		}
 
+		updateTurbo(delta, engineOutput, engineGearOrder);
+
 		if (engineGearOrder < lastEngineGearOrder) {
 			backFireTime = 0.5f;
 			backFireSize = 0.25f;
@@ -437,7 +510,11 @@ public class MotorcycleSFX {
 		halfClutchPitch = 0;
 		lastExhaustPitch = 0;
 		lastMotorcycleStandBy = false;
+		turboBoost = 0f;
+		turboLastThrottle = false;
 
+		if (soundTurboWhine != null) soundTurboWhine.setVolume(0f);
+		if (soundTurboBlowOff != null) soundTurboBlowOff.stop();
 		if (soundKneeDragging != null) soundKneeDragging.stop();
 		if (soundKneeDragging2 != null) soundKneeDragging2.stop();
 		if (soundBackfire != null) soundBackfire.stop();
@@ -460,6 +537,8 @@ public class MotorcycleSFX {
 		audioEngine.disposeSound(soundCrash); soundCrash = null;
 		audioEngine.disposeSound(soundScreech); soundScreech = null;
 		audioEngine.disposeSound(soundStuntCue); soundStuntCue = null;
+		audioEngine.disposeSound(soundTurboWhine); soundTurboWhine = null;
+		audioEngine.disposeSound(soundTurboBlowOff); soundTurboBlowOff = null;
 		audioEngine = null;
 	}
 }
