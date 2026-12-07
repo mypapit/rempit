@@ -52,6 +52,8 @@ public class MotorcycleSFX {
 	private MASound soundScreech;
 	private MASound soundStuntCue;
 	private boolean twoStrokeProfile = false;
+	/** Sport 250 parallel-twin loops (tools/audio/synth_sport250_twin.py). */
+	private boolean twinProfile = false;
 
 	public MotorcycleSFX(Motorcycle motorcycle, BackfireReporter backfireReporter) {
 		this.motorcycle = motorcycle;
@@ -62,18 +64,26 @@ public class MotorcycleSFX {
 		return twoStrokeProfile;
 	}
 
+	public boolean isTwinProfile() {
+		return twinProfile;
+	}
+
 	public void initAudio(RempitAudioEngine audioEngine) {
 		if (audioEngine == null || !audioEngine.isInitialized()) return;
 		this.audioEngine = audioEngine;
 		twoStrokeProfile = motorcycle.getBikeClass() == ConfigHelper.BikeClass.KAPCAI_125;
+		twinProfile = motorcycle.getBikeClass() == ConfigHelper.BikeClass.SPORT_250;
 
 		soundIdle = createLoop(audioEngine,
-				twoStrokeProfile ? "data/kapcaiIdleSound.wav" : "data/engineSoundIdle.wav", 3f, 85f, 1.0f);
+				twoStrokeProfile ? "data/kapcaiIdleSound.wav"
+						: twinProfile ? "data/sport250IdleSound.wav" : "data/engineSoundIdle.wav", 3f, 85f, 1.0f);
 		soundDryClutch = createLoop(audioEngine, "data/dryClutchSound.wav", 3f, 85f, 1.0f);
 		soundExhaust = createLoop(audioEngine,
-				twoStrokeProfile ? "data/kapcaiExhaustSound.wav" : "data/engineSoundC.wav", 3f, 95f, 1.0f);
+				twoStrokeProfile ? "data/kapcaiExhaustSound.wav"
+						: twinProfile ? "data/sport250ExhaustSound.wav" : "data/engineSoundC.wav", 3f, 95f, 1.0f);
 		soundCrankShaft = createLoop(audioEngine,
-				twoStrokeProfile ? "data/kapcaiCrankSound.wav" : "data/engineSound2B.wav", 3f, 85f, 1.0f);
+				twoStrokeProfile ? "data/kapcaiCrankSound.wav"
+						: twinProfile ? "data/sport250CrankSound.wav" : "data/engineSound2B.wav", 3f, 85f, 1.0f);
 		soundBrakeDisc = createLoop(audioEngine, "data/brakeDiscSound.wav", 3f, 85f, 1.0f);
 
 		soundBackfire = audioEngine.createWorldSound(

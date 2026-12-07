@@ -50,10 +50,11 @@ On the phone, after installing the debug APK:
 
 1. **Title menu**: REMPIT! logo, RIDE! button, Race Setup panel. Cycle Mode, Circuit and Bike with `<` `>`; the blurred backdrop track changes when the circuit changes. Text must not clip on 20:9 screens or around the camera cutout.
 2. **Track Code**: CHANGE opens the code screen. Type `228309`, LOCK IN, ride. The race must load in under 1 s (it used to hang for about a minute).
-3. **Circuits**: ride each of Classic Circuit, Highway Sprint, Touge Hairpins and Stunt Strip once. Check barriers, lamps and the minimap look right on the new layouts.
+3. **Circuits**: ride each of Classic Circuit, Highway Sprint, Touge Hairpins, Stunt Strip and GP Circuit once. GP Circuit should feel like a real track: a main straight, then 90 degree corners, hairpins and chicanes joined by straights. Check barriers, lamps and the minimap look right on the new layouts.
 4. **Combo**: chain Wheelie then Superman within 2.5 s and confirm `x2 COMBO`; crash with an open combo and confirm `BAIL! -N`.
 5. **Rev bar**: gear number climbs 1 to 6, segments fill and flash at the shift point.
 6. **Time Attack**: clock shows `TIME`, a crash adds 3 s, finish shows the big time, second run on the same code shows `PB`.
 7. **Highscores**: old scores appear under Stunt Show / Classic Circuit. RACE on a row loads that track, circuit, mode and bike.
 8. **Exhaust**: Kapcai 125 leaves thick blue-white smoke (also at idle); Sport 250 and Superbike 1000 only light vapour on hard throttle.
-9. Re-run the existing harnesses in section 3, especially `stunt_verify` (combo banking changed how stunt points are held).
+9. **Engine sound**: Sport 250 has its own parallel-twin beat (uneven double pulse at idle, smooth rasp at high revs), different from the Kapcai two-stroke and the Superbike four.
+10. Re-run the existing harnesses in section 3, especially `stunt_verify` (combo banking changed how stunt points are held).
