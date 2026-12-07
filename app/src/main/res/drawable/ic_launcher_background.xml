@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Full-bleed midnight indigo radial gradient -->
+    <path android:pathData="M0,0 L108,0 L108,108 L0,108 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="54"
+                android:centerY="48"
+                android:gradientRadius="68"
+                android:startColor="#243E78"
+                android:centerColor="#132140"
+                android:endColor="#080D1A" />
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle full-bleed amber speed chevrons echoing Rempit! track barriers -->
+    <path
+        android:pathData="M-8,86 L46,32 L58,32 L4,86 Z"
+        android:fillColor="#FFB84D"
+        android:fillAlpha="0.11" />
+    <path
+        android:pathData="M14,116 L94,36 L108,36 L28,116 Z"
+        android:fillColor="#FFB84D"
+        android:fillAlpha="0.14" />
+    <path
+        android:pathData="M48,116 L116,48 L116,66 L66,116 Z"
+        android:fillColor="#FFB84D"
+        android:fillAlpha="0.10" />
+
+    <!-- Soft amber horizon arc behind the wheelie silhouette -->
+    <path android:pathData="M0,74 Q54,60 108,78 L108,108 L0,108 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="54"
+                android:startY="64"
+                android:endX="54"
+                android:endY="108"
+                android:startColor="#24FFB84D"
+                android:endColor="#00080D1A" />
+        </aapt:attr>
+    </path>
+</vector>

@@ -1,0 +1,1091 @@
+package net.mypapit.rempit;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
+import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.graphics.Camera;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.Texture.TextureFilter;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.graphics.glutils.ShaderProgram;
+import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.InputListener;
+import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.ui.Image;
+import com.badlogic.gdx.scenes.scene2d.ui.ImageButton;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.Slider;
+import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.scenes.scene2d.utils.Drawable;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
+import com.badlogic.gdx.utils.Align;
+import com.badlogic.gdx.utils.Scaling;
+import com.badlogic.gdx.utils.viewport.ScreenViewport;
+import net.mypapit.rempit.ConfigHelper.RideTime;
+import net.mypapit.rempit.RempitUiTheme.SpringState;
+import net.mypapit.rempit.physics.BulletRaceWorld;
+import net.mypapit.rempit.track.TrackData;
+import net.mypapit.rempit.track.TrackDirection;
+import net.mypapit.rempit.track.TrackGuideGenerator;
+import net.mypapit.rempit.track.TrackSegment;
+import net.mypapit.rempit.vfx.RempitPostProcessor;
+
+public class MotomanGameScreen implements Screen {
+	private static Texture texStrengthBarBg;
+	private static Texture texStrengthBarFg;
+	private static Texture texStrengthBarCur;
+	private static Texture texStraight;
+	private static Texture texLeftLow;
+	private static Texture texLeftMed;
+	private static Texture texLeftHigh;
+	private static Texture texLeftSharp;
+	private static Texture texRightLow;
+	private static Texture texRightMed;
+	private static Texture texRightHigh;
+	private static Texture texRightSharp;
+	private static Texture texTrackLoc;
+	private static Texture texStuntWheelie;
+	private static Texture texStuntWheelieDown;
+	private static Texture texStuntSuperman;
+	private static Texture texStuntSupermanDown;
+	private static ShaderProgram standardShader;
+
+	static ShaderProgram getStandardShader() {
+		return standardShader;
+	}
+
+	public static void initResource() {
+		ShaderProgram.pedantic = false;
+
+		texStrengthBarBg = new Texture(Gdx.files.internal("data/StrengthBarBg.png"), false);
+		texStrengthBarFg = new Texture(Gdx.files.internal("data/StrengthBarFg.png"), false);
+		texStrengthBarCur = new Texture(Gdx.files.internal("data/StrengthBarCur.png"), false);
+		texStraight = new Texture(Gdx.files.internal("data/dir_straight2.png"), false);
+		texStraight.setFilter(TextureFilter.Linear, TextureFilter.Linear);
+		texLeftLow = new Texture(Gdx.files.internal("data/dir_left_low2.png"), false);
+		texLeftLow.setFilter(TextureFilter.Linear, TextureFilter.Linear);
+		texLeftMed = new Texture(Gdx.files.internal("data/dir_left_med2.png"), false);
+		texLeftMed.setFilter(TextureFilter.Linear, TextureFilter.Linear);
+		texLeftHigh = new Texture(Gdx.files.internal("data/dir_left_high2.png"), false);
+		texLeftHigh.setFilter(TextureFilter.Linear, TextureFilter.Linear);
+		texLeftSharp = new Texture(Gdx.files.internal("data/dir_left_sharp2.png"), false);
+		texLeftSharp.setFilter(TextureFilter.Linear, TextureFilter.Linear);
+		texRightLow = new Texture(Gdx.files.internal("data/dir_right_low2.png"), false);
+		texRightLow.setFilter(TextureFilter.Linear, TextureFilter.Linear);
+		texRightMed = new Texture(Gdx.files.internal("data/dir_right_med2.png"), false);
+		texRightMed.setFilter(TextureFilter.Linear, TextureFilter.Linear);
+		texRightHigh = new Texture(Gdx.files.internal("data/dir_right_high2.png"), false);
+		texRightHigh.setFilter(TextureFilter.Linear, TextureFilter.Linear);
+		texRightSharp = new Texture(Gdx.files.internal("data/dir_right_sharp2.png"), false);
+		texRightSharp.setFilter(TextureFilter.Linear, TextureFilter.Linear);
+		texTrackLoc = new Texture(Gdx.files.internal("data/whiteDot.png"), false);
+		texStuntWheelie = new Texture(Gdx.files.internal("data/stunt_wheelie.png"), false);
+		texStuntWheelie.setFilter(TextureFilter.Linear, TextureFilter.Linear);
+		texStuntWheelieDown = new Texture(Gdx.files.internal("data/stunt_wheelie_down.png"), false);
+		texStuntWheelieDown.setFilter(TextureFilter.Linear, TextureFilter.Linear);
+		texStuntSuperman = new Texture(Gdx.files.internal("data/stunt_superman.png"), false);
+		texStuntSuperman.setFilter(TextureFilter.Linear, TextureFilter.Linear);
+		texStuntSupermanDown = new Texture(Gdx.files.internal("data/stunt_superman_down.png"), false);
+		texStuntSupermanDown.setFilter(TextureFilter.Linear, TextureFilter.Linear);
+
+		standardShader = compileShader("data/shader.standard.vertex.txt", "data/shader.standard.fragment.txt", "standard");
+	}
+
+	private static ShaderProgram compileShader(String vertPath, String fragPath, String label) {
+		ShaderProgram sp = new ShaderProgram(Gdx.files.internal(vertPath), Gdx.files.internal(fragPath));
+		if (!sp.isCompiled()) {
+			throw new IllegalStateException(label + " shader failed to compile: " + sp.getLog());
+		}
+		return sp;
+	}
+
+	public static void disposeResource() {
+		if (texStrengthBarBg != null) { texStrengthBarBg.dispose(); texStrengthBarBg = null; }
+		if (texStrengthBarFg != null) { texStrengthBarFg.dispose(); texStrengthBarFg = null; }
+		if (texStrengthBarCur != null) { texStrengthBarCur.dispose(); texStrengthBarCur = null; }
+		if (texStraight != null) { texStraight.dispose(); texStraight = null; }
+		if (texLeftLow != null) { texLeftLow.dispose(); texLeftLow = null; }
+		if (texLeftMed != null) { texLeftMed.dispose(); texLeftMed = null; }
+		if (texLeftHigh != null) { texLeftHigh.dispose(); texLeftHigh = null; }
+		if (texLeftSharp != null) { texLeftSharp.dispose(); texLeftSharp = null; }
+		if (texRightLow != null) { texRightLow.dispose(); texRightLow = null; }
+		if (texRightMed != null) { texRightMed.dispose(); texRightMed = null; }
+		if (texRightHigh != null) { texRightHigh.dispose(); texRightHigh = null; }
+		if (texRightSharp != null) { texRightSharp.dispose(); texRightSharp = null; }
+		if (texTrackLoc != null) { texTrackLoc.dispose(); texTrackLoc = null; }
+		if (texStuntWheelie != null) { texStuntWheelie.dispose(); texStuntWheelie = null; }
+		if (texStuntWheelieDown != null) { texStuntWheelieDown.dispose(); texStuntWheelieDown = null; }
+		if (texStuntSuperman != null) { texStuntSuperman.dispose(); texStuntSuperman = null; }
+		if (texStuntSupermanDown != null) { texStuntSupermanDown.dispose(); texStuntSupermanDown = null; }
+		if (standardShader != null) { standardShader.dispose(); standardShader = null; }
+	}
+
+	private final MotomanGame game;
+	private final MotorcycleUIHelper uiHelper;
+	private final Stage ui;
+	private final RempitUiTheme uiTheme;
+	private IMotorcycleControlButtonUI controlButtonUI;
+	private IMotorcycleInputMeters motorcycleInputMeters;
+	private final TextureRegionDrawable directionStraight;
+	private final TextureRegionDrawable directionLeftLow;
+	private final TextureRegionDrawable directionLeftMed;
+	private final TextureRegionDrawable directionLeftHigh;
+	private final TextureRegionDrawable directionLeftSharp;
+	private final TextureRegionDrawable directionRightLow;
+	private final TextureRegionDrawable directionRightMed;
+	private final TextureRegionDrawable directionRightHigh;
+	private final TextureRegionDrawable directionRightSharp;
+	private final Image trackMapImg;
+	private final Image trackLocImg;
+	private final Label trackPercentageLabel;
+	private final Label timeDisplayLabel;
+	private final Slider riderStrengthSlider;
+	private final Image directionImg;
+	private final TextButton pauseHudButton;
+	private final Table pauseOverlay;
+	private final Table pauseCard;
+	private final Label pauseTitleLabel;
+	private final TextButton resumeButton;
+	private final TextButton pauseSettingsButton;
+	private final TextButton restartButton;
+	private final TextButton saveScoreButton;
+	private final TextButton titleButton;
+	private final RempitSettingsDialog settingsDialog;
+	private final RempitScoreSubmitDialog scoreSubmitDialog;
+	private boolean scoreSubmitPending = false;
+	private final SpringState pauseSpring = new SpringState();
+	private final RempitPostProcessor postProcessor;
+	private final MotomanCamera camera;
+	private final SkyBox skyBox;
+	private final Track track;
+	private final BulletRaceWorld bulletWorld;
+	private final Motorcycle motorcycle;
+	private final Rider rider;
+	private final Tile tile;
+	private final BackgroundObjs backgroundObjs;
+	private final MotomanBGMusic bgMusic;
+	private final BaselineHarness baselineHarness;
+	private final BulletVerifyHarness bulletVerifyHarness;
+	private final StuntVerifyHarness stuntVerifyHarness;
+	private final VisualVerifyHarness visualVerifyHarness;
+	private final AudioVerifyHarness audioVerifyHarness;
+	private final ImageButton stuntButton;
+	private final ImageButton.ImageButtonStyle stuntWheelieStyle;
+	private final ImageButton.ImageButtonStyle stuntSupermanStyle;
+	private boolean lastStuntSupermanMode = false;
+	private final Label speedLabel;
+	private final Label scoreLabel;
+	private final Label stuntEventLabel;
+	private boolean captureFrozen = false;
+	private boolean wasResumed = false;
+	private boolean gameUpdating = true;
+
+	public MotomanGameScreen(final MotomanGame game, TrackData trackData, boolean baselineRun) {
+		this(game, trackData, baselineRun, false);
+	}
+
+	public MotomanGameScreen(final MotomanGame game, TrackData trackData, boolean baselineRun, boolean bulletVerifyRun) {
+		this(game, trackData, baselineRun, bulletVerifyRun, false);
+	}
+
+	public MotomanGameScreen(final MotomanGame game, TrackData trackData, boolean baselineRun, boolean bulletVerifyRun, boolean stuntVerifyRun) {
+		this(game, trackData, baselineRun, bulletVerifyRun, stuntVerifyRun, false);
+	}
+
+	public MotomanGameScreen(final MotomanGame game, TrackData trackData, boolean baselineRun, boolean bulletVerifyRun, boolean stuntVerifyRun, boolean visualVerifyRun) {
+		this(game, trackData, baselineRun, bulletVerifyRun, stuntVerifyRun, visualVerifyRun, false);
+	}
+
+	public MotomanGameScreen(final MotomanGame game, TrackData trackData, boolean baselineRun, boolean bulletVerifyRun, boolean stuntVerifyRun, boolean visualVerifyRun, boolean audioVerifyRun) {
+		this.game = game;
+		this.uiHelper = new MotorcycleUIHelper();
+		this.uiTheme = new RempitUiTheme();
+		this.postProcessor = new RempitPostProcessor();
+
+		this.ui = new Stage(new ScreenViewport());
+		createMotorcycleControlUIAndMeter();
+		controlButtonUI.addToUI(ui);
+		trackPercentageLabel = new Label("", uiTheme.hudStyle);
+		trackPercentageLabel.setAlignment(Align.left);
+		ui.addActor(trackPercentageLabel);
+		timeDisplayLabel = new Label("", uiTheme.hudStyle);
+		timeDisplayLabel.setAlignment(Align.right);
+		ui.addActor(timeDisplayLabel);
+		Slider.SliderStyle riderStrengthSliderStyle = new Slider.SliderStyle();
+		riderStrengthSliderStyle.background = new TextureRegionDrawable(new TextureRegion(texStrengthBarBg));
+		riderStrengthSliderStyle.knobBefore = new TextureRegionDrawable(new TextureRegion(texStrengthBarFg));
+		riderStrengthSliderStyle.knob = new TextureRegionDrawable(new TextureRegion(texStrengthBarCur));
+		riderStrengthSlider = new SliderEx(0, 1, 0.000001f, false, riderStrengthSliderStyle);
+		riderStrengthSlider.setTouchable(Touchable.disabled);
+		ui.addActor(riderStrengthSlider);
+		directionImg = new Image();
+		directionStraight = new TextureRegionDrawable(new TextureRegion(texStraight));
+		directionLeftLow = new TextureRegionDrawable(new TextureRegion(texLeftLow));
+		directionLeftMed = new TextureRegionDrawable(new TextureRegion(texLeftMed));
+		directionLeftHigh = new TextureRegionDrawable(new TextureRegion(texLeftHigh));
+		directionLeftSharp = new TextureRegionDrawable(new TextureRegion(texLeftSharp));
+		directionRightLow = new TextureRegionDrawable(new TextureRegion(texRightLow));
+		directionRightMed = new TextureRegionDrawable(new TextureRegion(texRightMed));
+		directionRightHigh = new TextureRegionDrawable(new TextureRegion(texRightHigh));
+		directionRightSharp = new TextureRegionDrawable(new TextureRegion(texRightSharp));
+		ui.addActor(directionImg);
+
+		pauseHudButton = new TextButton("Pause", uiTheme.buttonStyle);
+		pauseHudButton.addListener(new ClickListener() {
+			@Override
+			public void clicked(InputEvent event, float x, float y) {
+				game.getAudioEngine().playUiClick();
+				if (gameUpdating) {
+					gamePause();
+				} else {
+					gameResume();
+				}
+			}
+		});
+		ui.addActor(pauseHudButton);
+
+		// Stunt button: Wheelie icon below the speed threshold, Superman icon at or above it.
+		stuntWheelieStyle = new ImageButton.ImageButtonStyle();
+		stuntWheelieStyle.imageUp = new TextureRegionDrawable(new TextureRegion(texStuntWheelie));
+		stuntWheelieStyle.imageDown = new TextureRegionDrawable(new TextureRegion(texStuntWheelieDown));
+		stuntSupermanStyle = new ImageButton.ImageButtonStyle();
+		stuntSupermanStyle.imageUp = new TextureRegionDrawable(new TextureRegion(texStuntSuperman));
+		stuntSupermanStyle.imageDown = new TextureRegionDrawable(new TextureRegion(texStuntSupermanDown));
+
+		stuntButton = new ImageButton(stuntWheelieStyle);
+		stuntButton.getImage().setScaling(Scaling.fit);
+		stuntButton.getImageCell().expand().fill();
+		stuntButton.addListener(new InputListener() {
+			@Override
+			public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
+				if (!gameUpdating) return false;
+				uiHelper.setStuntPressed(true);
+				return true;
+			}
+
+			@Override
+			public void touchUp(InputEvent event, float x, float y, int pointer, int button) {
+				uiHelper.setStuntPressed(false);
+			}
+		});
+		ui.addActor(stuntButton);
+		speedLabel = new Label("", uiTheme.bodyStyle);
+		speedLabel.setAlignment(Align.right);
+		speedLabel.setTouchable(Touchable.disabled);
+		ui.addActor(speedLabel);
+		scoreLabel = new Label("", uiTheme.accentStyle);
+		scoreLabel.setAlignment(Align.right);
+		scoreLabel.setTouchable(Touchable.disabled);
+		ui.addActor(scoreLabel);
+		stuntEventLabel = new Label("", uiTheme.titleStyle);
+		stuntEventLabel.setAlignment(Align.center);
+		stuntEventLabel.setTouchable(Touchable.disabled);
+		ui.addActor(stuntEventLabel);
+
+		pauseOverlay = new Table();
+		pauseOverlay.setFillParent(true);
+		pauseOverlay.setBackground(uiTheme.scrimDrawable);
+		pauseOverlay.setVisible(false);
+
+		pauseCard = new Table();
+		pauseCard.setBackground(uiTheme.panelDrawable);
+		pauseCard.setTransform(true);
+
+		pauseTitleLabel = new Label("Rempit! Paused", uiTheme.headingStyle);
+		pauseTitleLabel.setAlignment(Align.center);
+		resumeButton = new TextButton("Resume", uiTheme.primaryButtonStyle);
+		RempitUiTheme.attachMenuButtonSpring(resumeButton);
+		resumeButton.addListener(new ClickListener() {
+			@Override
+			public void clicked(InputEvent event, float x, float y) {
+				game.getAudioEngine().playUiClick();
+				gameResume();
+			}
+		});
+		pauseSettingsButton = new TextButton("Settings", uiTheme.buttonStyle);
+		RempitUiTheme.attachMenuButtonSpring(pauseSettingsButton);
+		pauseSettingsButton.addListener(new ClickListener() {
+			@Override
+			public void clicked(InputEvent event, float x, float y) {
+				game.getAudioEngine().playUiClick();
+				pauseCard.setVisible(false);
+				settingsDialog.show();
+			}
+		});
+		restartButton = new TextButton("Restart", uiTheme.buttonStyle);
+		RempitUiTheme.attachMenuButtonSpring(restartButton);
+		restartButton.addListener(new ClickListener() {
+			@Override
+			public void clicked(InputEvent event, float x, float y) {
+				game.getAudioEngine().playUiClick();
+				restartTrack();
+			}
+		});
+		saveScoreButton = new TextButton("Save Marks & Quit", uiTheme.buttonStyle);
+		RempitUiTheme.attachMenuButtonSpring(saveScoreButton);
+		saveScoreButton.addListener(new ClickListener() {
+			@Override
+			public void clicked(InputEvent event, float x, float y) {
+				game.getAudioEngine().playUiClick();
+				pauseCard.setVisible(false);
+				scoreSubmitDialog.show(
+						"Save Highscore",
+						motorcycle.getStuntScore(),
+						game.getLastRaceSeed(),
+						motorcycle.getBikeClass().displayName);
+			}
+		});
+		titleButton = new TextButton("Title Screen", uiTheme.chipButtonStyle);
+		RempitUiTheme.attachMenuButtonSpring(titleButton);
+		titleButton.addListener(new ClickListener() {
+			@Override
+			public void clicked(InputEvent event, float x, float y) {
+				game.getAudioEngine().playUiClick();
+				game.returnToTitle();
+			}
+		});
+		pauseOverlay.add(pauseCard);
+
+		settingsDialog = new RempitSettingsDialog(
+				uiTheme,
+				new Runnable() {
+					@Override
+					public void run() {
+						postProcessor.syncSettings();
+						resetMotionBlurData();
+					}
+				},
+				new Runnable() {
+					@Override
+					public void run() {
+						if (!gameUpdating) pauseCard.setVisible(true);
+					}
+				});
+		settingsDialog.setOnClickSound(new Runnable() {
+			@Override
+			public void run() {
+				game.getAudioEngine().playUiClick();
+			}
+		});
+
+		TrackGuideGenerator trackGuideGenerator = new TrackGuideGenerator();
+		trackGuideGenerator.earlyNoticeDistance = 8;
+		trackGuideGenerator.generate(trackData.trackSegments);
+
+		skyBox = new SkyBox();
+		track = new Track(trackData, ConfigHelper.getTrackDecorationQuota());
+		bulletWorld = new BulletRaceWorld(track);
+		rider = new Rider(track);
+		rider.setBulletWorld(bulletWorld);
+		motorcycle = new MainMotorcycle(track, motorcycleInputMeters, game.getLastRaceBike());
+		motorcycle.setBulletWorld(bulletWorld);
+		motorcycle.rider = rider;
+		rider.motorcycle = motorcycle;
+		motorcycle.sfx.initAudio(game.getAudioEngine());
+		tile = new Tile();
+		backgroundObjs = new BackgroundObjs();
+		backgroundObjs.initAudio(game.getAudioEngine());
+
+		camera = new MotomanCamera(67, 1, 1, motorcycle, uiHelper);
+		camera.far = 1500;
+		motorcycle.fx.init(camera);
+
+		motorcycle.state.pos.set(track.getStartSpawnPosition());
+		motorcycle.rider.setStrength(1);
+
+		trackMapImg = new Image(new TextureRegionDrawable(new TextureRegion(track.getTrackMap())));
+		trackLocImg = new Image(new TextureRegionDrawable(new TextureRegion(texTrackLoc)));
+		ui.addActor(trackMapImg);
+		ui.addActor(trackLocImg);
+		ui.addActor(pauseOverlay);
+		settingsDialog.addToStage(ui);
+
+		scoreSubmitDialog = new RempitScoreSubmitDialog(uiTheme, new RempitScoreSubmitDialog.Callback() {
+			@Override
+			public void onSaved(int rank) {
+				scoreSubmitPending = false;
+				game.returnToTitleAndShowLeaderboard(rank);
+			}
+
+			@Override
+			public void onSkipped() {
+				if (scoreSubmitPending) {
+					scoreSubmitPending = false;
+					game.returnToTitle();
+				} else if (!gameUpdating) {
+					pauseCard.setVisible(true);
+				}
+			}
+		});
+		scoreSubmitDialog.setOnClickSound(new Runnable() {
+			@Override
+			public void run() {
+				game.getAudioEngine().playUiClick();
+			}
+		});
+		scoreSubmitDialog.addToStage(ui);
+
+		bgMusic = new MotomanBGMusic(game.getAudioEngine());
+		bgMusic.play();
+
+		baselineHarness = baselineRun ? new BaselineHarness(this, motorcycle, uiHelper) : null;
+		bulletVerifyHarness = bulletVerifyRun ? new BulletVerifyHarness() : null;
+		stuntVerifyHarness = stuntVerifyRun ? new StuntVerifyHarness(this, motorcycle, uiHelper) : null;
+		visualVerifyHarness = visualVerifyRun ? new VisualVerifyHarness(this, motorcycle, postProcessor, uiHelper) : null;
+		audioVerifyHarness = audioVerifyRun ? new AudioVerifyHarness() : null;
+
+		resetMotionBlurData();
+	}
+
+	@Override
+	public void dispose() {
+		ui.dispose();
+		uiTheme.dispose();
+		postProcessor.dispose();
+		skyBox.dispose();
+		bulletWorld.dispose();
+		track.dispose();
+		motorcycle.dispose();
+		rider.dispose();
+		tile.dispose();
+		backgroundObjs.dispose();
+		bgMusic.dispose();
+	}
+
+	private void createMotorcycleControlUIAndMeter() {
+		switch (ConfigHelper.getMotorcycleControlMode()) {
+		case CombinedButton: {
+			controlButtonUI = MotorcycleControlButtonUIFactory.createCounterSteeringControlUI(uiHelper);
+			motorcycleInputMeters = new MotorcycleInputMetersEasy(
+					uiHelper,
+					ConfigHelper.getCombinedLeanAndCounterSteeringBlendingFactor(), false,
+					ConfigHelper.getLeanDeviceRotBegin(),
+					ConfigHelper.getLeanDeviceRotEnd());
+		}
+		break;
+		case CombinedDeviceRot: {
+			controlButtonUI = MotorcycleControlButtonUIFactory.createThottleBrakeOnlyControlUI(uiHelper);
+			motorcycleInputMeters = new MotorcycleInputMetersEasy(
+					uiHelper,
+					ConfigHelper.getCombinedLeanAndCounterSteeringBlendingFactor(), true,
+					ConfigHelper.getLeanDeviceRotBegin(),
+					ConfigHelper.getLeanDeviceRotEnd());
+		}
+		break;
+		case CombinedJoystick: {
+			controlButtonUI = MotorcycleControlButtonUIFactory.createCounterSteeringJoystickControlUI(uiHelper);
+			motorcycleInputMeters = new MotorcycleInputMetersEasy(
+					uiHelper,
+					ConfigHelper.getCombinedLeanAndCounterSteeringBlendingFactor(), false,
+					ConfigHelper.getLeanDeviceRotBegin(),
+					ConfigHelper.getLeanDeviceRotEnd());
+		}
+		break;
+		case CSButtonLeanButton: {
+			controlButtonUI = MotorcycleControlButtonUIFactory.createCounterSteeringLeaningControlUI(uiHelper);
+			motorcycleInputMeters = new MotorcycleInputMeters(
+					uiHelper, false,
+					ConfigHelper.getLeanDeviceRotBegin(),
+					ConfigHelper.getLeanDeviceRotEnd());
+		}
+		break;
+		case CSButtonLeanDeviceRot: {
+			controlButtonUI = MotorcycleControlButtonUIFactory.createCounterSteeringControlUI(uiHelper);
+			motorcycleInputMeters = new MotorcycleInputMeters(
+					uiHelper, true,
+					ConfigHelper.getLeanDeviceRotBegin(),
+					ConfigHelper.getLeanDeviceRotEnd());
+		}
+		break;
+		case CSJoystickLeanDeviceRot: {
+			controlButtonUI = MotorcycleControlButtonUIFactory.createCounterSteeringJoystickControlUI(uiHelper);
+			motorcycleInputMeters = new MotorcycleInputMeters(
+					uiHelper, true,
+					ConfigHelper.getLeanDeviceRotBegin(),
+					ConfigHelper.getLeanDeviceRotEnd());
+		}
+		break;
+		default:
+			throw new IllegalStateException("unknown control mode");
+		}
+	}
+
+	private final Vector3 tmpVec = new Vector3();
+	private final Vector3 headlightPosWorld = new Vector3();
+	private final Vector3 headlightDirWorld = new Vector3();
+	private final Vector3 headlightPosView = new Vector3();
+	private final Vector3 headlightDirView = new Vector3();
+	private final Matrix4 tmpHeadlightMat = new Matrix4();
+	private int motorcycleTrackFinishedPercentage = 0;
+	private float deltaBudget = 0;
+
+	@Override
+	public void render(float oDelta) {
+		oDelta = Math.min(Gdx.graphics.getRawDeltaTime(), 0.1f);
+		if (wasResumed) {
+			wasResumed = false;
+			return;
+		}
+
+		if (Gdx.input.isKeyJustPressed(Input.Keys.BACK)) {
+			if (scoreSubmitDialog.isOpen()) {
+				scoreSubmitDialog.hide();
+				if (scoreSubmitPending) {
+					scoreSubmitPending = false;
+					game.returnToTitle();
+				} else if (!gameUpdating) {
+					pauseCard.setVisible(true);
+				}
+			} else if (settingsDialog.isOpen()) {
+				settingsDialog.hide();
+			} else if (gameUpdating) {
+				gamePause();
+			} else {
+				gameResume();
+			}
+		}
+
+		if (bulletVerifyHarness != null) {
+			bulletVerifyHarness.runOnceIfNeeded(track, bulletWorld, motorcycle, rider, uiHelper);
+		}
+
+		if (baselineHarness != null) {
+			baselineHarness.update(oDelta);
+		}
+		if (stuntVerifyHarness != null) {
+			stuntVerifyHarness.update(oDelta);
+		}
+		if (visualVerifyHarness != null) {
+			visualVerifyHarness.update(oDelta);
+		}
+		if (audioVerifyHarness != null) {
+			audioVerifyHarness.runOnceIfNeeded(motorcycle, backgroundObjs, game.getAudioEngine(), camera, bgMusic);
+		}
+
+		if (!gameUpdating) {
+			float ps = pauseSpring.step(1f, oDelta);
+			pauseCard.setOrigin(Align.center);
+			pauseCard.setScale(ps);
+			settingsDialog.update(oDelta);
+			scoreSubmitDialog.update(oDelta);
+		}
+
+		if (gameUpdating && !captureFrozen) {
+			deltaBudget += oDelta;
+			final float deltaTarget = 1 / 60f;
+			while (true) {
+				float delta;
+				boolean isPersistUpdateStep;
+				if (deltaBudget >= deltaTarget) {
+					deltaBudget -= deltaTarget;
+					delta = deltaTarget;
+					isPersistUpdateStep = true;
+					backgroundObjs.setPersist(true);
+					motorcycle.setPersist(true);
+					rider.setPersist(true);
+					camera.setPersist(true);
+				} else {
+					delta = deltaBudget;
+					isPersistUpdateStep = false;
+					backgroundObjs.setPersist(false);
+					motorcycle.setPersist(false);
+					rider.setPersist(false);
+					camera.setPersist(false);
+				}
+
+				TrackSegment motorcycleTrackSegBeforeUpdate = motorcycle.getLastTrackSegment();
+
+				backgroundObjs.update(delta);
+				controlButtonUI.update();
+				motorcycle.stuntButtonHeld = uiHelper.isStuntPressed();
+				motorcycle.update(delta);
+				rider.update(delta);
+				track.updateCurrentTrackSegment(motorcycle);
+				track.updateCurrentTrackSegment(rider);
+
+				if (isPersistUpdateStep) {
+					runGameRules(delta);
+
+					TrackDirection trackDirectionNotice = null;
+					if (!motorcycle.state.isCrashed &&
+						!motorcycle.state.isStandBy &&
+						motorcycle.getLastTrackSegment() != motorcycleTrackSegBeforeUpdate)
+						trackDirectionNotice = track.getTrackeeDirectionNotice(motorcycle);
+					updateTrackDirectionNoticeUI(trackDirectionNotice, delta);
+					if (motorcycle.state.isCrashed)
+						clearTrackDirectionNoticeUI();
+
+					ui.act(delta);
+				}
+
+				camera.setVanishingPointLookingFactor(
+						getTrackDirectionNoticeUIDirection(),
+						ConfigHelper.getLookIntoCornerLevel());
+				camera.followMotorcycle(delta);
+				camera.update(false);
+				track.updateCurrentTrackSegment(camera);
+				track.updateVanishingPoint(camera);
+
+				if (!isPersistUpdateStep)
+					break;
+			}
+
+			if (ConfigHelper.turnOnCameraDeviceRot())
+				camera.alignCameraWithDevice();
+			camera.update(true);
+		} else {
+			ui.act(oDelta);
+		}
+		game.getAudioEngine().updateListener(camera);
+		backgroundObjs.updateAudio(camera, gameUpdating);
+
+		postProcessor.beginScene();
+		Gdx.gl20.glDisable(GL20.GL_BLEND);
+		Gdx.gl20.glEnable(GL20.GL_CULL_FACE);
+		Gdx.gl20.glDisable(GL20.GL_DEPTH_TEST);
+
+		boolean isNight = ConfigHelper.getRideTime() == RideTime.NIGHT;
+		float nightFactor = isNight ? 1f : 0f;
+		motorcycle.applyBodyTransform(tmpHeadlightMat);
+		headlightPosWorld.set(0f, 1.35f, 2.35f).mul(tmpHeadlightMat);
+		headlightDirWorld.set(0f, -0.10f, 1f).rot(tmpHeadlightMat).nor();
+		headlightPosView.set(headlightPosWorld).mul(camera.view);
+		headlightDirView.set(headlightDirWorld).rot(camera.view).nor();
+
+		standardShader.begin();
+		standardShader.setUniformi("uBikeLivery", 0);
+		standardShader.setUniformf("uNightFactor", nightFactor);
+		if (isNight) {
+			standardShader.setUniformf("uFogColor", 0.03f, 0.04f, 0.09f);
+			standardShader.setUniformf("uFogDensity", 0.0014f);
+		} else {
+			standardShader.setUniformf("uFogColor", 0.62f, 0.72f, 0.86f);
+			standardShader.setUniformf("uFogDensity", 0.00055f);
+		}
+		standardShader.setUniformf("uHeadlightPosView", headlightPosView);
+		standardShader.setUniformf("uHeadlightDirView", headlightDirView);
+		standardShader.setUniformi("isNoLightEffect", 1);
+		skyBox.render(standardShader, camera, ConfigHelper.turnOnBloomEffect());
+		Gdx.gl20.glEnable(GL20.GL_BLEND);
+		Gdx.gl20.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+		Gdx.gl20.glEnable(GL20.GL_DEPTH_TEST);
+		Gdx.gl20.glClear(GL20.GL_DEPTH_BUFFER_BIT);
+		backgroundObjs.render(standardShader, camera);
+		Gdx.gl20.glClear(GL20.GL_DEPTH_BUFFER_BIT);
+		standardShader.setUniformi("uEmissiveMode", 0);
+		tile.render(standardShader, camera);
+		track.render(standardShader, camera);
+		standardShader.setUniformi("isNoLightEffect", 0);
+		standardShader.setUniformi("uEmissiveMode", 3);
+		rider.render(standardShader, camera);
+		motorcycle.render(standardShader, camera);
+		standardShader.setUniformi("uEmissiveMode", 0);
+		standardShader.setUniformi("isNoLightEffect", 1);
+		Gdx.gl20.glDisable(GL20.GL_BLEND);
+		standardShader.end();
+
+		postProcessor.beginForwardTransparentPass();
+		motorcycle.fx.render();
+		postProcessor.endSceneAndRenderToScreen(oDelta, motorcycle.getSpeedKmh());
+
+		directionImg.setRotation(uiHelper.getDeviceRotation());
+		track.getTrackeeTrackMapLoc(motorcycle, tmpVec);
+		trackLocImg.setBounds(
+				(trackMapImg.getX() + (tmpVec.x * trackMapImg.getWidth() / track.getTrackMap().getWidth())) - (Gdx.graphics.getHeight() * 0.02f * 0.5f),
+				(trackMapImg.getY() + trackMapImg.getHeight() - (tmpVec.z * trackMapImg.getHeight() / track.getTrackMap().getHeight())) - (Gdx.graphics.getHeight() * 0.02f * 0.5f),
+				Gdx.graphics.getHeight() * 0.02f,
+				Gdx.graphics.getHeight() * 0.02f);
+		if (!motorcycle.state.isCrashed) motorcycleTrackFinishedPercentage = (int) Math.round(track.getTrackeeTrackPercentage(motorcycle) * 100);
+		trackPercentageLabel.setText("Finished " + motorcycleTrackFinishedPercentage + "%");
+		timeDisplayLabel.setText(uiHelper.formatDuration(gameTimeUsed) + " FPS:" + Gdx.graphics.getFramesPerSecond());
+		riderStrengthSlider.setValue(motorcycle.rider.getStrength());
+		updateStuntHud();
+		ui.draw();
+	}
+
+	private void updateStuntHud() {
+		speedLabel.setText(Math.round(motorcycle.getSpeedKmh()) + " km/h");
+		ConfigHelper.BikeClass bc = motorcycle.getBikeClass();
+		if (bc.scoreMultiplier < 0.99f) {
+			scoreLabel.setText("MARKS " + motorcycle.getStuntScore() + " (" + String.format(java.util.Locale.US, "%.1fx", bc.scoreMultiplier) + ")");
+		} else {
+			scoreLabel.setText("MARKS " + motorcycle.getStuntScore());
+		}
+		boolean superman = motorcycle.isSupermanSpeed();
+		if (superman != lastStuntSupermanMode) {
+			lastStuntSupermanMode = superman;
+			stuntButton.setStyle(superman ? stuntSupermanStyle : stuntWheelieStyle);
+		}
+		boolean available = gameUpdating && !motorcycle.state.isCrashed && !motorcycle.state.isStandBy &&
+				motorcycle.rider.getStrength() >= (superman ? StuntTuning.supermanMinStrength : StuntTuning.wheelieMinStrength);
+		stuntButton.getColor().a = available ? 1f : 0.42f;
+		if (motorcycle.stuntEventTime > 0) {
+			stuntEventLabel.setText(motorcycle.stuntEventText);
+			stuntEventLabel.getColor().a = Math.min(1f, motorcycle.stuntEventTime / 0.4f);
+		} else {
+			stuntEventLabel.setText("");
+		}
+	}
+
+	public void setCaptureFrozen(boolean frozen) {
+		captureFrozen = frozen;
+		deltaBudget = 0;
+	}
+
+	public boolean isGameUpdating() {
+		return gameUpdating;
+	}
+
+	private void resetMotionBlurData() {
+		postProcessor.resetTemporalHistory();
+	}
+
+	private void gamePause() {
+		if (!gameUpdating) return;
+		gameUpdating = false;
+		uiHelper.clearAllInputs();
+		motorcycle.stuntButtonHeld = false;
+		motorcycle.sfx.gamePause();
+		bgMusic.gamePause();
+		pauseOverlay.setVisible(true);
+		pauseCard.setVisible(true);
+		pauseTitleLabel.setText("Paused - " + motorcycle.getBikeClass().displayName + " | Seed #" + game.getLastRaceSeed());
+		settingsDialog.hide();
+		if (ConfigHelper.isReducedMotion()) {
+			pauseSpring.snap(1f);
+			pauseCard.setScale(1f);
+		} else {
+			pauseSpring.snap(0.86f);
+			pauseSpring.velocity = 1.6f;
+		}
+	}
+
+	private void gameResume() {
+		if (gameUpdating) return;
+		gameUpdating = true;
+		deltaBudget = 0;
+		settingsDialog.hide();
+		resetMotionBlurData();
+		motorcycle.sfx.gameResume();
+		bgMusic.gameResume();
+		pauseOverlay.setVisible(false);
+	}
+
+	public void pauseFromHarness() {
+		gamePause();
+	}
+
+	public void resumeFromHarness() {
+		gameResume();
+	}
+
+	public void restartTrack() {
+		uiHelper.clearAllInputs();
+		motorcycle.setPersist(true);
+		rider.setPersist(true);
+		camera.setPersist(true);
+		motorcycle.reset();
+		motorcycle.resetStuntScore();
+		motorcycle.state.lastTrackSegment = null;
+		motorcycle.state.pos.set(track.getStartSpawnPosition());
+		rider.state.lastTrackSegment = null;
+		rider.setStrength(1f);
+		motorcycle.statePersist.copyTo(motorcycle.stateTmp);
+		rider.statePersist.copyTo(rider.stateTmp);
+		rider.getTrackeePos(tmpVec);
+		bulletWorld.updateBikeTransform(motorcycle.state.pos);
+		bulletWorld.updateRiderTransform(tmpVec);
+		camera.state.lastTrackSegment = null;
+		camera.state.vanishingPointNeedReset = true;
+		deltaBudget = 0;
+		gameTimeUsed = 0;
+		motorcycleCrashed = false;
+		motorcycleStandBy = false;
+		motorcycleFinished = false;
+		gameFinished = false;
+		gameWined = false;
+		motorcycleCrashedTimeRemaining = 0;
+		motorcycleStandByTimeRemaining = 0;
+		motorcycleFinishedTimeRemaining = 0;
+		clearTrackDirectionNoticeUI();
+		scoreSubmitPending = false;
+		scoreSubmitDialog.hide();
+		resetMotionBlurData();
+		gameResume();
+	}
+
+	private boolean motorcycleCrashed = false;
+	private boolean motorcycleStandBy = false;
+	private boolean motorcycleFinished = false;
+	private boolean gameFinished = false;
+	private boolean gameWined = false;
+	private float gameTimeUsed = 0;
+	private float motorcycleCrashedTimeRemaining;
+	private float motorcycleStandByTimeRemaining;
+	private float motorcycleFinishedTimeRemaining;
+	private final Matrix4 motorcycleCrashedPos = new Matrix4();
+
+	private void runGameRules(float delta) {
+		if (motorcycleCrashedTimeRemaining > 0) motorcycleCrashedTimeRemaining -= delta;
+		if (motorcycleStandByTimeRemaining > 0) motorcycleStandByTimeRemaining -= delta;
+		if (motorcycleFinishedTimeRemaining > 0) motorcycleFinishedTimeRemaining -= delta;
+
+		if (!motorcycleCrashed && motorcycle.state.isCrashed) {
+			motorcycleCrashed = true;
+			motorcycleCrashedPos.set(motorcycle.state.pos);
+			motorcycleCrashedTimeRemaining = 2;
+		}
+		if (motorcycleCrashed && motorcycleCrashedTimeRemaining <= 0) {
+			motorcycleCrashed = false;
+			motorcycle.reset();
+			motorcycle.state.pos.set(motorcycleCrashedPos);
+			motorcycle.state.pos.set(track.getSpawnPosition(motorcycle));
+			rider.getTrackeePos(tmpVec);
+			bulletWorld.updateBikeTransform(motorcycle.state.pos);
+			bulletWorld.updateRiderTransform(tmpVec);
+			resetMotionBlurData();
+		}
+		if (!motorcycleCrashed &&
+			!motorcycleStandBy &&
+			!motorcycleFinished &&
+			track.isInTrackEnd(motorcycle)) {
+			motorcycleFinished = true;
+			motorcycleFinishedTimeRemaining = 2;
+			motorcycle.standBy();
+		}
+		if (motorcycleFinished && motorcycleFinishedTimeRemaining <= 0) {
+			motorcycleFinished = false;
+			gameFinished = true;
+			gameWined = true;
+			boolean isHarness = baselineHarness != null || bulletVerifyHarness != null
+					|| stuntVerifyHarness != null || visualVerifyHarness != null || audioVerifyHarness != null;
+			if (!isHarness && !scoreSubmitPending) {
+				scoreSubmitPending = true;
+				gameUpdating = false;
+				uiHelper.clearAllInputs();
+				motorcycle.stuntButtonHeld = false;
+				motorcycle.sfx.gamePause();
+				bgMusic.gamePause();
+				int finalMarks = motorcycle.getStuntScore() + RempitLeaderboardStore.getFinishBonus(motorcycle.getBikeClass());
+				scoreSubmitDialog.show("Race Complete!", finalMarks, game.getLastRaceSeed(), motorcycle.getBikeClass().displayName);
+			}
+		}
+		if (!motorcycleStandBy &&
+			!motorcycleFinished &&
+			motorcycle.state.isStandBy) {
+			motorcycleStandBy = true;
+			motorcycleStandByTimeRemaining = 2;
+		}
+		if (!motorcycleFinished &&
+			motorcycleStandBy &&
+			motorcycleStandByTimeRemaining <= 0) {
+			motorcycleStandBy = false;
+			motorcycle.go();
+		}
+		if (!motorcycleFinished &&
+			!motorcycleStandBy &&
+			!motorcycleCrashed) {
+			gameTimeUsed += delta;
+		}
+	}
+
+	@Override
+	public void resize(int width, int height) {
+		float aspectRatio = (float) width / (float) height;
+		camera.viewportWidth = aspectRatio;
+		camera.viewportHeight = 1;
+
+		float safeLeft = Gdx.graphics.getSafeInsetLeft();
+		float safeRight = Gdx.graphics.getSafeInsetRight();
+		float safeTop = Gdx.graphics.getSafeInsetTop();
+		float safeBottom = Gdx.graphics.getSafeInsetBottom();
+
+		ui.getViewport().update(width, height, true);
+		controlButtonUI.resize(width, height);
+		trackMapImg.setBounds(
+				safeLeft + 0.05f * height,
+				height - safeTop - height * (0.05f + 0.3f),
+				0.3f * height,
+				0.3f * height);
+		float fontScale = RempitUiTheme.uiScaleForHeight(height);
+		uiTheme.font.getData().setScale(fontScale);
+		uiTheme.mediumFont.getData().setScale(fontScale * 0.85f);
+
+		trackPercentageLabel.setFontScale(0.95f);
+		trackPercentageLabel.setBounds(
+				safeLeft + height * 0.05f,
+				height - safeTop - height * (0.05f + 0.3f + 0.1f),
+				width - safeLeft - safeRight,
+				0.1f * height);
+		timeDisplayLabel.setFontScale(0.95f);
+		timeDisplayLabel.setBounds(
+				safeLeft,
+				height - safeTop - height * (0.05f + 0.05f),
+				width - safeLeft - safeRight - height * 0.05f,
+				0.1f * height);
+		riderStrengthSlider.setBounds(
+				0,
+				height - safeTop - 0.015f * height,
+				width,
+				0.015f * height);
+		directionImg.setOrigin(0.5f * 0.25f * height, 0.5f * 0.25f * height);
+		directionImg.setBounds(
+				width * 0.5f - height * 0.25f * 0.5f,
+				height * 0.75f - height * 0.25f * 0.5f,
+				0.25f * height,
+				0.25f * height);
+
+		float pauseW = Math.max(108f, height * 0.19f);
+		float pauseH = Math.max(42f, height * 0.085f);
+		pauseHudButton.setBounds(
+				width - safeRight - pauseW - height * 0.04f,
+				height - safeTop - pauseH - height * 0.10f,
+				pauseW,
+				pauseH);
+
+		float stuntSize = Math.max(92f, height * 0.24f);
+		stuntButton.setBounds(
+				width - safeRight - stuntSize - height * 0.34f,
+				safeBottom + height * 0.28f,
+				stuntSize,
+				stuntSize);
+		speedLabel.setBounds(
+				safeLeft,
+				height - safeTop - pauseH - height * 0.10f - height * 0.09f,
+				width - safeLeft - safeRight - height * 0.04f,
+				height * 0.07f);
+		scoreLabel.setBounds(
+				safeLeft,
+				height - safeTop - pauseH - height * 0.10f - height * 0.16f,
+				width - safeLeft - safeRight - height * 0.04f,
+				height * 0.07f);
+		stuntEventLabel.setFontScale(1.35f);
+		stuntEventLabel.setBounds(
+				safeLeft,
+				height * 0.52f,
+				width - safeLeft - safeRight,
+				height * 0.10f);
+		float menuBtnW = Math.min(width * 0.48f, height * 0.78f);
+		float menuBtnH = Math.max(40f, height * 0.092f);
+		float pad = Math.max(7f, height * 0.015f);
+		pauseTitleLabel.setFontScale(1.18f);
+		pauseOverlay.pad(safeTop + pad, safeLeft + pad, safeBottom + pad, safeRight + pad);
+		pauseCard.clearChildren();
+		pauseCard.pad(pad * 1.4f, pad * 1.8f, pad * 1.4f, pad * 1.8f);
+		pauseCard.add(pauseTitleLabel).padBottom(pad * 1.1f).row();
+		pauseCard.add(resumeButton).width(menuBtnW).height(menuBtnH).padBottom(pad).row();
+		pauseCard.add(pauseSettingsButton).width(menuBtnW).height(menuBtnH).padBottom(pad).row();
+		pauseCard.add(restartButton).width(menuBtnW).height(menuBtnH).padBottom(pad).row();
+		pauseCard.add(saveScoreButton).width(menuBtnW).height(menuBtnH).padBottom(pad).row();
+		pauseCard.add(titleButton).width(menuBtnW).height(menuBtnH).row();
+		pauseCard.pack();
+
+		settingsDialog.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
+		scoreSubmitDialog.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
+		postProcessor.resize(width, height);
+	}
+
+	@Override
+	public void pause() {
+		gamePause();
+	}
+
+	@Override
+	public void resume() {
+		wasResumed = true;
+		resetMotionBlurData();
+		track.resume();
+		((TextureRegionDrawable) trackMapImg.getDrawable())
+				.getRegion().setTexture(track.getTrackMap());
+		skyBox.resume();
+	}
+
+	private float lastTrackDirectionUpdateRemaining = 0;
+	private TrackDirection lastShowingTrackDirectionUI = null;
+
+	private void clearTrackDirectionNoticeUI() {
+		lastTrackDirectionUpdateRemaining = 0;
+		lastShowingTrackDirectionUI = null;
+		directionImg.setDrawable(null);
+	}
+
+	private void updateTrackDirectionNoticeUI(TrackDirection td, float delta) {
+		final float lastTrackDirectionUpdateSpan = 5;
+		if (lastTrackDirectionUpdateRemaining > 0)
+			lastTrackDirectionUpdateRemaining -= delta;
+		if (td != null) lastTrackDirectionUpdateRemaining = lastTrackDirectionUpdateSpan;
+		if (lastTrackDirectionUpdateRemaining <= 0)
+			directionImg.setDrawable(null);
+		else if (directionImg.getDrawable() != null) {
+			float alpha = lastTrackDirectionUpdateRemaining / lastTrackDirectionUpdateSpan;
+			alpha *= alpha * alpha;
+			directionImg.setColor(1, 1, 1, alpha);
+		}
+
+		if (td == lastShowingTrackDirectionUI) return;
+		if (td == null) return;
+		switch (td) {
+		case Straight: directionImg.setDrawable(directionStraight); break;
+		case LeftLow: directionImg.setDrawable(directionLeftLow); break;
+		case LeftMed: directionImg.setDrawable(directionLeftMed); break;
+		case LeftHigh: directionImg.setDrawable(directionLeftHigh); break;
+		case LeftSharp: directionImg.setDrawable(directionLeftSharp); break;
+		case RightLow: directionImg.setDrawable(directionRightLow); break;
+		case RightMed: directionImg.setDrawable(directionRightMed); break;
+		case RightHigh: directionImg.setDrawable(directionRightHigh); break;
+		case RightSharp: directionImg.setDrawable(directionRightSharp); break;
+		default: directionImg.setDrawable(null); break;
+		}
+		if (directionImg.getDrawable() != null)
+			directionImg.setColor(1, 1, 1, 1);
+		lastShowingTrackDirectionUI = td;
+	}
+
+	private TrackDirection getTrackDirectionNoticeUIDirection() {
+		Drawable d = directionImg.getDrawable();
+		if (d == null) return null;
+		if (d == directionStraight) return TrackDirection.Straight;
+		if (d == directionLeftLow) return TrackDirection.LeftLow;
+		if (d == directionRightLow) return TrackDirection.RightLow;
+		if (d == directionLeftMed) return TrackDirection.LeftMed;
+		if (d == directionRightMed) return TrackDirection.RightMed;
+		if (d == directionLeftHigh) return TrackDirection.LeftHigh;
+		if (d == directionRightHigh) return TrackDirection.RightHigh;
+		if (d == directionLeftSharp) return TrackDirection.LeftSharp;
+		if (d == directionRightSharp) return TrackDirection.RightSharp;
+		throw new IllegalStateException("unknown direction");
+	}
+
+	@Override
+	public void show() {
+		Gdx.input.setInputProcessor(ui);
+		Gdx.input.setCatchKey(Input.Keys.BACK, true);
+	}
+
+	@Override
+	public void hide() {
+	}
+
+	public boolean isGameFinished() {
+		return gameFinished;
+	}
+
+	public boolean isScoreSubmitPending() {
+		return scoreSubmitPending;
+	}
+
+	public boolean isGameWined() {
+		return gameWined;
+	}
+
+	public float getGameTimeUsed() {
+		return gameTimeUsed;
+	}
+}

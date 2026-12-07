@@ -1,0 +1,439 @@
+package net.mypapit.rempit;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.math.Vector3;
+
+import games.rednblack.miniaudio.MASound;
+import net.mypapit.rempit.audio.RempitAudioEngine;
+
+public class MotorcycleSFX {
+	public interface BackfireReporter {
+		public void reportBackfire(float size);
+	}
+
+	private static float gearBoxBase;
+	private static float[] gearBoxRangesCombined;
+
+	public static void initResource() {
+		gearBoxBase = 3 / 4f;
+		float[] gearBoxRanges = new float[] { 1, 1.4f, 1.8f, 2.2f, 2.6f, 3 };
+		float gearBoxRangesT = 0;
+		for (int i = 0; i < gearBoxRanges.length; ++i) gearBoxRangesT += gearBoxRanges[i];
+		for (int i = 0; i < gearBoxRanges.length; ++i) gearBoxRanges[i] /= gearBoxRangesT;
+		gearBoxRangesCombined = new float[gearBoxRanges.length];
+		for (int i = 0; i < gearBoxRanges.length; ++i) gearBoxRangesCombined[i] = gearBoxRanges[i];
+		for (int i = 1; i < gearBoxRanges.length; ++i) gearBoxRangesCombined[i] *= (1 - gearBoxBase);
+		gearBoxRangesT = 0;
+		for (int i = 0; i < gearBoxRanges.length; ++i) gearBoxRangesT += gearBoxRangesCombined[i];
+		for (int i = 0; i < gearBoxRanges.length; ++i) gearBoxRangesCombined[i] /= gearBoxRangesT;
+		gearBoxRangesCombined[gearBoxRangesCombined.length - 1] += 0.000001f;
+	}
+
+	public static void disposeResource() {
+	}
+
+	private final Motorcycle motorcycle;
+	private final BackfireReporter backfireReporter;
+	private final Vector3 tmpChassisPos = new Vector3();
+	private final Vector3 tmpExhaustPos = new Vector3();
+	private final Vector3 tmpWheelPos = new Vector3();
+	private final Vector3 tmpRiderPos = new Vector3();
+
+	private RempitAudioEngine audioEngine;
+	private MASound soundIdle;
+	private MASound soundExhaust;
+	private MASound soundCrankShaft;
+	private MASound soundBackfire;
+	private MASound soundKneeDragging;
+	private MASound soundKneeDragging2;
+	private MASound soundCrash;
+	private MASound soundDryClutch;
+	private MASound soundBrakeDisc;
+	private MASound soundScreech;
+	private MASound soundStuntCue;
+	private boolean twoStrokeProfile = false;
+
+	public MotorcycleSFX(Motorcycle motorcycle, BackfireReporter backfireReporter) {
+		this.motorcycle = motorcycle;
+		this.backfireReporter = backfireReporter;
+	}
+
+	public boolean isTwoStrokeProfile() {
+		return twoStrokeProfile;
+	}
+
+	public void initAudio(RempitAudioEngine audioEngine) {
+		if (audioEngine == null || !audioEngine.isInitialized()) return;
+		this.audioEngine = audioEngine;
+		twoStrokeProfile = motorcycle.getBikeClass() == ConfigHelper.BikeClass.KAPCAI_150;
+
+		soundIdle = createLoop(audioEngine,
+				twoStrokeProfile ? "data/kapcaiIdleSound.wav" : "data/engineSoundIdle.wav", 3f, 85f, 1.0f);
+		soundDryClutch = createLoop(audioEngine, "data/dryClutchSound.wav", 3f, 85f, 1.0f);
+		soundExhaust = createLoop(audioEngine,
+				twoStrokeProfile ? "data/kapcaiExhaustSound.wav" : "data/engineSoundC.wav", 3f, 95f, 1.0f);
+		soundCrankShaft = createLoop(audioEngine,
+				twoStrokeProfile ? "data/kapcaiCrankSound.wav" : "data/engineSound2B.wav", 3f, 85f, 1.0f);
+		soundBrakeDisc = createLoop(audioEngine, "data/brakeDiscSound.wav", 3f, 85f, 1.0f);
+
+		soundBackfire = audioEngine.createWorldSound(
+				twoStrokeProfile ? "data/kapcaiBackfireSound.wav" : "data/backfireSound.wav", false, 4f, 110f, 1.0f);
+		soundKneeDragging = audioEngine.createWorldSound("data/kneeDraggingSound.wav", false, 3f, 75f, 1.0f);
+		soundKneeDragging2 = audioEngine.createWorldSound("data/kneeDraggingSound2.wav", true, 3f, 75f, 1.0f);
+		soundCrash = audioEngine.createWorldSound("data/crashSound.wav", false, 5f, 120f, 0.9f);
+		soundScreech = audioEngine.createWorldSound("data/tyreScreechSound.wav", false, 4f, 100f, 1.0f);
+		soundStuntCue = audioEngine.createWorldSound("data/stuntCueSound.wav", false, 4f, 95f, 1.0f);
+
+		updateSourcePositions();
+		playLoopSilent(soundIdle);
+		playLoopSilent(soundDryClutch);
+		playLoopSilent(soundExhaust);
+		playLoopSilent(soundCrankShaft);
+		playLoopSilent(soundBrakeDisc);
+	}
+
+	private static MASound createLoop(RempitAudioEngine engine, String path, float minDist, float maxDist, float rolloff) {
+		MASound s = engine.createWorldSound(path, true, minDist, maxDist, rolloff);
+		if (s != null) {
+			s.setVolume(0f);
+		}
+		return s;
+	}
+
+	private static void playLoopSilent(MASound s) {
+		if (s != null) {
+			s.setVolume(0f);
+			s.play();
+		}
+	}
+
+	private void updateSourcePositions() {
+		motorcycle.state.pos.getTranslation(tmpChassisPos);
+		if (soundIdle != null) soundIdle.setPosition(tmpChassisPos.x, tmpChassisPos.y + 0.6f, tmpChassisPos.z);
+		if (soundDryClutch != null) soundDryClutch.setPosition(tmpChassisPos.x, tmpChassisPos.y + 0.5f, tmpChassisPos.z);
+		if (soundCrankShaft != null) soundCrankShaft.setPosition(tmpChassisPos.x, tmpChassisPos.y + 0.5f, tmpChassisPos.z);
+		if (soundCrash != null) soundCrash.setPosition(tmpChassisPos.x, tmpChassisPos.y + 0.8f, tmpChassisPos.z);
+		if (soundStuntCue != null) soundStuntCue.setPosition(tmpChassisPos.x, tmpChassisPos.y + 1.0f, tmpChassisPos.z);
+
+		tmpExhaustPos.set(motorcycle.backfirePos).mul(motorcycle.state.lean).mul(motorcycle.state.pos);
+		if (soundExhaust != null) soundExhaust.setPosition(tmpExhaustPos.x, tmpExhaustPos.y, tmpExhaustPos.z);
+		if (soundBackfire != null) soundBackfire.setPosition(tmpExhaustPos.x, tmpExhaustPos.y, tmpExhaustPos.z);
+
+		tmpWheelPos.set(0f, 0.35f, 1.8f).mul(motorcycle.state.pos);
+		if (soundBrakeDisc != null) soundBrakeDisc.setPosition(tmpWheelPos.x, tmpWheelPos.y, tmpWheelPos.z);
+		if (soundScreech != null) soundScreech.setPosition(tmpWheelPos.x, tmpWheelPos.y, tmpWheelPos.z);
+
+		if (motorcycle.rider != null) {
+			motorcycle.rider.getTrackeePos(tmpRiderPos);
+			if (soundKneeDragging != null) soundKneeDragging.setPosition(tmpRiderPos.x, tmpRiderPos.y, tmpRiderPos.z);
+			if (soundKneeDragging2 != null) soundKneeDragging2.setPosition(tmpRiderPos.x, tmpRiderPos.y, tmpRiderPos.z);
+		}
+	}
+
+	private int getEngineGearOrder(float e) {
+		int range = 0;
+		float rangeStart = 0;
+		float rangeEnd = 0;
+		for (int i = 0; i < gearBoxRangesCombined.length; ++i) {
+			rangeEnd += gearBoxRangesCombined[i];
+			if (rangeStart <= e && e <= rangeEnd) {
+				range = i;
+			}
+			rangeStart += gearBoxRangesCombined[i];
+		}
+		return range;
+	}
+
+	private float getEngineOutputGearboxed(float e) {
+		int range = 0;
+		float rangeStart = 0;
+		float rangeEnd = 0;
+		float rangedE = 0;
+		for (int i = 0; i < gearBoxRangesCombined.length; ++i) {
+			rangeEnd += gearBoxRangesCombined[i];
+			if (rangeStart <= e && e <= rangeEnd) {
+				range = i;
+				rangedE = (e - rangeStart) / gearBoxRangesCombined[i];
+			}
+			rangeStart += gearBoxRangesCombined[i];
+		}
+
+		if (range == 0) {
+			return rangedE;
+		} else {
+			return rangedE * (1 - gearBoxBase) + gearBoxBase;
+		}
+	}
+
+	public void gamePause() {
+		muteMainSFX();
+	}
+
+	public void gameResume() {
+		if (soundIdle != null && !soundIdle.isPlaying()) soundIdle.play();
+		if (soundExhaust != null && !soundExhaust.isPlaying()) soundExhaust.play();
+		if (soundCrankShaft != null && !soundCrankShaft.isPlaying()) soundCrankShaft.play();
+		if (soundDryClutch != null && !soundDryClutch.isPlaying()) soundDryClutch.play();
+		if (soundBrakeDisc != null && !soundBrakeDisc.isPlaying()) soundBrakeDisc.play();
+	}
+
+	private void muteMainSFX() {
+		if (soundIdle != null) soundIdle.setVolume(0f);
+		if (soundExhaust != null) soundExhaust.setVolume(0f);
+		if (soundCrankShaft != null) soundCrankShaft.setVolume(0f);
+		if (soundDryClutch != null) soundDryClutch.setVolume(0f);
+		if (soundBrakeDisc != null) soundBrakeDisc.setVolume(0f);
+		if (soundKneeDragging != null) soundKneeDragging.stop();
+		if (soundKneeDragging2 != null) soundKneeDragging2.stop();
+	}
+
+	private float lastEngineOutputNoise = 0;
+	private float lastEngineOutput = 0;
+	private float lastEngineMeter = 0;
+	private int lastEngineGearOrder = 0;
+	private float engineAcceBackfireTime = -1;
+	private float engineNoOutputTime = 0;
+	private float backFireTime = 0;
+	private float backFireSize = 0;
+	private boolean lastKneeDragging = false;
+	private float timeSinceStandBy = 0;
+	private float halfClutchPitch = 0;
+	private float lastExhaustPitch = 0;
+	private boolean lastMotorcycleStandBy = false;
+
+	public float getLastExhaustPitch() {
+		return lastExhaustPitch;
+	}
+
+	public MASound getExhaustSound() { return soundExhaust; }
+	public MASound getBrakeSound() { return soundBrakeDisc; }
+	public MASound getScreechSound() { return soundScreech; }
+	public MASound getCrashSound() { return soundCrash; }
+	public MASound getStuntCueSound() { return soundStuntCue; }
+
+	public void update(float delta) {
+		updateSourcePositions();
+
+		if (motorcycle.state.isCrashed) {
+			muteMainSFX();
+			timeSinceStandBy = 0;
+			return;
+		}
+		if (soundIdle == null) return;
+
+		float engineOutput = motorcycle.getEngineOutputPercentage();
+		float engineOutputRaw = motorcycle.getRawEngineAndBrakeMeter();
+		int engineGearOrder = getEngineGearOrder(engineOutput);
+
+		if (motorcycle.state.isStandBy) {
+			timeSinceStandBy = 0;
+			engineNoOutputTime = 0;
+		} else {
+			timeSinceStandBy += delta;
+			if (engineOutput == 0)
+				engineNoOutputTime = 0;
+			else
+				engineNoOutputTime += delta;
+		}
+
+		final float halfClutchPitchMax = 1;
+		final float halfClutchPitchIncreaseFactor = twoStrokeProfile ? 13f : 10f;
+		final float halfClutchPitchDecreaseFactor = 2;
+		if (engineNoOutputTime <= 0.5f && engineOutputRaw > 0)
+			halfClutchPitch += halfClutchPitchIncreaseFactor * delta;
+		else
+			halfClutchPitch -= halfClutchPitchDecreaseFactor * delta;
+		if (halfClutchPitch > 1) halfClutchPitch = 1;
+		if (halfClutchPitch < 0) halfClutchPitch = 0;
+
+		float idleClutchVol = twoStrokeProfile ? 0.20f : 1.0f;
+		float pitchScale = motorcycle.getBikeClass().enginePitchScale;
+		if (motorcycle.state.isStandBy) {
+			if (!lastMotorcycleStandBy) {
+				if (lastExhaustPitch > 1)
+					halfClutchPitch = Math.max(0f, (lastExhaustPitch / Math.max(0.5f, pitchScale) - 1f) / halfClutchPitchMax);
+				else
+					halfClutchPitch = 0;
+			}
+			if (halfClutchPitch > 0) {
+				float p = Math.min(2.4f, (1 + halfClutchPitch * halfClutchPitchMax) * pitchScale);
+				soundIdle.setVolume(0f);
+				soundExhaust.setVolume(1f);
+				soundExhaust.setPitch(p);
+				lastExhaustPitch = p;
+				soundCrankShaft.setVolume(twoStrokeProfile ? 0.75f : 1f);
+				soundCrankShaft.setPitch(p);
+				soundDryClutch.setVolume(0f);
+				soundBrakeDisc.setVolume(0f);
+			} else {
+				soundIdle.setVolume(1f);
+				soundExhaust.setVolume(0f);
+				lastExhaustPitch = 0.5f;
+				soundCrankShaft.setVolume(0f);
+				soundDryClutch.setVolume(idleClutchVol);
+				soundDryClutch.setPitch(twoStrokeProfile ? 1.25f : 1f);
+				soundBrakeDisc.setVolume(0f);
+			}
+		} else {
+			boolean customCrankShaftVolume;
+			if (engineOutput == 0 && timeSinceStandBy >= 1) {
+				soundIdle.setVolume(1f);
+				soundExhaust.setVolume(0f);
+				soundDryClutch.setVolume(idleClutchVol);
+				soundDryClutch.setPitch(1.5f);
+				customCrankShaftVolume = false;
+			} else {
+				soundIdle.setVolume(0f);
+				soundExhaust.setVolume(1f);
+				soundDryClutch.setVolume(0f);
+				soundDryClutch.setPitch(1f);
+				customCrankShaftVolume = true;
+			}
+
+			if (engineOutput == 0)
+				engineNoOutputTime = 0;
+			else
+				engineNoOutputTime += delta;
+
+			float engineOutputGeared = getEngineOutputGearboxed(engineOutput);
+			final float engineOutputNoiseRange = twoStrokeProfile ? 0.36f : 0.30f;
+			float engineOutputNoise = (float) Math.random() * engineOutputNoiseRange - engineOutputNoiseRange * 0.5f;
+			lastEngineOutputNoise = engineOutputNoise * 0.1f + lastEngineOutputNoise * 0.9f;
+			engineOutputGeared += lastEngineOutputNoise;
+			float leanFactor = (90 - Math.abs(motorcycle.state.leanAngle) * 0.333f) / 90;
+			float engineSoundPitch = Math.max(
+					(0.5f + (engineOutputGeared * 1.5f * leanFactor)) * pitchScale,
+					(1 + halfClutchPitch * halfClutchPitchMax) * pitchScale);
+			if (engineSoundPitch < 0.5f) engineSoundPitch = 0.5f;
+			if (engineSoundPitch > 2.4f) engineSoundPitch = 2.4f;
+			soundExhaust.setPitch(engineSoundPitch);
+			lastExhaustPitch = engineSoundPitch;
+
+			soundCrankShaft.setPitch(engineSoundPitch);
+			if (!customCrankShaftVolume)
+				soundCrankShaft.setVolume(0f);
+			else if (engineOutput > lastEngineOutput)
+				soundCrankShaft.setVolume(twoStrokeProfile ? 0.75f : 1f);
+			else
+				soundCrankShaft.setVolume(twoStrokeProfile ? 0.35f : 0.5f);
+
+			if (lastEngineOutput > engineOutput && Math.abs(motorcycle.state.leanAngle) <= 30)
+				soundBrakeDisc.setVolume(Math.min(1f, Math.max(0f, engineOutput)));
+			else
+				soundBrakeDisc.setVolume(0f);
+			lastEngineOutput = engineOutput;
+		}
+
+		if (engineGearOrder < lastEngineGearOrder) {
+			backFireTime = 0.5f;
+			backFireSize = 0.25f;
+			playOneShot(soundBackfire, 1f);
+			backfireReporter.reportBackfire(0.5f);
+			Gdx.input.vibrate(50);
+		}
+		lastEngineGearOrder = engineGearOrder;
+
+		float engineMeter = motorcycle.getEngineAndBrakeMeter();
+		if (engineMeter > 0 && lastEngineMeter <= 0) engineAcceBackfireTime = 0;
+		if (engineMeter <= 0 && engineAcceBackfireTime >= 0) {
+			if (engineAcceBackfireTime > 1) {
+				backFireTime = 1;
+				backFireSize = 0.5f;
+				playOneShot(soundBackfire, 1f);
+				backfireReporter.reportBackfire(1);
+				Gdx.input.vibrate(100);
+			}
+			engineAcceBackfireTime = -1;
+		}
+		if (engineAcceBackfireTime >= 0) engineAcceBackfireTime += delta;
+		lastEngineMeter = engineMeter;
+
+		if (backFireTime > 0) {
+			if (Math.random() < 0.025f) {
+				playOneShot(soundBackfire, Math.min(1f, backFireSize * 2));
+				backfireReporter.reportBackfire(backFireSize);
+				Gdx.input.vibrate(50);
+			}
+			backFireTime -= delta;
+			if (backFireTime < 0) backFireTime = 0;
+		}
+
+		boolean kneeDragging = motorcycle.rider.isKneeDragging();
+		if (kneeDragging) {
+			if (!lastKneeDragging) {
+				playOneShot(soundKneeDragging, 0.75f);
+				playOneShot(soundKneeDragging2, 0.75f);
+			}
+		} else {
+			if (soundKneeDragging != null) soundKneeDragging.stop();
+			if (soundKneeDragging2 != null) soundKneeDragging2.stop();
+		}
+
+		lastKneeDragging = kneeDragging;
+		lastMotorcycleStandBy = motorcycle.state.isStandBy;
+	}
+
+	private static void playOneShot(MASound s, float volume) {
+		if (s == null) return;
+		s.stop();
+		s.setVolume(volume);
+		s.play();
+	}
+
+	public void playCrashSound() {
+		updateSourcePositions();
+		playOneShot(soundCrash, 1.0f);
+		Gdx.input.vibrate(100);
+	}
+
+	/** Wikang tyre screech: one-shot per stunt event (restarts if already playing). */
+	public void playScreechSound() {
+		updateSourcePositions();
+		playOneShot(soundScreech, 0.9f);
+	}
+
+	/** Stunt activation cue for Wheelie and Superman entries. */
+	public void playStuntCueSound() {
+		updateSourcePositions();
+		playOneShot(soundStuntCue, 0.85f);
+	}
+
+	public void clear() {
+		lastEngineOutput = 0;
+		lastEngineMeter = 0;
+		lastEngineGearOrder = 0;
+		engineAcceBackfireTime = -1;
+		engineNoOutputTime = 0;
+		backFireTime = 0;
+		backFireSize = 0;
+		lastKneeDragging = false;
+		timeSinceStandBy = 0;
+		halfClutchPitch = 0;
+		lastExhaustPitch = 0;
+		lastMotorcycleStandBy = false;
+
+		if (soundKneeDragging != null) soundKneeDragging.stop();
+		if (soundKneeDragging2 != null) soundKneeDragging2.stop();
+		if (soundBackfire != null) soundBackfire.stop();
+		if (soundCrash != null) soundCrash.stop();
+		if (soundScreech != null) soundScreech.stop();
+		if (soundStuntCue != null) soundStuntCue.stop();
+	}
+
+	public void dispose() {
+		clear();
+		if (audioEngine == null) return;
+		audioEngine.disposeSound(soundIdle); soundIdle = null;
+		audioEngine.disposeSound(soundExhaust); soundExhaust = null;
+		audioEngine.disposeSound(soundCrankShaft); soundCrankShaft = null;
+		audioEngine.disposeSound(soundDryClutch); soundDryClutch = null;
+		audioEngine.disposeSound(soundBrakeDisc); soundBrakeDisc = null;
+		audioEngine.disposeSound(soundBackfire); soundBackfire = null;
+		audioEngine.disposeSound(soundKneeDragging); soundKneeDragging = null;
+		audioEngine.disposeSound(soundKneeDragging2); soundKneeDragging2 = null;
+		audioEngine.disposeSound(soundCrash); soundCrash = null;
+		audioEngine.disposeSound(soundScreech); soundScreech = null;
+		audioEngine.disposeSound(soundStuntCue); soundStuntCue = null;
+		audioEngine = null;
+	}
+}

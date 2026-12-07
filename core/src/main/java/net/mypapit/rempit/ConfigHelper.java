@@ -1,0 +1,275 @@
+package net.mypapit.rempit;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Preferences;
+
+public class ConfigHelper {
+	public static final String PREFS_NAME = "net.mypapit.rempit.prefs";
+	public static final int DEFAULT_TRACK_SEED = 999939;
+	private static final String KEY_CONTROL_MODE = "control_mode";
+	private static final String KEY_RIDE_TIME = "ride_time";
+	private static final String KEY_BLOOM = "bloom_enabled";
+	private static final String KEY_MOTION_BLUR = "motion_blur_enabled";
+	private static final String KEY_ANTI_ALIASING = "anti_aliasing_enabled";
+	private static final String KEY_RESOLUTION_SCALE = "resolution_scale";
+	private static final String KEY_EFFECTS_QUALITY = "effects_quality";
+	private static final String KEY_REDUCED_MOTION = "reduced_motion";
+	private static final String KEY_TRACK_SEED = "track_seed";
+	private static final String KEY_USE_CUSTOM_SEED = "use_custom_seed";
+	private static final String KEY_BIKE_CLASS = "bike_class";
+
+	public enum BikeClass {
+		KAPCAI_150("Kapcai 150", 0.80f, 135f, 38f, 0.60f, 82f, 1.08f, 1),
+		SPORT_250("Sport 250", 0.90f, 165f, 44f, 0.80f, 96f, 1.12f, 2),
+		SUPERBIKE_1000("Superbike 1000", 1.00f, 200f, 50f, 1.00f, 110f, 1.00f, 0);
+
+		public final String displayName;
+		public final float visualScale;
+		public final float maxEngineOutput;
+		public final float accelRate;
+		public final float scoreMultiplier;
+		public final float supermanThreshold;
+		public final float enginePitchScale;
+		public final int liveryId;
+
+		BikeClass(String displayName, float visualScale, float maxEngineOutput, float accelRate,
+				float scoreMultiplier, float supermanThreshold, float enginePitchScale, int liveryId) {
+			this.displayName = displayName;
+			this.visualScale = visualScale;
+			this.maxEngineOutput = maxEngineOutput;
+			this.accelRate = accelRate;
+			this.scoreMultiplier = scoreMultiplier;
+			this.supermanThreshold = supermanThreshold;
+			this.enginePitchScale = enginePitchScale;
+			this.liveryId = liveryId;
+		}
+	}
+
+	public enum EffectsQuality {
+		LOW(0.75f, false, false, false, 1, 0.25f),
+		MEDIUM(0.85f, true, true, true, 1, 0.38f),
+		HIGH(1.00f, true, true, true, 2, 0.50f);
+
+		public final float resolutionScale;
+		public final boolean defaultBloom;
+		public final boolean defaultMotionBlur;
+		public final boolean defaultAntiAliasing;
+		public final int blurPasses;
+		public final float maxMotionBlur;
+
+		EffectsQuality(float resolutionScale, boolean defaultBloom, boolean defaultMotionBlur,
+				boolean defaultAntiAliasing, int blurPasses, float maxMotionBlur) {
+			this.resolutionScale = resolutionScale;
+			this.defaultBloom = defaultBloom;
+			this.defaultMotionBlur = defaultMotionBlur;
+			this.defaultAntiAliasing = defaultAntiAliasing;
+			this.blurPasses = blurPasses;
+			this.maxMotionBlur = maxMotionBlur;
+		}
+	}
+
+	public enum RideTime {
+		DAY,
+		NIGHT
+	}
+
+	public static enum MotorcycleControlMode {
+		CombinedButton,
+		CombinedDeviceRot,
+		CombinedJoystick,
+		CSButtonLeanButton,
+		CSButtonLeanDeviceRot,
+		CSJoystickLeanDeviceRot
+	}
+
+	private static Preferences prefs() {
+		return Gdx.app.getPreferences(PREFS_NAME);
+	}
+
+	public static float getResolutionReduction() {
+		EffectsQuality q = getEffectsQuality();
+		return prefs().getFloat(KEY_RESOLUTION_SCALE, q.resolutionScale);
+	}
+
+	public static EffectsQuality getEffectsQuality() {
+		String saved = prefs().getString(KEY_EFFECTS_QUALITY, EffectsQuality.MEDIUM.name());
+		try {
+			return EffectsQuality.valueOf(saved);
+		} catch (IllegalArgumentException e) {
+			return EffectsQuality.MEDIUM;
+		}
+	}
+
+	public static void setEffectsQuality(EffectsQuality quality) {
+		Preferences p = prefs();
+		p.putString(KEY_EFFECTS_QUALITY, quality.name());
+		p.putFloat(KEY_RESOLUTION_SCALE, quality.resolutionScale);
+		p.putBoolean(KEY_BLOOM, quality.defaultBloom);
+		p.putBoolean(KEY_MOTION_BLUR, quality.defaultMotionBlur);
+		p.putBoolean(KEY_ANTI_ALIASING, quality.defaultAntiAliasing);
+		p.flush();
+	}
+
+	public static float getLookIntoCornerLevel() {
+		return 0.8f;
+	}
+
+	public static boolean turnOnBloomEffect() {
+		return prefs().getBoolean(KEY_BLOOM, getEffectsQuality().defaultBloom);
+	}
+
+	public static void setTurnOnBloomEffect(boolean enabled) {
+		Preferences p = prefs();
+		p.putBoolean(KEY_BLOOM, enabled);
+		p.flush();
+	}
+
+	public static boolean turnOnMotionBlurEffect() {
+		return prefs().getBoolean(KEY_MOTION_BLUR, getEffectsQuality().defaultMotionBlur);
+	}
+
+	public static void setTurnOnMotionBlurEffect(boolean enabled) {
+		Preferences p = prefs();
+		p.putBoolean(KEY_MOTION_BLUR, enabled);
+		p.flush();
+	}
+
+	public static boolean isReducedMotion() {
+		return prefs().getBoolean(KEY_REDUCED_MOTION, false);
+	}
+
+	public static void setReducedMotion(boolean reducedMotion) {
+		Preferences p = prefs();
+		p.putBoolean(KEY_REDUCED_MOTION, reducedMotion);
+		p.flush();
+	}
+
+	public static boolean isEffectiveMotionBlurEnabled() {
+		return turnOnMotionBlurEffect() && !isReducedMotion();
+	}
+
+	public static boolean turnOnFrameBufferLinearFilter() {
+		return true;
+	}
+
+	public static boolean turnOnModelTextureLinearFilter() {
+		return true;
+	}
+
+	public static void setTurnOnModelTextureLinearFilter(boolean b) {
+		StaticModelTextureFilterConfigManager.updateFilter();
+	}
+
+	public static boolean turnOnAntiAliasing() {
+		return prefs().getBoolean(KEY_ANTI_ALIASING, getEffectsQuality().defaultAntiAliasing);
+	}
+
+	public static void setTurnOnAntiAliasing(boolean enabled) {
+		Preferences p = prefs();
+		p.putBoolean(KEY_ANTI_ALIASING, enabled);
+		p.flush();
+	}
+
+	public static boolean turnOnCameraDeviceRot() {
+		return
+				getMotorcycleControlMode() == MotorcycleControlMode.CombinedDeviceRot ||
+				getMotorcycleControlMode() == MotorcycleControlMode.CSButtonLeanDeviceRot ||
+				getMotorcycleControlMode() == MotorcycleControlMode.CSJoystickLeanDeviceRot;
+	}
+
+	public static float getLeanDeviceRotBegin() {
+		return 0;
+	}
+
+	public static float getLeanDeviceRotEnd() {
+		return 22.5f;
+	}
+
+	public static float getCombinedLeanAndCounterSteeringBlendingFactor() {
+		return 0.75f;
+	}
+
+	public static MotorcycleControlMode getMotorcycleControlMode() {
+		String saved = prefs().getString(KEY_CONTROL_MODE, MotorcycleControlMode.CombinedButton.name());
+		try {
+			return MotorcycleControlMode.valueOf(saved);
+		} catch (IllegalArgumentException e) {
+			return MotorcycleControlMode.CombinedButton;
+		}
+	}
+
+	public static void setMotorcycleControlMode(MotorcycleControlMode mode) {
+		Preferences p = prefs();
+		p.putString(KEY_CONTROL_MODE, mode.name());
+		p.flush();
+	}
+
+	public static RideTime getRideTime() {
+		String saved = prefs().getString(KEY_RIDE_TIME, RideTime.DAY.name());
+		try {
+			return RideTime.valueOf(saved);
+		} catch (IllegalArgumentException e) {
+			return RideTime.DAY;
+		}
+	}
+
+	public static void setRideTime(RideTime rideTime) {
+		Preferences p = prefs();
+		p.putString(KEY_RIDE_TIME, rideTime.name());
+		p.flush();
+	}
+
+	public static int getTrackDecorationQuota() {
+		return 5;
+	}
+
+	public static boolean isUseCustomSeed() {
+		return prefs().getBoolean(KEY_USE_CUSTOM_SEED, false);
+	}
+
+	public static void setUseCustomSeed(boolean enabled) {
+		Preferences p = prefs();
+		p.putBoolean(KEY_USE_CUSTOM_SEED, enabled);
+		p.flush();
+	}
+
+	public static int getTrackSeed() {
+		int saved = prefs().getInteger(KEY_TRACK_SEED, DEFAULT_TRACK_SEED);
+		return sanitizeSeed(saved);
+	}
+
+	public static void setTrackSeed(int seed) {
+		Preferences p = prefs();
+		p.putInteger(KEY_TRACK_SEED, sanitizeSeed(seed));
+		p.flush();
+	}
+
+	public static int sanitizeSeed(int seed) {
+		if (seed <= 0) return DEFAULT_TRACK_SEED;
+		return Math.min(seed, 999999999);
+	}
+
+	public static int randomizeTrackSeed() {
+		int seed = 100000 + new java.util.Random().nextInt(900000);
+		Preferences p = prefs();
+		p.putInteger(KEY_TRACK_SEED, seed);
+		p.putBoolean(KEY_USE_CUSTOM_SEED, true);
+		p.flush();
+		return seed;
+	}
+
+	public static BikeClass getBikeClass() {
+		String saved = prefs().getString(KEY_BIKE_CLASS, BikeClass.SUPERBIKE_1000.name());
+		try {
+			return BikeClass.valueOf(saved);
+		} catch (IllegalArgumentException e) {
+			return BikeClass.SUPERBIKE_1000;
+		}
+	}
+
+	public static void setBikeClass(BikeClass bikeClass) {
+		Preferences p = prefs();
+		p.putString(KEY_BIKE_CLASS, bikeClass.name());
+		p.flush();
+	}
+}

@@ -1,0 +1,43 @@
+# Rempit! Build & Verification Guide
+
+## 1. Gradle Sync & Configuration Cache Build
+
+Verify clean Configuration Cache storage and reuse (using Android Studio's JBR or JDK 17–25):
+
+```powershell
+.\gradlew.bat clean :app:assembleDebug --configuration-cache
+.\gradlew.bat :app:assembleDebug --configuration-cache
+```
+
+Expected output: `Configuration cache entry stored.` on the first build and `Reusing configuration cache.` on the second, with zero warnings or errors.
+
+## 2. 16 KB ELF Page-Size Alignment Check
+
+Verify all 12 packaged native `.so` libraries (`arm64-v8a`, `armeabi-v7a`, `x86_64`) satisfy Android 16 KB alignment:
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\build-tools\37.0.0\zipalign.exe" -c -P 16 -v 4 .\app\build\outputs\apk\debug\app-debug.apk
+```
+
+Expected result: `Verification successful` with `(OK)` on `libgdx.so`, `libgdx-freetype.so`, `libgdx-bullet.so`, and `libgdx-miniaudio.so` for all 3 ABIs.
+
+## 3. Automated Deterministic ADB Harnesses
+
+Install the debug APK (`adb install -r .\app\build\outputs\apk\debug\app-debug.apk`), then run any of the built-in verification modes over ADB and inspect logcat (`adb logcat -d -s REMPIT_BASELINE REMPIT_BULLET REMPIT_STUNT REMPIT_VISUAL REMPIT_AUDIO`):
+
+| Verification Mode | Launch Command | Expected Logcat Signal |
+| --- | --- | --- |
+| Baseline gameplay & timing | `adb shell am start -n net.mypapit.rempit/.MainActivity --ez baseline_run true` | `REMPIT_BASELINE:` `recovered=true paused_resumed=true restarted=true` + median/p95 frame times |
+| Bullet CCD collisions | `adb shell am start -n net.mypapit.rempit/.MainActivity --ez bullet_verify true` | `REMPIT_BULLET:` all 5 collision/dispose checks `true` |
+| Stunt mechanics | `adb shell am start -n net.mypapit.rempit/.MainActivity --ez stunt_verify true` | `REMPIT_STUNT:` all 12 wheelie/superman/wikang/HUD checks `true` |
+| Material 3 UI & Day/Night VFX | `adb shell am start -n net.mypapit.rempit/.MainActivity --ez visual_verify true` | `REMPIT_VISUAL:` all 6 visual/settings/pause checks `true` |
+| 3D audio & focus lifecycle | `adb shell am start -n net.mypapit.rempit/.MainActivity --ez audio_verify true` | `REMPIT_AUDIO:` all 7 spatial/pitch/focus/dispose checks `true` |
+
+## 4. Physical Android Device Checklist
+
+Because local API 36/37 host emulators may not boot on all Windows WHPX setups, validate these items directly on your physical Android phone:
+
+1. **System & Launcher**: Install cleanly on current stable Android, verify adaptive launcher icon shape masks, and verify **Android 13+ themed monochrome icon** tinting on light and dark wallpapers.
+2. **Controls & Cutouts**: Test multi-touch steering + Stunt button simultaneously, back navigation across Title/Settings/Pause/Race, and HUD inset clearance around display cutouts.
+3. **Graphics & Sustained Performance**: Compare `LOW`, `MEDIUM`, and `HIGH` presets in both Daytime and Nighttime modes; monitor median/p95 frame time, battery heat, and memory over extended play.
+4. **Spatial Audio & Interruptions**: Verify left/right headphone stereo panning for passing airplane/scenery SFX and engine pitch modulation; test home-button backgrounding, lock screen, and incoming call focus loss/duck/gain.

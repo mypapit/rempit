@@ -1,0 +1,17 @@
+[versions]
+agp = "9.4.1"
+gdx = "1.14.2"
+gdxVfx = "0.5.5"
+gdxMiniaudio = "0.9"
+
+[libraries]
+gdx = { module = "com.badlogicgames.gdx:gdx", version.ref = "gdx" }
+gdx-backend-android = { module = "com.badlogicgames.gdx:gdx-backend-android", version.ref = "gdx" }
+gdx-freetype = { module = "com.badlogicgames.gdx:gdx-freetype", version.ref = "gdx" }
+gdx-bullet = { module = "com.badlogicgames.gdx:gdx-bullet", version.ref = "gdx" }
+gdx-vfx-core = { module = "com.crashinvaders.vfx:gdx-vfx-core", version.ref = "gdxVfx" }
+gdx-vfx-effects = { module = "com.crashinvaders.vfx:gdx-vfx-effects", version.ref = "gdxVfx" }
+gdx-miniaudio = { module = "games.rednblack.miniaudio:miniaudio", version.ref = "gdxMiniaudio" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }

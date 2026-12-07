@@ -1,0 +1,25 @@
+# Gradle & build outputs
+.gradle/
+**/build/
+local.properties
+
+# Android Studio / IntelliJ local state (keep shared .idea config & runConfigurations tracked)
+*.iml
+.kotlin/
+.idea/workspace.xml
+.idea/caches/
+.idea/libraries/
+.idea/modules/
+.idea/navEditor.xml
+.idea/assetWizardSettings.xml
+.idea/deploymentTargetSelector.xml
+.idea/deviceManager*.xml
+.idea/other.xml
+.idea/gradle.migrated
+
+# Misc
+captures/
+*.apk
+*.aab
+.DS_Store
+Thumbs.db

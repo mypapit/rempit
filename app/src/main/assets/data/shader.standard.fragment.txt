@@ -1,0 +1,160 @@
+#version 300 es
+precision mediump float;
+
+in vec3 v_normal;
+in vec2 v_texCoord0;
+in vec3 v_viewPos;
+
+uniform sampler2D diffuseTexture;
+uniform vec4 ambientColor;
+uniform vec4 diffuseColor;
+uniform vec4 specularColor;
+uniform vec4 shininessColor;
+uniform bool isNoLightEffect;
+
+uniform float uNightFactor;
+uniform int uEmissiveMode;
+uniform int uBikeLivery;
+uniform vec3 uHeadlightPosView;
+uniform vec3 uHeadlightDirView;
+uniform vec3 uFogColor;
+uniform float uFogDensity;
+
+layout(location = 0) out vec4 outColor;
+layout(location = 1) out vec4 outEmissive;
+
+float starHash(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+
+void main()
+{
+	vec4 texColor = texture(diffuseTexture, v_texCoord0);
+	vec3 origTexRgb = texColor.rgb;
+	float luma = dot(origTexRgb, vec3(0.299, 0.587, 0.114));
+
+	if (uBikeLivery > 0) {
+		float maxC = max(origTexRgb.r, max(origTexRgb.g, origTexRgb.b));
+		float minC = min(origTexRgb.r, min(origTexRgb.g, origTexRgb.b));
+		float sat = maxC - minC;
+		float blueMask = smoothstep(0.16, 0.40, origTexRgb.b - max(origTexRgb.r, origTexRgb.g));
+		float whiteMask = smoothstep(0.68, 0.86, luma) * smoothstep(0.18, 0.05, sat);
+		float yellowMask = smoothstep(0.22, 0.48, min(origTexRgb.r, origTexRgb.g) - origTexRgb.b);
+		vec3 liveryRgb = origTexRgb;
+		if (uBikeLivery == 1) {
+			vec3 redBody = vec3(0.86, 0.08, 0.11) * (0.72 + 0.34 * origTexRgb.b);
+			vec3 matteBlack = vec3(0.08, 0.09, 0.11) * (0.75 + 0.30 * luma);
+			vec3 racingYellow = vec3(1.00, 0.82, 0.06) * (0.78 + 0.25 * maxC);
+			liveryRgb = mix(liveryRgb, redBody, blueMask);
+			liveryRgb = mix(liveryRgb, matteBlack, whiteMask);
+			liveryRgb = mix(liveryRgb, racingYellow, yellowMask);
+		} else if (uBikeLivery == 2) {
+			vec3 greenBody = vec3(0.07, 0.62, 0.24) * (0.72 + 0.34 * origTexRgb.b);
+			liveryRgb = mix(liveryRgb, greenBody, blueMask);
+		}
+		texColor.rgb = liveryRgb;
+		luma = dot(texColor.rgb, vec3(0.299, 0.587, 0.114));
+	}
+
+	vec3 emissive = vec3(0.0);
+	vec3 litColor = texColor.rgb;
+	float dist = length(v_viewPos);
+	vec3 V = dist > 0.0001 ? normalize(-v_viewPos) : vec3(0.0, 0.0, 1.0);
+	vec3 N = length(v_normal) > 0.0001 ? normalize(v_normal) : vec3(0.0, 1.0, 0.0);
+
+	if (uEmissiveMode == 4) {
+		vec3 nightSky = mix(texColor.rgb * vec3(0.06, 0.09, 0.22), vec3(0.015, 0.022, 0.07), 0.78);
+		vec2 starUV = v_texCoord0 * vec2(420.0, 220.0);
+		float sGrid = starHash(floor(starUV));
+		float dCell = length(fract(starUV) - 0.5);
+		float starMask = step(0.993, sGrid) * smoothstep(0.32, 0.06, dCell) * smoothstep(0.18, 0.55, 1.0 - abs(v_texCoord0.y - 0.5) * 2.0);
+		vec3 stars = vec3(0.88, 0.92, 1.0) * starMask * 1.1;
+		nightSky += stars;
+		litColor = mix(texColor.rgb, nightSky, uNightFactor);
+		float dayGlow = max(0.0, luma - 0.78) * 0.25 * (1.0 - uNightFactor);
+		emissive = texColor.rgb * dayGlow + stars * uNightFactor * 0.65;
+		outColor = vec4(litColor, texColor.a);
+		outEmissive = vec4(emissive, 1.0);
+		return;
+	}
+
+	vec3 toFrag = v_viewPos - uHeadlightPosView;
+	float headDist = length(toFrag);
+	vec3 Lhead = headDist > 0.001 ? (-toFrag / headDist) : vec3(0.0, 0.0, 1.0);
+	float spotCos = dot(normalize(uHeadlightDirView), -Lhead);
+	float spotCone = smoothstep(0.76, 0.95, spotCos);
+	float spotAtten = 1.0 / (1.0 + 0.00018 * headDist * headDist + 0.004 * headDist);
+	float headNdotL = max(0.25, dot(N, Lhead));
+	vec3 headlight = vec3(1.0, 0.94, 0.80) * (spotCone * spotAtten * headNdotL * 2.1 * uNightFactor);
+
+	if (isNoLightEffect) {
+		if (uNightFactor > 0.01) {
+			if (uEmissiveMode == 1) {
+				float isYellow = smoothstep(0.08, 0.28, (texColor.r + texColor.g) * 0.5 - texColor.b) * smoothstep(0.25, 0.55, texColor.r);
+				float isWhiteStripe = smoothstep(0.58, 0.80, luma) * smoothstep(0.18, 0.03, max(texColor.r - texColor.b, 0.0));
+				float retro = max(isYellow, isWhiteStripe);
+				vec3 nightBase = texColor.rgb * vec3(0.18, 0.22, 0.34);
+				vec3 beamLit = texColor.rgb * headlight * (1.0 + 0.95 * retro);
+				litColor = mix(texColor.rgb, nightBase + beamLit, uNightFactor);
+				emissive = texColor.rgb * retro * (0.28 + 0.45 * spotCone * spotAtten) * uNightFactor;
+			} else if (uEmissiveMode == 2) {
+				float lampBulb = smoothstep(0.45, 0.72, luma) * smoothstep(0.10, 0.35, texColor.b);
+				vec3 nightLamp = mix(texColor.rgb * vec3(0.10, 0.12, 0.18), vec3(1.0, 0.84, 0.48) * 1.35, lampBulb);
+				litColor = mix(texColor.rgb, nightLamp + texColor.rgb * headlight * 0.35, uNightFactor);
+				emissive = vec3(1.0, 0.78, 0.36) * lampBulb * 1.45 * uNightFactor;
+			} else if (uEmissiveMode == 5) {
+				vec2 winCell = fract(v_texCoord0 * vec2(96.0, 96.0));
+				float winRect = step(0.28, winCell.x) * step(winCell.x, 0.68) * step(0.32, winCell.y) * step(winCell.y, 0.68);
+				float winRand = step(0.58, starHash(floor(v_texCoord0 * vec2(96.0, 96.0))));
+				float winMask = smoothstep(0.55, 0.82, luma) * winRect * winRand;
+				vec3 nightCity = mix(texColor.rgb * vec3(0.05, 0.07, 0.14), vec3(1.0, 0.82, 0.44), winMask * 0.85);
+				litColor = mix(texColor.rgb, nightCity, uNightFactor);
+				emissive = vec3(1.0, 0.78, 0.38) * (winMask * 0.75 * uNightFactor);
+			} else {
+				litColor = mix(texColor.rgb, texColor.rgb * vec3(0.16, 0.20, 0.32) + texColor.rgb * headlight * 0.7, uNightFactor);
+			}
+		} else {
+			if (uEmissiveMode == 2 && luma > 0.80) {
+				emissive = texColor.rgb * 0.20;
+			}
+		}
+	} else {
+		vec3 lightDir = normalize(vec3(1.0, 1.0, 1.0));
+		vec3 lightPan = normalize(vec3(1.0, 2.0, 2.0));
+		float ndl = max(dot(lightDir, N), 0.0);
+		vec3 H = normalize(lightPan + V);
+		float ndh = max(dot(H, N), 0.0);
+		float shininess = max(4.0, 1.0 / max(0.01, shininessColor.r));
+
+		vec3 dayAmbient = ambientColor.rgb * texColor.rgb;
+		vec3 dayDiffuse = diffuseColor.rgb * texColor.rgb * ndl;
+		vec3 daySpec = specularColor.rgb * pow(ndh, shininess);
+		float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+		vec3 dayRim = vec3(0.18, 0.22, 0.30) * fresnel;
+		vec3 dayResult = dayAmbient + dayDiffuse + daySpec + dayRim;
+
+		vec3 nightAmbient = texColor.rgb * vec3(0.10, 0.14, 0.24);
+		vec3 nightMoon = texColor.rgb * vec3(0.28, 0.36, 0.56) * ndl;
+		vec3 nightRim = vec3(0.32, 0.48, 0.78) * fresnel;
+		vec3 nightResult = nightAmbient + nightMoon + daySpec * 0.85 + nightRim + texColor.rgb * headlight * 0.35;
+
+		litColor = mix(dayResult, nightResult, uNightFactor);
+
+		if (uEmissiveMode == 3) {
+			float rimGlow = max(0.0, origTexRgb.r - max(origTexRgb.g, origTexRgb.b));
+			float goldGlow = step(0.45, origTexRgb.r) * step(0.35, origTexRgb.g) * (1.0 - smoothstep(0.15, 0.45, origTexRgb.b));
+			emissive = mix(vec3(0.0), vec3(1.0, 0.22, 0.08) * (rimGlow * 1.3 + goldGlow * 0.8), uNightFactor)
+					+ specularColor.rgb * pow(ndh, shininess) * 0.22;
+		}
+	}
+
+	float fogFactor = 1.0 - exp(-uFogDensity * dist);
+	fogFactor = clamp(fogFactor, 0.0, 0.85);
+	litColor = mix(litColor, uFogColor, fogFactor);
+	emissive *= (1.0 - fogFactor * 0.75);
+
+	outColor = vec4(litColor, texColor.a);
+	outEmissive = vec4(emissive, 1.0);
+}

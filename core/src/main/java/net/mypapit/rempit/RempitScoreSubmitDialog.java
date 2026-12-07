@@ -1,0 +1,192 @@
+package net.mypapit.rempit;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.scenes.scene2d.InputEvent;
+import com.badlogic.gdx.scenes.scene2d.InputListener;
+import com.badlogic.gdx.scenes.scene2d.Stage;
+import com.badlogic.gdx.scenes.scene2d.Touchable;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.Table;
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
+import com.badlogic.gdx.scenes.scene2d.ui.TextField;
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
+import com.badlogic.gdx.utils.Align;
+
+import net.mypapit.rempit.RempitUiTheme.SpringState;
+
+/** Material 3 dialog shown at race completion or Save Marks & Quit to record player name, marks, and seed. */
+public class RempitScoreSubmitDialog {
+	public interface Callback {
+		void onSaved(int rank);
+		void onSkipped();
+	}
+
+	private final RempitUiTheme theme;
+	private final Callback callback;
+	private Runnable onClickSound;
+
+	private Stage stage;
+	private final Table scrimRoot;
+	private final Table card;
+	private final Label headingLabel;
+	private final Label summaryLabel;
+	private final Label nameLabel;
+	private final TextField nameTextField;
+	private final TextButton saveButton;
+	private final TextButton skipButton;
+
+	private final SpringState openSpring = new SpringState();
+	private boolean open = false;
+	private int pendingMarks = 0;
+	private int pendingSeed = ConfigHelper.DEFAULT_TRACK_SEED;
+	private String pendingBike = ConfigHelper.BikeClass.SUPERBIKE_1000.displayName;
+
+	public RempitScoreSubmitDialog(RempitUiTheme theme, final Callback callback) {
+		this.theme = theme;
+		this.callback = callback;
+
+		scrimRoot = new Table();
+		scrimRoot.setFillParent(true);
+		scrimRoot.setBackground(theme.scrimDrawable);
+		scrimRoot.setTouchable(Touchable.enabled);
+		scrimRoot.addListener(new InputListener() {
+			@Override
+			public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
+				return true;
+			}
+		});
+		scrimRoot.setVisible(false);
+
+		card = new Table();
+		card.setBackground(theme.panelDrawable);
+		card.setTransform(true);
+
+		headingLabel = new Label("Save Highscore", theme.headingStyle);
+		headingLabel.setAlignment(Align.center);
+
+		summaryLabel = new Label("", theme.titleStyle);
+		summaryLabel.setAlignment(Align.center);
+
+		nameLabel = new Label("Rider Name", theme.bodyStyle);
+		nameTextField = new TextField("", theme.textFieldStyle);
+		nameTextField.setMessageText("Rider");
+		nameTextField.setMaxLength(14);
+		nameTextField.setAlignment(Align.center);
+		nameTextField.setTextFieldFilter(new TextField.TextFieldFilter() {
+			@Override
+			public boolean acceptChar(TextField textField, char c) {
+				return c != '|' && c != '\r' && c != '\n' && !Character.isISOControl(c);
+			}
+		});
+
+		saveButton = new TextButton("Save Score", theme.primaryButtonStyle);
+		RempitUiTheme.attachMenuButtonSpring(saveButton);
+		saveButton.addListener(new ClickListener() {
+			@Override
+			public void clicked(InputEvent event, float x, float y) {
+				if (onClickSound != null) onClickSound.run();
+				String name = RempitLeaderboardStore.sanitizeName(nameTextField.getText());
+				int rank = RempitLeaderboardStore.addEntry(name, pendingMarks, pendingSeed, pendingBike);
+				Gdx.app.log("REMPIT_SCORE_SAVED", "rank=" + rank + " marks=" + pendingMarks + " seed=" + pendingSeed + " bike=" + pendingBike);
+				hide();
+				if (callback != null) callback.onSaved(rank);
+			}
+		});
+
+		skipButton = new TextButton("Skip", theme.buttonStyle);
+		RempitUiTheme.attachMenuButtonSpring(skipButton);
+		skipButton.addListener(new ClickListener() {
+			@Override
+			public void clicked(InputEvent event, float x, float y) {
+				if (onClickSound != null) onClickSound.run();
+				hide();
+				if (callback != null) callback.onSkipped();
+			}
+		});
+
+		scrimRoot.add(card);
+	}
+
+	public void setOnClickSound(Runnable onClickSound) {
+		this.onClickSound = onClickSound;
+	}
+
+	public void addToStage(Stage stage) {
+		this.stage = stage;
+		stage.addActor(scrimRoot);
+	}
+
+	public void show(String heading, int marks, int seed, String bikeLabel) {
+		this.pendingMarks = Math.max(0, marks);
+		this.pendingSeed = ConfigHelper.sanitizeSeed(seed);
+		this.pendingBike = bikeLabel != null ? bikeLabel : ConfigHelper.BikeClass.SUPERBIKE_1000.displayName;
+
+		headingLabel.setText(heading != null ? heading : "Save Highscore");
+		summaryLabel.setText("Marks: " + pendingMarks + "  |  Seed #" + pendingSeed + "  |  " + pendingBike);
+		nameTextField.setText(RempitLeaderboardStore.getLastPlayerName());
+		nameTextField.setCursorPosition(nameTextField.getText().length());
+
+		open = true;
+		scrimRoot.setVisible(true);
+		scrimRoot.toFront();
+		if (ConfigHelper.isReducedMotion()) {
+			openSpring.snap(1f);
+			card.setScale(1f);
+			scrimRoot.getColor().a = 1f;
+		} else {
+			openSpring.snap(0.86f);
+			openSpring.velocity = 1.6f;
+		}
+	}
+
+	public void hide() {
+		if (!open) return;
+		open = false;
+		scrimRoot.setVisible(false);
+		Gdx.input.setOnscreenKeyboardVisible(false);
+		if (stage != null) {
+			stage.setKeyboardFocus(null);
+		}
+	}
+
+	public boolean isOpen() {
+		return open;
+	}
+
+	public void update(float delta) {
+		if (!open) return;
+		float s = openSpring.step(1f, delta);
+		card.setOrigin(Align.center);
+		card.setScale(s);
+		float a = Math.max(0f, Math.min(1f, (s - 0.84f) / 0.16f));
+		Color c = scrimRoot.getColor();
+		c.a = ConfigHelper.isReducedMotion() ? 1f : a;
+	}
+
+	public void resize(int width, int height, float safeLeft, float safeTop, float safeRight, float safeBottom) {
+		float cardW = Math.min(width - safeLeft - safeRight - height * 0.08f, Math.max(480f, height * 1.15f));
+		float labelW = cardW * 0.36f;
+		float optW = cardW * 0.56f;
+		float rowH = Math.max(40f, height * 0.09f);
+		float pad = Math.max(8f, height * 0.016f);
+
+		headingLabel.setFontScale(1.22f);
+		summaryLabel.setFontScale(0.95f);
+		scrimRoot.pad(safeTop + pad, safeLeft + pad, safeBottom + pad, safeRight + pad);
+
+		card.clearChildren();
+		card.pad(pad * 1.5f);
+		card.add(headingLabel).colspan(2).padBottom(pad * 0.6f).row();
+		card.add(summaryLabel).colspan(2).padBottom(pad * 1.2f).row();
+
+		nameLabel.setAlignment(Align.left);
+		card.add(nameLabel).width(labelW).padRight(pad).padBottom(pad * 1.3f).left();
+		card.add(nameTextField).width(optW).height(rowH * 1.08f).padBottom(pad * 1.3f).right().row();
+
+		float halfW = (cardW - pad * 0.5f) * 0.48f;
+		card.add(skipButton).width(halfW).height(rowH * 1.1f).padRight(pad).left();
+		card.add(saveButton).width(halfW).height(rowH * 1.1f).right().row();
+		card.pack();
+	}
+}
