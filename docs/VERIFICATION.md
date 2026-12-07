@@ -58,5 +58,6 @@ On the phone, after installing the debug APK:
 8. **Exhaust**: Kapcai 125 leaves thick blue-white smoke (also at idle); Sport 250 and Superbike 1000 only light vapour on hard throttle.
 9. **Engine sound**: Sport 250 has its own parallel-twin beat (uneven double pulse at idle, smooth rasp at high revs), different from the Kapcai two-stroke and the Superbike four.
 10. **Turbo**: on Sport 250 and Superbike 1000, hold throttle and hear a whistle rise about 1 s behind the revs; lift off at speed and hear a `pssh` blow-off (louder on the Superbike). Kapcai 125 has no turbo sound.
-11. **Floating Stick**: Settings > Controls until it says `Floating Stick`. In a race, touch anywhere in the bottom-left area: the stick appears under the thumb. Slide sideways to steer, push up to throttle, pull down to brake; the right-side buttons still work.
-12. Re-run the existing harnesses in section 3, especially `stunt_verify` (combo banking changed how stunt points are held).
+11. **Floating Stick**: it is the default on a fresh install (a saved older choice is kept). Settings > Steering Input shows `Floating Stick`, and Stick Sensitivity 1 to 10 (default 4) changes how hard you must push to steer. In a race, touch anywhere in the bottom-left area: the stick appears under the thumb. Slide sideways to steer, push up to throttle, pull down to brake; the right-side buttons still work.
+12. **Superman pose**: hold the stunt button for Superman. The rider lies flat on top of the bike, hands on the bars, legs straight out behind.
+13. Re-run the existing harnesses in section 3, especially `stunt_verify` (combo banking changed how stunt points are held).

@@ -293,11 +293,13 @@ public class MotorcycleControlButtonUIFactory {
 	 */
 	public static class MotorcycleFloatingStickControl extends MotorcycleControlButtonBase {
 		private final FloatingStick stick = new FloatingStick();
+		private int appliedSensitivity = -1;
 		private final MotorcycleUIHelper uiHelper;
 
 		public MotorcycleFloatingStickControl(MotorcycleUIHelper uiHelper) {
 			super(uiHelper);
 			this.uiHelper = uiHelper;
+			stick.setSensitivity(ConfigHelper.getStickSensitivity());
 		}
 
 		@Override
@@ -320,6 +322,12 @@ public class MotorcycleControlButtonUIFactory {
 		@Override
 		public void update() {
 			super.update();
+			// Pick up a sensitivity change made from the pause menu without restarting.
+			int level = ConfigHelper.getStickSensitivity();
+			if (level != appliedSensitivity) {
+				appliedSensitivity = level;
+				stick.setSensitivity(level);
+			}
 			uiHelper.setCounterSteeringJoystickReading(stick.getSteer());
 			uiHelper.setStickPedals(stick.isThrottle(), stick.isBrake());
 		}

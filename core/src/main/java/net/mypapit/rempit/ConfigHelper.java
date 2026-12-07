@@ -9,6 +9,10 @@ public class ConfigHelper {
 	public static final String PREFS_NAME = "net.mypapit.rempit.prefs";
 	public static final int DEFAULT_TRACK_SEED = 999939;
 	private static final String KEY_CONTROL_MODE = "control_mode";
+	private static final String KEY_STICK_SENSITIVITY = "stick_sensitivity";
+	public static final int STICK_SENSITIVITY_MIN = 1;
+	public static final int STICK_SENSITIVITY_MAX = 10;
+	public static final int STICK_SENSITIVITY_DEFAULT = 4;
 	private static final String KEY_RIDE_TIME = "ride_time";
 	private static final String KEY_BLOOM = "bloom_enabled";
 	private static final String KEY_MOTION_BLUR = "motion_blur_enabled";
@@ -234,12 +238,35 @@ public class ConfigHelper {
 	}
 
 	public static MotorcycleControlMode getMotorcycleControlMode() {
-		String saved = prefs().getString(KEY_CONTROL_MODE, MotorcycleControlMode.CombinedButton.name());
+		// New installs start on the Floating Stick. Players who already picked a mode keep it.
+		String saved = prefs().getString(KEY_CONTROL_MODE, MotorcycleControlMode.FloatingStick.name());
 		try {
 			return MotorcycleControlMode.valueOf(saved);
 		} catch (IllegalArgumentException e) {
-			return MotorcycleControlMode.CombinedButton;
+			return MotorcycleControlMode.FloatingStick;
 		}
+	}
+
+	/** Floating Stick steering sensitivity, 1 (gentle) to 10 (twitchy). */
+	public static int getStickSensitivity() {
+		if (cachedStickSensitivity < 0) {
+			cachedStickSensitivity = clampStickSensitivity(prefs().getInteger(KEY_STICK_SENSITIVITY, STICK_SENSITIVITY_DEFAULT));
+		}
+		return cachedStickSensitivity;
+	}
+
+	public static void setStickSensitivity(int level) {
+		cachedStickSensitivity = clampStickSensitivity(level);
+		Preferences p = prefs();
+		p.putInteger(KEY_STICK_SENSITIVITY, cachedStickSensitivity);
+		p.flush();
+	}
+
+	/** Read every frame by the stick, so it is cached instead of hitting preferences. */
+	private static int cachedStickSensitivity = -1;
+
+	public static int clampStickSensitivity(int level) {
+		return Math.max(STICK_SENSITIVITY_MIN, Math.min(STICK_SENSITIVITY_MAX, level));
 	}
 
 	public static void setMotorcycleControlMode(MotorcycleControlMode mode) {

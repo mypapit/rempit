@@ -82,6 +82,8 @@ public class FloatingStick extends Actor {
 	public static final class Reading {
 		public float x;
 		public float y;
+		/** Steering response curve. 1 = linear; higher = gentler near the centre. */
+		public float steerExpo = 1f;
 
 		/**
 		 * Converts a thumb offset from the stick centre into -1..1 axes. The knob is clamped
@@ -99,6 +101,9 @@ public class FloatingStick extends Actor {
 			float scaled = clamped <= DEAD_ZONE ? 0f : (clamped - DEAD_ZONE) / (1f - DEAD_ZONE);
 			x = dx / len * scaled;
 			y = dy / len * scaled;
+			if (steerExpo != 1f && x != 0f) {
+				x = Math.signum(x) * (float) Math.pow(Math.abs(x), steerExpo);
+			}
 			return this;
 		}
 
@@ -117,7 +122,30 @@ public class FloatingStick extends Actor {
 	private float knobX, knobY;
 	private float restX, restY;
 	private float radius = 100f;
+	private float baseRadius = 100f;
 	private boolean pedals = true;
+	private int sensitivity = ConfigHelper.STICK_SENSITIVITY_DEFAULT;
+
+	/** Steering curve exponent for a sensitivity level: 1 -> 2.4 (very gentle), 10 -> 1.0 (linear). */
+	public static float expoFor(int level) {
+		float t = (ConfigHelper.clampStickSensitivity(level) - 1) / 9f;
+		return 2.4f - 1.4f * t;
+	}
+
+	/** Thumb travel multiplier for a sensitivity level: low sensitivity needs a longer push. */
+	public static float radiusScaleFor(int level) {
+		float t = (ConfigHelper.clampStickSensitivity(level) - 1) / 9f;
+		return 1.35f - 0.45f * t;
+	}
+
+	public void setSensitivity(int level) {
+		sensitivity = ConfigHelper.clampStickSensitivity(level);
+		reading.steerExpo = expoFor(sensitivity);
+		radius = baseRadius * radiusScaleFor(sensitivity);
+		restX = radius * 1.25f;
+		restY = radius * 1.25f;
+		if (!isActive()) release();
+	}
 
 	public FloatingStick() {
 		addListener(new InputListener() {
@@ -167,10 +195,9 @@ public class FloatingStick extends Actor {
 	/** Lays out the touch zone and the resting hint position. Coordinates are stage units. */
 	public void layout(float zoneX, float zoneY, float zoneW, float zoneH, float stickRadius) {
 		setBounds(zoneX, zoneY, zoneW, zoneH);
-		radius = stickRadius;
-		restX = stickRadius * 1.25f;
-		restY = stickRadius * 1.25f;
-		release();
+		baseRadius = stickRadius;
+		activePointer = -1;
+		setSensitivity(sensitivity);
 	}
 
 	public void setPedalsEnabled(boolean pedals) {

@@ -39,6 +39,11 @@ public class RempitSettingsDialog {
 	private final TextButton reducedMotionButton;
 	private final Label controlsLabel;
 	private final TextButton controlsButton;
+	private final Label stickLabel;
+	private final Table stickStepper;
+	private final TextButton stickMinusButton;
+	private final TextButton stickPlusButton;
+	private final Label stickValueLabel;
 	private final TextButton doneButton;
 
 	private final SpringState openSpring = new SpringState();
@@ -133,6 +138,29 @@ public class RempitSettingsDialog {
 			}
 		});
 
+		stickLabel = new Label("Stick Sensitivity", theme.bodyStyle);
+		stickMinusButton = createOptionButton(new Runnable() {
+			@Override
+			public void run() {
+				ConfigHelper.setStickSensitivity(ConfigHelper.getStickSensitivity() - 1);
+				refreshLabels();
+				notifyChanged();
+			}
+		});
+		stickPlusButton = createOptionButton(new Runnable() {
+			@Override
+			public void run() {
+				ConfigHelper.setStickSensitivity(ConfigHelper.getStickSensitivity() + 1);
+				refreshLabels();
+				notifyChanged();
+			}
+		});
+		stickMinusButton.setText("-");
+		stickPlusButton.setText("+");
+		stickValueLabel = new Label("", theme.bodyStyle);
+		stickValueLabel.setAlignment(Align.center);
+		stickStepper = new Table();
+
 		doneButton = new TextButton("DONE", theme.primaryButtonStyle);
 		RempitUiTheme.attachMenuButtonSpring(doneButton);
 		doneButton.addListener(new ClickListener() {
@@ -183,6 +211,14 @@ public class RempitSettingsDialog {
 		}
 		reducedMotionButton.setText(ConfigHelper.isReducedMotion() ? "On" : "Off");
 		controlsButton.setText(controlLabel(ConfigHelper.getMotorcycleControlMode()));
+		int level = ConfigHelper.getStickSensitivity();
+		stickValueLabel.setText(level + " / " + ConfigHelper.STICK_SENSITIVITY_MAX);
+		boolean stickMode = ConfigHelper.getMotorcycleControlMode() == MotorcycleControlMode.FloatingStick;
+		float a = stickMode ? 1f : 0.45f;
+		stickLabel.getColor().a = a;
+		stickValueLabel.getColor().a = a;
+		stickMinusButton.getColor().a = level > ConfigHelper.STICK_SENSITIVITY_MIN ? a : a * 0.5f;
+		stickPlusButton.getColor().a = level < ConfigHelper.STICK_SENSITIVITY_MAX ? a : a * 0.5f;
 	}
 
 	private static String qualityLabel(EffectsQuality q) {
@@ -259,7 +295,7 @@ public class RempitSettingsDialog {
 		float cardW = Math.min(width - safeLeft - safeRight - height * 0.08f, Math.max(460f, height * 1.15f));
 		float labelW = cardW * 0.44f;
 		float optW = cardW * 0.48f;
-		float rowH = Math.max(38f, height * 0.085f);
+		float rowH = Math.max(36f, height * 0.074f);
 		float pad = Math.max(8f, height * 0.016f);
 
 		headingLabel.setFontScale(1.25f);
@@ -273,7 +309,14 @@ public class RempitSettingsDialog {
 		addRow(bloomLabel, bloomButton, labelW, optW, rowH, pad);
 		addRow(blurLabel, blurButton, labelW, optW, rowH, pad);
 		addRow(reducedMotionLabel, reducedMotionButton, labelW, optW, rowH, pad);
-		addRow(controlsLabel, controlsButton, labelW, optW, rowH, pad * 1.2f);
+		addRow(controlsLabel, controlsButton, labelW, optW, rowH, pad);
+		stickStepper.clearChildren();
+		stickStepper.add(stickMinusButton).width(rowH * 1.3f).height(rowH);
+		stickStepper.add(stickValueLabel).expandX().fillX();
+		stickStepper.add(stickPlusButton).width(rowH * 1.3f).height(rowH);
+		stickLabel.setAlignment(Align.left);
+		card.add(stickLabel).width(labelW).padRight(pad).padBottom(pad * 1.2f).left();
+		card.add(stickStepper).width(optW).height(rowH).padBottom(pad * 1.2f).right().row();
 		card.add(doneButton).colspan(2).width(Math.min(cardW * 0.55f, 320f)).height(rowH * 1.15f).padTop(pad * 0.4f).row();
 		card.pack();
 	}

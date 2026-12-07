@@ -42,4 +42,26 @@ class FloatingStickTest {
 		assertFalse(r.throttle());
 		assertFalse(r.brake());
 	}
+
+	@Test
+	void lowerSensitivityGivesGentlerSteeringButSameFullLock() {
+		FloatingStick.Reading gentle = new FloatingStick.Reading();
+		gentle.steerExpo = FloatingStick.expoFor(1);
+		FloatingStick.Reading sharp = new FloatingStick.Reading();
+		sharp.steerExpo = FloatingStick.expoFor(10);
+		gentle.set(56f, 0f, 100f);
+		sharp.set(56f, 0f, 100f);
+		assertTrue(gentle.x < sharp.x, "half push should steer less at low sensitivity");
+		assertEquals(0.5f, sharp.x, 1e-3f);
+		gentle.set(-100f, 0f, 100f);
+		assertEquals(-1f, gentle.x, 1e-5f);
+	}
+
+	@Test
+	void defaultSensitivityIsGentlerThanLinear() {
+		assertTrue(FloatingStick.expoFor(ConfigHelper.STICK_SENSITIVITY_DEFAULT) > 1.3f);
+		assertTrue(FloatingStick.radiusScaleFor(ConfigHelper.STICK_SENSITIVITY_DEFAULT) > 1f);
+		assertEquals(ConfigHelper.STICK_SENSITIVITY_MAX, ConfigHelper.clampStickSensitivity(99));
+		assertEquals(ConfigHelper.STICK_SENSITIVITY_MIN, ConfigHelper.clampStickSensitivity(-3));
+	}
 }

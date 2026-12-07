@@ -399,17 +399,17 @@ public class Rider implements ITrackee {
 		rotMatrix(standByPose.matLegUpperL, standByPose.matLegUpperR, 45, 15, 0);
 		rotMatrix(standByPose.matLegLowerL, standByPose.matLegLowerR, -90, 0, 0);
 
-		// Superman: torso flat above the seat, legs extended straight & slightly raised behind the tail.
+		// Superman: the rider planks on top of the bike. Hands stay on the bars, and head,
+		// torso and straight legs form one flat line over the tank, seat and tail.
 		supermanPose.idt();
-		supermanPose.matHip.translate(0, 0.85f, -0.55f);
-		rotMatrix(supermanPose.matHip, 40, 0, 0);
-		rotMatrix(supermanPose.matWaist, 10, 0, 0);
-		rotMatrix(supermanPose.matChest, 5, 0, 0);
-		rotMatrix(supermanPose.matHead, -75, 0, 0);
-		rotMatrix(supermanPose.matArmUpperL, supermanPose.matArmUpperR, -45, 5, 0);
-		rotMatrix(supermanPose.matArmLowerL, supermanPose.matArmLowerR, -35, 0, 0);
-		rotMatrix(supermanPose.matLegUpperL, supermanPose.matLegUpperR, 92, -4, 0);
-		rotMatrix(supermanPose.matLegLowerL, supermanPose.matLegLowerR, -95, 0, 0);
+		supermanPose.matHip.translate(0, 1.0f, -0.9f);
+		rotMatrix(supermanPose.matHip, 52, 0, 0);
+		rotMatrix(supermanPose.matChest, -3, 0, 0);
+		rotMatrix(supermanPose.matHead, -72, 0, 0);
+		rotMatrix(supermanPose.matArmUpperL, supermanPose.matArmUpperR, -62, 8, 0);
+		rotMatrix(supermanPose.matArmLowerL, supermanPose.matArmLowerR, -8, 0, 0);
+		rotMatrix(supermanPose.matLegUpperL, supermanPose.matLegUpperR, 84, -3, 0);
+		rotMatrix(supermanPose.matLegLowerL, supermanPose.matLegLowerR, -100, 0, 0);
 	}
 
 	public static void disposeResource() {
