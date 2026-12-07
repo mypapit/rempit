@@ -188,6 +188,16 @@ public class MotomanGameScreen implements Screen {
 	private final ConfigHelper.GameMode raceMode;
 	private final net.mypapit.rempit.track.CircuitPreset raceCircuit;
 	private final int personalBestMs;
+	/** Time Attack ghost: best saved run for this track, circuit and bike (null if none). */
+	private net.mypapit.rempit.ghost.GhostTrack savedGhost;
+	private final net.mypapit.rempit.ghost.GhostRecorder ghostRecorder = new net.mypapit.rempit.ghost.GhostRecorder();
+	private final Matrix4 ghostMat = new Matrix4();
+	private final Matrix4 ghostBodyTmp = new Matrix4();
+	/** Seconds since the bike first pulled away; keeps running through crashes. */
+	private float raceClock = 0f;
+	private int raceSteps = 0;
+	private boolean raceClockRunning = false;
+	private static final float GHOST_ALPHA = 0.38f;
 	/** Time Attack: seconds added to the clock for every crash. */
 	private static final float TIME_ATTACK_CRASH_PENALTY = 3f;
 	private boolean captureFrozen = false;
@@ -217,6 +227,10 @@ public class MotomanGameScreen implements Screen {
 		this.personalBestMs = raceMode == ConfigHelper.GameMode.TIME
 				? RempitLeaderboardStore.getPersonalBestMs(raceCircuit, game.getLastRaceBike(), game.getLastRaceSeed())
 				: 0;
+		boolean anyHarness = baselineRun || bulletVerifyRun || stuntVerifyRun || visualVerifyRun || audioVerifyRun;
+		this.savedGhost = (raceMode == ConfigHelper.GameMode.TIME && !anyHarness)
+				? net.mypapit.rempit.ghost.GhostStore.load(raceCircuit, game.getLastRaceBike(), game.getLastRaceSeed())
+				: null;
 		this.uiHelper = new MotorcycleUIHelper();
 		this.uiTheme = new RempitUiTheme();
 		this.postProcessor = new RempitPostProcessor();
@@ -683,6 +697,7 @@ public class MotomanGameScreen implements Screen {
 
 		standardShader.begin();
 		standardShader.setUniformi("uBikeLivery", 0);
+		standardShader.setUniformf("uGhost", 0f);
 		standardShader.setUniformf("uNightFactor", nightFactor);
 		if (isNight) {
 			standardShader.setUniformf("uFogColor", 0.03f, 0.04f, 0.09f);
@@ -708,6 +723,7 @@ public class MotomanGameScreen implements Screen {
 		standardShader.setUniformi("uEmissiveMode", 3);
 		rider.render(standardShader, camera);
 		motorcycle.render(standardShader, camera);
+		renderGhost();
 		standardShader.setUniformi("uEmissiveMode", 0);
 		standardShader.setUniformi("isNoLightEffect", 1);
 		Gdx.gl20.glDisable(GL20.GL_BLEND);
@@ -840,6 +856,21 @@ public class MotomanGameScreen implements Screen {
 		gameResume();
 	}
 
+	private boolean isGhostActive() {
+		return savedGhost != null && raceMode == ConfigHelper.GameMode.TIME && ConfigHelper.isGhostEnabled();
+	}
+
+	private void renderGhost() {
+		if (!isGhostActive() || !raceClockRunning) return;
+		float t = raceClock + (gameUpdating ? Math.min(deltaBudget, 1 / 60f) : 0f);
+		if (!savedGhost.sample(t, ghostMat)) return;
+		Gdx.gl20.glDepthMask(false);
+		standardShader.setUniformf("uGhost", GHOST_ALPHA);
+		motorcycle.renderGhost(standardShader, camera, ghostMat);
+		standardShader.setUniformf("uGhost", 0f);
+		Gdx.gl20.glDepthMask(true);
+	}
+
 	public void restartTrack() {
 		uiHelper.clearAllInputs();
 		motorcycle.setPersist(true);
@@ -860,6 +891,10 @@ public class MotomanGameScreen implements Screen {
 		camera.state.vanishingPointNeedReset = true;
 		deltaBudget = 0;
 		gameTimeUsed = 0;
+		raceClock = 0f;
+		raceSteps = 0;
+		raceClockRunning = false;
+		ghostRecorder.stop();
 		motorcycleCrashed = false;
 		motorcycleStandBy = false;
 		motorcycleFinished = false;
@@ -916,6 +951,13 @@ public class MotomanGameScreen implements Screen {
 			!motorcycleFinished &&
 			track.isInTrackEnd(motorcycle)) {
 			motorcycleFinished = true;
+			raceClockRunning = false;
+			if (ghostRecorder.isRecording()) {
+				net.mypapit.rempit.ghost.GhostTrack run = ghostRecorder.finish(Math.round(gameTimeUsed * 1000f));
+				if (net.mypapit.rempit.ghost.GhostRecorder.isBetter(run, savedGhost)) {
+					net.mypapit.rempit.ghost.GhostStore.save(raceCircuit, motorcycle.getBikeClass(), game.getLastRaceSeed(), run);
+				}
+			}
 			motorcycle.bankCombo();
 			motorcycleFinishedTimeRemaining = 2;
 			motorcycle.standBy();
@@ -952,11 +994,26 @@ public class MotomanGameScreen implements Screen {
 			motorcycleStandByTimeRemaining <= 0) {
 			motorcycleStandBy = false;
 			motorcycle.go();
+			if (!raceClockRunning && !gameFinished) {
+				raceClock = 0f;
+				raceSteps = 0;
+				raceClockRunning = true;
+				boolean isHarness = baselineHarness != null || bulletVerifyHarness != null
+						|| stuntVerifyHarness != null || visualVerifyHarness != null || audioVerifyHarness != null;
+				if (raceMode == ConfigHelper.GameMode.TIME && !isHarness) {
+					ghostRecorder.start();
+				}
+			}
 		}
 		if (!motorcycleFinished &&
 			!motorcycleStandBy &&
 			!motorcycleCrashed) {
 			gameTimeUsed += delta;
+		}
+		if (raceClockRunning) {
+			raceSteps++;
+			raceClock = raceSteps * delta; // fixed 1/60 s persist steps, no float drift
+			ghostRecorder.update(raceClock, motorcycle.applyBodyTransform(ghostBodyTmp));
 		}
 	}
 

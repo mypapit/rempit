@@ -233,6 +233,24 @@ public class Motorcycle implements ITrackee {
 		renderModel(shader, camera, shadowModelMeshContext, tmpMat);
 	}
 
+	/**
+	 * Draws this bike's body and wheels at a recorded body transform (Time Attack ghost).
+	 * No shadow; the caller sets blending and the uGhost uniform.
+	 */
+	public void renderGhost(ShaderProgram shader, Camera camera, Matrix4 ghostBody) {
+		shader.setUniformi("uBikeLivery", bikeClass != null ? bikeClass.liveryId : 0);
+		tmpMat.set(ghostBody);
+		tmpMat.mul(bodyPos);
+		renderModel(shader, camera, bodyModelMeshContext, tmpMat);
+		tmpMat.set(ghostBody);
+		tmpMat.mul(frontWheelPos);
+		renderModel(shader, camera, frontWheelModelMeshContext, tmpMat);
+		tmpMat.set(ghostBody);
+		tmpMat.mul(rearWheelPos);
+		renderModel(shader, camera, rearWheelModelMeshContext, tmpMat);
+		shader.setUniformi("uBikeLivery", 0);
+	}
+
 	public float getRawEngineAndBrakeMeter() {
 		return inputMeters.getEngineAndBrakeMeter();
 	}

@@ -37,6 +37,8 @@ public class RempitSettingsDialog {
 	private final TextButton blurButton;
 	private final Label reducedMotionLabel;
 	private final TextButton reducedMotionButton;
+	private final Label ghostLabel;
+	private final TextButton ghostButton;
 	private final Label controlsLabel;
 	private final TextButton controlsButton;
 	private final Label stickLabel;
@@ -126,6 +128,16 @@ public class RempitSettingsDialog {
 			}
 		});
 
+		ghostLabel = new Label("Ghost Bike (Time)", theme.bodyStyle);
+		ghostButton = createOptionButton(new Runnable() {
+			@Override
+			public void run() {
+				ConfigHelper.setGhostEnabled(!ConfigHelper.isGhostEnabled());
+				refreshLabels();
+				notifyChanged();
+			}
+		});
+
 		controlsLabel = new Label("Steering Input", theme.bodyStyle);
 		controlsButton = createOptionButton(new Runnable() {
 			@Override
@@ -210,6 +222,7 @@ public class RempitSettingsDialog {
 			blurButton.setText(ConfigHelper.turnOnMotionBlurEffect() ? "On" : "Off");
 		}
 		reducedMotionButton.setText(ConfigHelper.isReducedMotion() ? "On" : "Off");
+		ghostButton.setText(ConfigHelper.isGhostEnabled() ? "On" : "Off");
 		controlsButton.setText(controlLabel(ConfigHelper.getMotorcycleControlMode()));
 		int level = ConfigHelper.getStickSensitivity();
 		stickValueLabel.setText(level + " / " + ConfigHelper.STICK_SENSITIVITY_MAX);
@@ -295,8 +308,8 @@ public class RempitSettingsDialog {
 		float cardW = Math.min(width - safeLeft - safeRight - height * 0.08f, Math.max(460f, height * 1.15f));
 		float labelW = cardW * 0.44f;
 		float optW = cardW * 0.48f;
-		float rowH = Math.max(36f, height * 0.074f);
-		float pad = Math.max(8f, height * 0.016f);
+		float rowH = Math.max(34f, height * 0.066f);
+		float pad = Math.max(7f, height * 0.014f);
 
 		headingLabel.setFontScale(1.25f);
 		scrimRoot.pad(safeTop + pad, safeLeft + pad, safeBottom + pad, safeRight + pad);
@@ -309,6 +322,7 @@ public class RempitSettingsDialog {
 		addRow(bloomLabel, bloomButton, labelW, optW, rowH, pad);
 		addRow(blurLabel, blurButton, labelW, optW, rowH, pad);
 		addRow(reducedMotionLabel, reducedMotionButton, labelW, optW, rowH, pad);
+		addRow(ghostLabel, ghostButton, labelW, optW, rowH, pad);
 		addRow(controlsLabel, controlsButton, labelW, optW, rowH, pad);
 		stickStepper.clearChildren();
 		stickStepper.add(stickMinusButton).width(rowH * 1.3f).height(rowH);

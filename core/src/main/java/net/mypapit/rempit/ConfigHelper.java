@@ -20,6 +20,7 @@ public class ConfigHelper {
 	private static final String KEY_RESOLUTION_SCALE = "resolution_scale";
 	private static final String KEY_EFFECTS_QUALITY = "effects_quality";
 	private static final String KEY_REDUCED_MOTION = "reduced_motion";
+	private static final String KEY_GHOST = "ghost_enabled";
 	private static final String KEY_TRACK_SEED = "track_seed";
 	private static final String KEY_USE_CUSTOM_SEED = "use_custom_seed";
 	private static final String KEY_BIKE_CLASS = "bike_class";
@@ -189,6 +190,17 @@ public class ConfigHelper {
 	public static void setReducedMotion(boolean reducedMotion) {
 		Preferences p = prefs();
 		p.putBoolean(KEY_REDUCED_MOTION, reducedMotion);
+		p.flush();
+	}
+
+	/** Time Attack ghost bike of your best run. On by default. */
+	public static boolean isGhostEnabled() {
+		return prefs().getBoolean(KEY_GHOST, true);
+	}
+
+	public static void setGhostEnabled(boolean enabled) {
+		Preferences p = prefs();
+		p.putBoolean(KEY_GHOST, enabled);
 		p.flush();
 	}
 
