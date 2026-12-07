@@ -20,10 +20,10 @@ public class MotorcycleInputMeters implements IMotorcycleInputMeters {
 	@Override
 	public float getEngineAndBrakeMeter() {
 		if (Gdx.input.isKeyPressed(Input.Keys.S) ||
-			uiHelper.isBrakePressed())
+			uiHelper.isBrakePressed() || uiHelper.isStickBrake())
 			return -1;
 		if (Gdx.input.isKeyPressed(Input.Keys.W) ||
-			uiHelper.isThottlePressed())
+			uiHelper.isThottlePressed() || uiHelper.isStickThrottle())
 			return 1;
 		return 0;
 	}

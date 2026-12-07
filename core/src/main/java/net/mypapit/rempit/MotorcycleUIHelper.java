@@ -13,6 +13,8 @@ public class MotorcycleUIHelper {
 	private int brakePressed = 0;
 	private int stuntPressed = 0;
 	private float counterSteerLeftJoystickReading = 0;
+	private boolean stickThrottle = false;
+	private boolean stickBrake = false;
 
 	public void clearAllInputs() {
 		counterSteerLeftPressed = 0;
@@ -23,6 +25,22 @@ public class MotorcycleUIHelper {
 		brakePressed = 0;
 		stuntPressed = 0;
 		counterSteerLeftJoystickReading = 0;
+		stickThrottle = false;
+		stickBrake = false;
+	}
+
+	/** Throttle and brake from the floating stick's vertical axis. */
+	public void setStickPedals(boolean throttle, boolean brake) {
+		this.stickThrottle = throttle;
+		this.stickBrake = brake;
+	}
+
+	public boolean isStickThrottle() {
+		return stickThrottle;
+	}
+
+	public boolean isStickBrake() {
+		return stickBrake;
 	}
 
 	public boolean isCounterSteerLeftPressed() {

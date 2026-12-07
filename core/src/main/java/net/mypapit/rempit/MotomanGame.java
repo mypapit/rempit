@@ -84,6 +84,7 @@ public class MotomanGame extends Game {
 		Tile.initResource();
 		SkyBox.initResource();
 		MotorcycleControlButtonUIFactory.initResource();
+		FloatingStick.initResource();
 		MotomanGameScreen.initResource();
 		MotomanLoadingScreen.initResource();
 		MeshOptimized.globalStaticMesh.optimize();
@@ -93,6 +94,7 @@ public class MotomanGame extends Game {
 		MotomanLoadingScreen.disposeResource();
 		MotomanGameScreen.disposeResource();
 		MotorcycleControlButtonUIFactory.disposeResource();
+		FloatingStick.disposeResource();
 		SkyBox.disposeResource();
 		Tile.disposeResource();
 		BackgroundObjs.disposeResource();

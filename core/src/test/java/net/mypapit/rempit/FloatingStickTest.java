@@ -1,0 +1,45 @@
+package net.mypapit.rempit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.Test;
+
+class FloatingStickTest {
+	private final FloatingStick.Reading r = new FloatingStick.Reading();
+
+	@Test
+	void deadZoneIgnoresSmallThumbWobble() {
+		r.set(10f, 0f, 100f);
+		assertEquals(0f, r.x);
+		assertEquals(0f, r.y);
+	}
+
+	@Test
+	void fullDeflectionReachesOneAndClamps() {
+		r.set(100f, 0f, 100f);
+		assertEquals(1f, r.x, 1e-5f);
+		r.set(-250f, 0f, 100f);
+		assertEquals(-1f, r.x, 1e-5f);
+	}
+
+	@Test
+	void halfDeflectionIsRescaledPastDeadZone() {
+		r.set(56f, 0f, 100f);
+		assertEquals(0.5f, r.x, 1e-3f);
+	}
+
+	@Test
+	void upIsThrottleDownIsBrakeSidewaysIsNeither() {
+		r.set(0f, 80f, 100f);
+		assertTrue(r.throttle());
+		assertFalse(r.brake());
+		r.set(0f, -80f, 100f);
+		assertTrue(r.brake());
+		assertFalse(r.throttle());
+		r.set(90f, 20f, 100f);
+		assertFalse(r.throttle());
+		assertFalse(r.brake());
+	}
+}

@@ -121,7 +121,9 @@ public class ConfigHelper {
 		CombinedJoystick,
 		CSButtonLeanButton,
 		CSButtonLeanDeviceRot,
-		CSJoystickLeanDeviceRot
+		CSJoystickLeanDeviceRot,
+		/** Floating stick that appears under the thumb; sideways steers, up/down = throttle/brake. */
+		FloatingStick
 	}
 
 	private static Preferences prefs() {

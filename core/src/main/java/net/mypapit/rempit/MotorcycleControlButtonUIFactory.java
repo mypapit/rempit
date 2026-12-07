@@ -286,4 +286,50 @@ public class MotorcycleControlButtonUIFactory {
 	public static IMotorcycleControlButtonUI createCounterSteeringJoystickControlUI(MotorcycleUIHelper uiHelper) {
 		return new MotorcycleJoystickControlButton(uiHelper);
 	}
+
+	/**
+	 * Floating stick on the left half (appears where the thumb lands) plus the usual throttle
+	 * and brake buttons on the right. The stick's vertical axis also works as throttle/brake.
+	 */
+	public static class MotorcycleFloatingStickControl extends MotorcycleControlButtonBase {
+		private final FloatingStick stick = new FloatingStick();
+		private final MotorcycleUIHelper uiHelper;
+
+		public MotorcycleFloatingStickControl(MotorcycleUIHelper uiHelper) {
+			super(uiHelper);
+			this.uiHelper = uiHelper;
+		}
+
+		@Override
+		public void addToUI(Stage ui) {
+			super.addToUI(ui);
+			ui.addActor(stick);
+		}
+
+		@Override
+		public void resize(int width, int height) {
+			super.resize(width, height);
+			float safeLeft = Gdx.graphics.getSafeInsetLeft();
+			float safeBottom = Gdx.graphics.getSafeInsetBottom();
+			// Bottom-left zone, kept below the stunt text band (0.52 h) and clear of the
+			// stunt button on the right half.
+			stick.layout(safeLeft, safeBottom, width * 0.45f - safeLeft, height * 0.50f - safeBottom,
+					height * 0.15f);
+		}
+
+		@Override
+		public void update() {
+			super.update();
+			uiHelper.setCounterSteeringJoystickReading(stick.getSteer());
+			uiHelper.setStickPedals(stick.isThrottle(), stick.isBrake());
+		}
+
+		public FloatingStick getStick() {
+			return stick;
+		}
+	}
+
+	public static IMotorcycleControlButtonUI createFloatingStickControlUI(MotorcycleUIHelper uiHelper) {
+		return new MotorcycleFloatingStickControl(uiHelper);
+	}
 }

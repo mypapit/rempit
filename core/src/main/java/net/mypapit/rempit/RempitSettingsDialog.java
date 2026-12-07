@@ -212,6 +212,8 @@ public class RempitSettingsDialog {
 			return "Pro: Buttons + Tilt";
 		case CSJoystickLeanDeviceRot:
 			return "Pro: Joystick + Tilt";
+		case FloatingStick:
+			return "Floating Stick";
 		default:
 			return m.name();
 		}

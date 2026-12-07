@@ -517,6 +517,15 @@ public class MotomanGameScreen implements Screen {
 					ConfigHelper.getLeanDeviceRotEnd());
 		}
 		break;
+		case FloatingStick: {
+			controlButtonUI = MotorcycleControlButtonUIFactory.createFloatingStickControlUI(uiHelper);
+			motorcycleInputMeters = new MotorcycleInputMetersEasy(
+					uiHelper,
+					ConfigHelper.getCombinedLeanAndCounterSteeringBlendingFactor(), false,
+					ConfigHelper.getLeanDeviceRotBegin(),
+					ConfigHelper.getLeanDeviceRotEnd());
+		}
+		break;
 		case CSJoystickLeanDeviceRot: {
 			controlButtonUI = MotorcycleControlButtonUIFactory.createCounterSteeringJoystickControlUI(uiHelper);
 			motorcycleInputMeters = new MotorcycleInputMeters(
