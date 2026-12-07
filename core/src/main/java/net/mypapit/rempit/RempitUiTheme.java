@@ -27,6 +27,13 @@ import com.badlogic.gdx.utils.Align;
  * rounded NinePatch containers/pills, and spring-based interactive motion.
  */
 public class RempitUiTheme {
+	/** Arcade neon accents used across menus and HUD. */
+	public static final Color NEON_CYAN = new Color(0.10f, 0.93f, 1.00f, 1f);
+	public static final Color NEON_MAGENTA = new Color(1.00f, 0.20f, 0.78f, 1f);
+	public static final Color NEON_YELLOW = new Color(1.00f, 0.86f, 0.18f, 1f);
+	public static final Color NEON_LIME = new Color(0.55f, 1.00f, 0.30f, 1f);
+	public static final Color NEON_ORANGE = new Color(1.00f, 0.55f, 0.12f, 1f);
+
 	public final BitmapFont font;
 	public final BitmapFont mediumFont;
 
@@ -42,6 +49,8 @@ public class RempitUiTheme {
 	public final Texture cursorTex;
 	public final Texture selectionTex;
 	public final Texture scrimTex;
+	public final Texture whiteTex;
+	public final TextureRegion whiteRegion;
 
 	public final NinePatchDrawable panelDrawable;
 	public final NinePatchDrawable primaryUpDrawable;
@@ -97,6 +106,8 @@ public class RempitUiTheme {
 		cursorTex = createSolidTexture(new Color(1.00f, 0.76f, 0.28f, 1.00f));
 		selectionTex = createSolidTexture(new Color(1.00f, 0.72f, 0.30f, 0.35f));
 		scrimTex = createSolidTexture(new Color(0.02f, 0.03f, 0.05f, 0.70f));
+		whiteTex = createSolidTexture(Color.WHITE);
+		whiteRegion = new TextureRegion(whiteTex, 1, 1, 2, 2);
 
 		panelDrawable = createNinePatch(panelTex, 19);
 		primaryUpDrawable = createNinePatch(primaryUpTex, 23);
@@ -298,5 +309,6 @@ public class RempitUiTheme {
 		cursorTex.dispose();
 		selectionTex.dispose();
 		scrimTex.dispose();
+		whiteTex.dispose();
 	}
 }

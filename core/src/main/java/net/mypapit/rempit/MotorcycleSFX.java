@@ -130,7 +130,7 @@ public class MotorcycleSFX {
 		}
 	}
 
-	private int getEngineGearOrder(float e) {
+	private static int getEngineGearOrder(float e) {
 		int range = 0;
 		float rangeStart = 0;
 		float rangeEnd = 0;
@@ -144,7 +144,7 @@ public class MotorcycleSFX {
 		return range;
 	}
 
-	private float getEngineOutputGearboxed(float e) {
+	private static float getEngineOutputGearboxed(float e) {
 		int range = 0;
 		float rangeStart = 0;
 		float rangeEnd = 0;
@@ -163,6 +163,22 @@ public class MotorcycleSFX {
 		} else {
 			return rangedE * (1 - gearBoxBase) + gearBoxBase;
 		}
+	}
+
+	/** 1-based gear (1..6) for an engine output fraction 0..1, as heard in the engine sound. */
+	public static int gearFor(float engineOutputPercentage) {
+		if (gearBoxRangesCombined == null) return 1;
+		return getEngineGearOrder(Math.max(0f, Math.min(1f, engineOutputPercentage))) + 1;
+	}
+
+	/** 0..1 position of the revs inside the current gear, matching the engine pitch. */
+	public static float revFractionFor(float engineOutputPercentage) {
+		if (gearBoxRangesCombined == null) return 0f;
+		return Math.max(0f, Math.min(1f, getEngineOutputGearboxed(Math.max(0f, Math.min(1f, engineOutputPercentage)))));
+	}
+
+	public static int getGearCount() {
+		return gearBoxRangesCombined == null ? 6 : gearBoxRangesCombined.length;
 	}
 
 	public void gamePause() {

@@ -38,9 +38,7 @@ public class RempitScoreSubmitDialog {
 
 	private final SpringState openSpring = new SpringState();
 	private boolean open = false;
-	private int pendingMarks = 0;
-	private int pendingSeed = ConfigHelper.DEFAULT_TRACK_SEED;
-	private String pendingBike = ConfigHelper.BikeClass.SUPERBIKE_1000.displayName;
+	private RempitLeaderboardStore.Entry pending;
 
 	public RempitScoreSubmitDialog(RempitUiTheme theme, final Callback callback) {
 		this.theme = theme;
@@ -87,8 +85,12 @@ public class RempitScoreSubmitDialog {
 			public void clicked(InputEvent event, float x, float y) {
 				if (onClickSound != null) onClickSound.run();
 				String name = RempitLeaderboardStore.sanitizeName(nameTextField.getText());
-				int rank = RempitLeaderboardStore.addEntry(name, pendingMarks, pendingSeed, pendingBike);
-				Gdx.app.log("REMPIT_SCORE_SAVED", "rank=" + rank + " marks=" + pendingMarks + " seed=" + pendingSeed + " bike=" + pendingBike);
+				RempitLeaderboardStore.Entry e = pending;
+				RempitLeaderboardStore.Entry named = new RempitLeaderboardStore.Entry(
+						name, e.marks, e.seed, e.bike, e.mode, e.circuit, e.timeMs);
+				int rank = RempitLeaderboardStore.addEntry(named);
+				Gdx.app.log("REMPIT_SCORE_SAVED", "rank=" + rank + " mode=" + e.mode + " circuit=" + e.circuit
+						+ " marks=" + e.marks + " time_ms=" + e.timeMs + " seed=" + e.seed + " bike=" + e.bike);
 				hide();
 				if (callback != null) callback.onSaved(rank);
 			}
@@ -117,13 +119,16 @@ public class RempitScoreSubmitDialog {
 		stage.addActor(scrimRoot);
 	}
 
-	public void show(String heading, int marks, int seed, String bikeLabel) {
-		this.pendingMarks = Math.max(0, marks);
-		this.pendingSeed = ConfigHelper.sanitizeSeed(seed);
-		this.pendingBike = bikeLabel != null ? bikeLabel : ConfigHelper.BikeClass.SUPERBIKE_1000.displayName;
+	/** Shows the dialog for a finished or quit run. The entry's name is replaced by the typed name. */
+	public void show(String heading, RempitLeaderboardStore.Entry run) {
+		this.pending = run;
 
 		headingLabel.setText(heading != null ? heading : "Save Highscore");
-		summaryLabel.setText("Marks: " + pendingMarks + "  |  Seed #" + pendingSeed + "  |  " + pendingBike);
+		String score = run.mode == ConfigHelper.GameMode.TIME
+				? (run.timeMs > 0 ? "TIME " + RempitLeaderboardStore.formatTime(run.timeMs) : "DID NOT FINISH")
+				: run.marks + " MARKS";
+		summaryLabel.setText(score + "\n" + run.circuit.displayName + "  /  " + run.bike.displayName
+				+ "  /  Track " + RempitSeedCodes.format(run.seed));
 		nameTextField.setText(RempitLeaderboardStore.getLastPlayerName());
 		nameTextField.setCursorPosition(nameTextField.getText().length());
 

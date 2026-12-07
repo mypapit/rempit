@@ -153,7 +153,7 @@ public class RempitLeaderboardDialog {
 			addValueCell(e.name, wName, Align.left, rowPad, style);
 			addValueCell(Integer.toString(e.marks), wMarks, Align.right, rowPad, style);
 			addValueCell("#" + e.seed, wSeed, Align.right, rowPad, style);
-			addValueCell(e.bikeLabel, wBike, Align.right, rowPad, style);
+			addValueCell(e.getBikeLabel(), wBike, Align.right, rowPad, style);
 			rowsTable.row();
 		}
 	}

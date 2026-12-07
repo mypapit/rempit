@@ -57,7 +57,8 @@ public class Motorcycle implements ITrackee {
 	/** Stunt button input, written by the game screen (touch) or a harness. */
 	public boolean stuntButtonHeld = false;
 	// Persist-step-only stunt statistics and HUD feedback.
-	private float stuntScoreF = 0;
+	/** Combo chain holding banked and unbanked stunt points for the live run. */
+	public final StuntCombo combo = new StuntCombo();
 	private int stuntScoreAtStart = 0;
 	public int wheelieCount = 0;
 	public int wikangCount = 0;
@@ -620,18 +621,36 @@ public class Motorcycle implements ITrackee {
 	}
 
 	private void interruptStuntOnCrash(boolean persist) {
-		if (state.stuntType != STUNT_NONE) {
+		boolean wasStunt = state.stuntType != STUNT_NONE;
+		if (wasStunt) {
 			if (persist) {
 				stuntInterruptCount++;
-				showStuntEvent("BAIL!");
 			}
 			endStunt();
 		}
+		if (persist) bailCombo(wasStunt);
 		state.stuntPitch = 0;
 	}
 
+	/** Crash or bail: unbanked combo points are lost. */
+	private void bailCombo(boolean wasStunt) {
+		float lost = combo.onBail();
+		if (lost >= 1f) {
+			showStuntEvent("BAIL! -" + (int) lost);
+		} else if (wasStunt) {
+			showStuntEvent("BAIL!");
+		}
+	}
+
+	/** Banks any open combo chain, for example at the finish line. */
+	public void bankCombo() {
+		int mult = combo.getMultiplier();
+		float bonus = combo.bank();
+		if (bonus >= 1f) showStuntEvent("COMBO x" + mult + " +" + (int) bonus);
+	}
+
 	public void resetStuntScore() {
-		stuntScoreF = 0;
+		combo.reset();
 		wheelieCount = 0;
 		wikangCount = 0;
 		supermanCount = 0;
@@ -644,8 +663,9 @@ public class Motorcycle implements ITrackee {
 		stuntEventTime = 0;
 	}
 
+	/** Live score: banked points plus unbanked combo points at 1x. */
 	public int getStuntScore() {
-		return (int) stuntScoreF;
+		return combo.getTotal();
 	}
 
 	public float getSpeedKmh() {
@@ -674,7 +694,7 @@ public class Motorcycle implements ITrackee {
 	}
 
 	private void addStuntScore(float points) {
-		if (state == statePersist) stuntScoreF += points * bikeClass.scoreMultiplier;
+		if (state == statePersist) combo.addPoints(points * bikeClass.scoreMultiplier);
 	}
 
 	private void showStuntEvent(String text) {
@@ -683,10 +703,17 @@ public class Motorcycle implements ITrackee {
 		stuntEventTime = 1.6f;
 	}
 
+	private String landedText(String name) {
+		String text = name + " +" + (getStuntScore() - stuntScoreAtStart);
+		int chain = combo.getChain();
+		return chain >= 2 ? text + "  x" + combo.getMultiplier() : text;
+	}
+
 	private void startStunt(int type) {
 		state.stuntType = type;
 		if (state == statePersist) {
 			stuntScoreAtStart = getStuntScore();
+			combo.onStuntStart();
 			if (type == STUNT_WHEELIE || type == STUNT_SUPERMAN) {
 				sfx.playStuntCueSound();
 			}
@@ -713,12 +740,22 @@ public class Motorcycle implements ITrackee {
 			if (state.stuntType != STUNT_NONE) {
 				if (persist && state.isCrashed) {
 					stuntInterruptCount++;
-					showStuntEvent("BAIL!");
+					bailCombo(true);
+				} else if (persist) {
+					combo.onStuntAborted();
 				}
 				endStunt();
+			} else if (persist && state.isCrashed && combo.getPending() > 0) {
+				bailCombo(false);
 			}
 			state.stuntPitch = approach(state.stuntPitch, 0, 240f * delta);
 			return;
+		}
+
+		if (persist && state.stuntType == STUNT_NONE) {
+			int mult = combo.getMultiplier();
+			float bonus = combo.update(delta);
+			if (bonus >= 1f) showStuntEvent("COMBO x" + mult + " +" + (int) bonus);
 		}
 
 		float strength = rider.getStrength();
@@ -774,7 +811,8 @@ public class Motorcycle implements ITrackee {
 				state.stuntPitch = approach(state.stuntPitch, 0, StuntTuning.wheeliePitchDownRate * delta);
 				if (state.stuntPitch <= 0.01f) {
 					state.stuntPitch = 0;
-					showStuntEvent("WHEELIE +" + (getStuntScore() - stuntScoreAtStart));
+					if (persist) combo.onStuntLanded();
+					showStuntEvent(landedText("WHEELIE"));
 					endStunt();
 				}
 			}
@@ -791,14 +829,18 @@ public class Motorcycle implements ITrackee {
 					addStuntScore(StuntTuning.supermanScoreRate * factor * delta);
 				}
 			} else if (state.stuntTime >= StuntTuning.supermanPoseOutTime) {
-				showStuntEvent("SUPERMAN +" + (getStuntScore() - stuntScoreAtStart));
+				if (persist) combo.onStuntLanded();
+				showStuntEvent(landedText("SUPERMAN"));
 				endStunt();
 			}
 			break;
 		}
 		case STUNT_WIKANG: {
 			if (meter > StuntTuning.wikangAbortBrake) {
-				if (persist) wikangAbortCount++;
+				if (persist) {
+					wikangAbortCount++;
+					combo.onStuntAborted();
+				}
 				endStunt();
 				break;
 			}
@@ -812,7 +854,8 @@ public class Motorcycle implements ITrackee {
 				addStuntScore(StuntTuning.wikangBaseScore * factor * (state.wikangEntrySpeed / engineOutputMax));
 				rider.setStrength(Math.max(0, strength - StuntTuning.wikangStrengthCost));
 				if (persist) wikangCount++;
-				showStuntEvent("WIKANG +" + (getStuntScore() - stuntScoreAtStart));
+				if (persist) combo.onStuntLanded();
+				showStuntEvent(landedText("WIKANG"));
 				endStunt();
 			}
 			break;

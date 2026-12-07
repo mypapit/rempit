@@ -183,6 +183,13 @@ public class MotomanGameScreen implements Screen {
 	private final Label speedLabel;
 	private final Label scoreLabel;
 	private final Label stuntEventLabel;
+	private final RempitHudGauges.TachBar tachBar;
+	private final RempitHudGauges.ComboMeter comboMeter;
+	private final ConfigHelper.GameMode raceMode;
+	private final net.mypapit.rempit.track.CircuitPreset raceCircuit;
+	private final int personalBestMs;
+	/** Time Attack: seconds added to the clock for every crash. */
+	private static final float TIME_ATTACK_CRASH_PENALTY = 3f;
 	private boolean captureFrozen = false;
 	private boolean wasResumed = false;
 	private boolean gameUpdating = true;
@@ -205,6 +212,11 @@ public class MotomanGameScreen implements Screen {
 
 	public MotomanGameScreen(final MotomanGame game, TrackData trackData, boolean baselineRun, boolean bulletVerifyRun, boolean stuntVerifyRun, boolean visualVerifyRun, boolean audioVerifyRun) {
 		this.game = game;
+		this.raceMode = game.getLastRaceMode();
+		this.raceCircuit = game.getLastRaceCircuit();
+		this.personalBestMs = raceMode == ConfigHelper.GameMode.TIME
+				? RempitLeaderboardStore.getPersonalBestMs(raceCircuit, game.getLastRaceBike(), game.getLastRaceSeed())
+				: 0;
 		this.uiHelper = new MotorcycleUIHelper();
 		this.uiTheme = new RempitUiTheme();
 		this.postProcessor = new RempitPostProcessor();
@@ -288,6 +300,10 @@ public class MotomanGameScreen implements Screen {
 		stuntEventLabel.setAlignment(Align.center);
 		stuntEventLabel.setTouchable(Touchable.disabled);
 		ui.addActor(stuntEventLabel);
+		tachBar = new RempitHudGauges.TachBar(uiTheme.whiteRegion, uiTheme.font);
+		ui.addActor(tachBar);
+		comboMeter = new RempitHudGauges.ComboMeter(uiTheme.whiteRegion, uiTheme.font);
+		ui.addActor(comboMeter);
 
 		pauseOverlay = new Table();
 		pauseOverlay.setFillParent(true);
@@ -335,11 +351,8 @@ public class MotomanGameScreen implements Screen {
 			public void clicked(InputEvent event, float x, float y) {
 				game.getAudioEngine().playUiClick();
 				pauseCard.setVisible(false);
-				scoreSubmitDialog.show(
-						"Save Highscore",
-						motorcycle.getStuntScore(),
-						game.getLastRaceSeed(),
-						motorcycle.getBikeClass().displayName);
+				motorcycle.bankCombo();
+				scoreSubmitDialog.show("Save Highscore", buildRunEntry(false));
 			}
 		});
 		titleButton = new TextButton("Title Screen", uiTheme.chipButtonStyle);
@@ -703,11 +716,38 @@ public class MotomanGameScreen implements Screen {
 				Gdx.graphics.getHeight() * 0.02f,
 				Gdx.graphics.getHeight() * 0.02f);
 		if (!motorcycle.state.isCrashed) motorcycleTrackFinishedPercentage = (int) Math.round(track.getTrackeeTrackPercentage(motorcycle) * 100);
-		trackPercentageLabel.setText("Finished " + motorcycleTrackFinishedPercentage + "%");
-		timeDisplayLabel.setText(uiHelper.formatDuration(gameTimeUsed) + " FPS:" + Gdx.graphics.getFramesPerSecond());
+		trackPercentageLabel.setText(motorcycleTrackFinishedPercentage + "%");
+		updateClockHud();
 		riderStrengthSlider.setValue(motorcycle.rider.getStrength());
 		updateStuntHud();
 		ui.draw();
+	}
+
+	private final StringBuilder clockText = new StringBuilder();
+
+	private void updateClockHud() {
+		clockText.setLength(0);
+		int ms = Math.round(gameTimeUsed * 1000f);
+		if (raceMode == ConfigHelper.GameMode.TIME) {
+			clockText.append("TIME ").append(RempitLeaderboardStore.formatTime(ms));
+			if (personalBestMs > 0) {
+				clockText.append("\nPB ").append(RempitLeaderboardStore.formatTime(personalBestMs));
+			}
+		} else {
+			clockText.append(RempitLeaderboardStore.formatTime(ms));
+		}
+		timeDisplayLabel.setText(clockText);
+	}
+
+	/** Builds the leaderboard entry for this run. Name is filled in by the submit dialog. */
+	private RempitLeaderboardStore.Entry buildRunEntry(boolean finished) {
+		int marks = motorcycle.getStuntScore();
+		if (finished && raceMode == ConfigHelper.GameMode.STUNTS) {
+			marks += RempitLeaderboardStore.getFinishBonus(motorcycle.getBikeClass());
+		}
+		int timeMs = finished ? Math.round(gameTimeUsed * 1000f) : 0;
+		return new RempitLeaderboardStore.Entry(RempitLeaderboardStore.getLastPlayerName(), marks,
+				game.getLastRaceSeed(), motorcycle.getBikeClass(), raceMode, raceCircuit, timeMs);
 	}
 
 	private void updateStuntHud() {
@@ -718,6 +758,9 @@ public class MotomanGameScreen implements Screen {
 		} else {
 			scoreLabel.setText("MARKS " + motorcycle.getStuntScore());
 		}
+		float rpmIn = motorcycle.state.isStandBy || motorcycle.state.isCrashed ? 0f : motorcycle.getEngineOutputPercentage();
+		tachBar.setState(MotorcycleSFX.gearFor(rpmIn), MotorcycleSFX.revFractionFor(rpmIn));
+		comboMeter.setState(motorcycle.combo);
 		boolean superman = motorcycle.isSupermanSpeed();
 		if (superman != lastStuntSupermanMode) {
 			lastStuntSupermanMode = superman;
@@ -756,7 +799,9 @@ public class MotomanGameScreen implements Screen {
 		bgMusic.gamePause();
 		pauseOverlay.setVisible(true);
 		pauseCard.setVisible(true);
-		pauseTitleLabel.setText("Paused - " + motorcycle.getBikeClass().displayName + " | Seed #" + game.getLastRaceSeed());
+		pauseTitleLabel.setText("PAUSED\n" + raceMode.displayName + "  /  " + raceCircuit.displayName
+				+ "\n" + motorcycle.getBikeClass().displayName + "  /  " + RempitSeedCodes.name(game.getLastRaceSeed()));
+		pauseTitleLabel.setAlignment(Align.center);
 		settingsDialog.hide();
 		if (ConfigHelper.isReducedMotion()) {
 			pauseSpring.snap(1f);
@@ -841,6 +886,11 @@ public class MotomanGameScreen implements Screen {
 			motorcycleCrashed = true;
 			motorcycleCrashedPos.set(motorcycle.state.pos);
 			motorcycleCrashedTimeRemaining = 2;
+			if (raceMode == ConfigHelper.GameMode.TIME) {
+				gameTimeUsed += TIME_ATTACK_CRASH_PENALTY;
+				motorcycle.stuntEventText = "CRASH +" + (int) TIME_ATTACK_CRASH_PENALTY + "s";
+				motorcycle.stuntEventTime = 1.6f;
+			}
 		}
 		if (motorcycleCrashed && motorcycleCrashedTimeRemaining <= 0) {
 			motorcycleCrashed = false;
@@ -857,6 +907,7 @@ public class MotomanGameScreen implements Screen {
 			!motorcycleFinished &&
 			track.isInTrackEnd(motorcycle)) {
 			motorcycleFinished = true;
+			motorcycle.bankCombo();
 			motorcycleFinishedTimeRemaining = 2;
 			motorcycle.standBy();
 		}
@@ -873,8 +924,12 @@ public class MotomanGameScreen implements Screen {
 				motorcycle.stuntButtonHeld = false;
 				motorcycle.sfx.gamePause();
 				bgMusic.gamePause();
-				int finalMarks = motorcycle.getStuntScore() + RempitLeaderboardStore.getFinishBonus(motorcycle.getBikeClass());
-				scoreSubmitDialog.show("Race Complete!", finalMarks, game.getLastRaceSeed(), motorcycle.getBikeClass().displayName);
+				RempitLeaderboardStore.Entry run = buildRunEntry(true);
+				String heading = "Race Complete!";
+				if (raceMode == ConfigHelper.GameMode.TIME && (personalBestMs <= 0 || run.timeMs < personalBestMs)) {
+					heading = personalBestMs <= 0 ? "Track Record Set!" : "New Personal Best!";
+				}
+				scoreSubmitDialog.show(heading, run);
 			}
 		}
 		if (!motorcycleStandBy &&
@@ -966,6 +1021,18 @@ public class MotomanGameScreen implements Screen {
 				height - safeTop - pauseH - height * 0.10f - height * 0.16f,
 				width - safeLeft - safeRight - height * 0.04f,
 				height * 0.07f);
+		float tachW = Math.max(200f, height * 0.42f);
+		float tachH = Math.max(14f, height * 0.035f);
+		tachBar.setBounds(
+				width - safeRight - height * 0.04f - tachW,
+				height - safeTop - pauseH - height * 0.10f - height * 0.21f,
+				tachW,
+				tachH);
+		comboMeter.setBounds(
+				width * 0.5f - height * 0.45f,
+				height * 0.63f,
+				height * 0.9f,
+				height * 0.08f);
 		stuntEventLabel.setFontScale(1.35f);
 		stuntEventLabel.setBounds(
 				safeLeft,
@@ -983,7 +1050,9 @@ public class MotomanGameScreen implements Screen {
 		pauseCard.add(resumeButton).width(menuBtnW).height(menuBtnH).padBottom(pad).row();
 		pauseCard.add(pauseSettingsButton).width(menuBtnW).height(menuBtnH).padBottom(pad).row();
 		pauseCard.add(restartButton).width(menuBtnW).height(menuBtnH).padBottom(pad).row();
-		pauseCard.add(saveScoreButton).width(menuBtnW).height(menuBtnH).padBottom(pad).row();
+		if (raceMode == ConfigHelper.GameMode.STUNTS) {
+			pauseCard.add(saveScoreButton).width(menuBtnW).height(menuBtnH).padBottom(pad).row();
+		}
 		pauseCard.add(titleButton).width(menuBtnW).height(menuBtnH).row();
 		pauseCard.pack();
 
