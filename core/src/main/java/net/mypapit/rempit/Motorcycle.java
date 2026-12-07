@@ -965,7 +965,47 @@ public class Motorcycle implements ITrackee {
 			fx.addBackfire(2 * lastBackfireSize, backfireFXPosition);
 			lastBackfireSize = 0;
 		}
+		updateExhaust(delta);
 		fx.update(delta);
+	}
+
+	private MotorcycleFX.ExhaustProfile exhaustProfile;
+	private boolean exhaustLowQuality = false;
+	private float exhaustAccumulator = 0;
+	private float exhaustPrevOutput = 0;
+
+	/** Emits per-bike exhaust wisps from the tailpipe: heavier on throttle, Kapcai also at idle. */
+	private void updateExhaust(float delta) {
+		if (exhaustProfile == null || delta <= 0) {
+			exhaustProfile = MotorcycleFX.exhaustProfileFor(bikeClass);
+			exhaustLowQuality = ConfigHelper.getEffectsQuality() == ConfigHelper.EffectsQuality.LOW;
+			exhaustPrevOutput = state.engineOutput;
+			return;
+		}
+		float throttle = getEngineAndBrakeMeter();
+		boolean accelerating = state.engineOutput > exhaustPrevOutput + 0.01f;
+		exhaustPrevOutput = state.engineOutput;
+		if (state.isCrashed || !rider.state.attached) return;
+		float rate;
+		if (throttle > 0.3f && accelerating) {
+			rate = exhaustProfile.ratePerSecond * Math.min(1f, throttle);
+		} else {
+			rate = exhaustProfile.idleRatePerSecond;
+		}
+		if (exhaustLowQuality) rate *= 0.5f;
+		if (rate <= 0) return;
+		exhaustAccumulator += rate * delta;
+		int puffs = Math.min(4, (int) exhaustAccumulator);
+		exhaustAccumulator -= puffs;
+		if (puffs == 0) return;
+		backfireFXPosition.getPosition(tmpVec3);
+		float sizeScale = 0.8f + 0.4f * Math.max(0f, throttle);
+		for (int i = 0; i < puffs; i++) {
+			float jx = ((float) Math.random() - 0.5f) * 0.25f;
+			float jz = ((float) Math.random() - 0.5f) * 0.25f;
+			fx.addExhaust(exhaustProfile, sizeScale, tmpVec3.x + jx, tmpVec3.y, tmpVec3.z + jz,
+					((float) Math.random() - 0.5f) * 0.8f, ((float) Math.random() - 0.5f) * 0.8f);
+		}
 	}
 
 	public void dispose() {

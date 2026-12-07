@@ -72,6 +72,52 @@ public class MotorcycleFX {
 		public boolean rendered = false;
 		public Vector3 up;
 		public DynamicFXPosition dFXPos;
+		/** Optional drift (m/s), growth (size/s) and tint alpha for exhaust wisps. */
+		public Vector3 velocity;
+		public float growth;
+		public float baseAlpha = 1f;
+		public float r = 1f, g = 1f, b = 1f;
+	}
+
+	/**
+	 * Exhaust wisp look per bike. The two-stroke Kapcai puffs thick blue-white smoke all the
+	 * time; the four-strokes only show light vapour under hard throttle.
+	 */
+	public static final class ExhaustProfile {
+		public final float ratePerSecond;
+		public final float idleRatePerSecond;
+		public final float size;
+		public final float life;
+		public final float alpha;
+		public final float r, g, b;
+		public final float rise;
+		public final float growth;
+
+		ExhaustProfile(float ratePerSecond, float idleRatePerSecond, float size, float life, float alpha,
+				float r, float g, float b, float rise, float growth) {
+			this.ratePerSecond = ratePerSecond;
+			this.idleRatePerSecond = idleRatePerSecond;
+			this.size = size;
+			this.life = life;
+			this.alpha = alpha;
+			this.r = r;
+			this.g = g;
+			this.b = b;
+			this.rise = rise;
+			this.growth = growth;
+		}
+	}
+
+	public static ExhaustProfile exhaustProfileFor(ConfigHelper.BikeClass bike) {
+		switch (bike) {
+		case KAPCAI_125:
+			return new ExhaustProfile(22f, 4f, 0.85f, 1.5f, 0.55f, 0.80f, 0.87f, 1.00f, 0.7f, 1.3f);
+		case SPORT_250:
+			return new ExhaustProfile(8f, 0f, 0.6f, 0.8f, 0.30f, 0.85f, 0.85f, 0.88f, 0.5f, 0.9f);
+		case SUPERBIKE_1000:
+		default:
+			return new ExhaustProfile(4f, 0f, 0.55f, 0.6f, 0.22f, 0.70f, 0.70f, 0.74f, 0.4f, 0.8f);
+		}
 	}
 
 	public void init(Camera camera) {
@@ -97,6 +143,22 @@ public class MotorcycleFX {
 		inst.up.set(0, 1, 0).rotate((float) Math.random() * 360, 0, 0, 1);
 		inst.dFXPos = dFXPos;
 		decals.add(inst);
+		lastAdded = inst;
+	}
+
+	private DecalInst lastAdded;
+
+	/** Exhaust wisp that drifts up and grows while fading, tinted per bike profile. */
+	public void addExhaust(ExhaustProfile p, float sizeScale, float px, float py, float pz, float vx, float vz) {
+		addDecal(smokeTex, p.size * sizeScale, p.life, p.life * 0.8f, px, py, pz, null);
+		DecalInst inst = lastAdded;
+		inst.velocity = new Vector3(vx, p.rise, vz);
+		inst.growth = p.growth;
+		inst.baseAlpha = p.alpha;
+		inst.r = p.r;
+		inst.g = p.g;
+		inst.b = p.b;
+		inst.decal.setColor(p.r, p.g, p.b, p.alpha);
 	}
 
 	public void addSmoke(float size, float px, float py, float pz) {
@@ -119,9 +181,14 @@ public class MotorcycleFX {
 			if (inst.duration >= 0) {
 				inst.duration -= delta;
 				if (inst.duration <= 0) removingDecalInst.add(inst);
+				if (inst.velocity != null) {
+					inst.decal.translate(inst.velocity.x * delta, inst.velocity.y * delta, inst.velocity.z * delta);
+					float grow = 1f + inst.growth * delta;
+					inst.decal.setDimensions(inst.decal.getWidth() * grow, inst.decal.getHeight() * grow);
+				}
 				if (inst.fadeOutTime > 0 &&
 					inst.duration < inst.fadeOutTime)
-					inst.decal.setColor(1, 1, 1, inst.duration / inst.fadeOutTime);
+					inst.decal.setColor(inst.r, inst.g, inst.b, inst.baseAlpha * inst.duration / inst.fadeOutTime);
 			} else {
 				if (inst.rendered) removingDecalInst.add(inst);
 			}
