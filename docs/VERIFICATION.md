@@ -41,3 +41,19 @@ Because local API 36/37 host emulators may not boot on all Windows WHPX setups, 
 2. **Controls & Cutouts**: Test multi-touch steering + Stunt button simultaneously, back navigation across Title/Settings/Pause/Race, and HUD inset clearance around display cutouts.
 3. **Graphics & Sustained Performance**: Compare `LOW`, `MEDIUM`, and `HIGH` presets in both Daytime and Nighttime modes; monitor median/p95 frame time, battery heat, and memory over extended play.
 4. **Spatial Audio & Interruptions**: Verify left/right headphone stereo panning for passing airplane/scenery SFX and engine pitch modulation; test home-button backgrounding, lock screen, and incoming call focus loss/duck/gain.
+
+## 5. Arcade Update Checks (Dec 2026)
+
+Core unit tests (no device needed): `.\gradlew.bat :core:test` (track generation bounds, combo scoring, leaderboard migration, track codes).
+
+On the phone, after installing the debug APK:
+
+1. **Title menu**: REMPIT! logo, RIDE! button, Race Setup panel. Cycle Mode, Circuit and Bike with `<` `>`; the blurred backdrop track changes when the circuit changes. Text must not clip on 20:9 screens or around the camera cutout.
+2. **Track Code**: CHANGE opens the code screen. Type `228309`, LOCK IN, ride. The race must load in under 1 s (it used to hang for about a minute).
+3. **Circuits**: ride each of Classic Circuit, Highway Sprint, Touge Hairpins and Stunt Strip once. Check barriers, lamps and the minimap look right on the new layouts.
+4. **Combo**: chain Wheelie then Superman within 2.5 s and confirm `x2 COMBO`; crash with an open combo and confirm `BAIL! -N`.
+5. **Rev bar**: gear number climbs 1 to 6, segments fill and flash at the shift point.
+6. **Time Attack**: clock shows `TIME`, a crash adds 3 s, finish shows the big time, second run on the same code shows `PB`.
+7. **Highscores**: old scores appear under Stunt Show / Classic Circuit. RACE on a row loads that track, circuit, mode and bike.
+8. **Exhaust**: Kapcai 125 leaves thick blue-white smoke (also at idle); Sport 250 and Superbike 1000 only light vapour on hard throttle.
+9. Re-run the existing harnesses in section 3, especially `stunt_verify` (combo banking changed how stunt points are held).
