@@ -9,7 +9,8 @@ public enum CircuitPreset {
 	CLASSIC("Classic Circuit", "The original street loop", 500, 0.30f, 90f, 75f),
 	HIGHWAY("Highway Sprint", "Long straights, fast sweepers", 640, 0.70f, 42f, 40f),
 	TOUGE("Touge Hairpins", "Tight switchbacks, brake hard", 420, 0.06f, 90f, 88f),
-	STUNT_STRIP("Stunt Strip", "Short and open, built for tricks", 260, 0.55f, 55f, 50f);
+	STUNT_STRIP("Stunt Strip", "Short and open, built for tricks", 260, 0.55f, 55f, 50f),
+	GRAND_PRIX("GP Circuit", "Proper race track: straights, hairpins, chicanes", 520, 0.30f, 90f, 75f, true);
 
 	public final String displayName;
 	public final String tagline;
@@ -17,9 +18,17 @@ public enum CircuitPreset {
 	public final float turnAngleZeroFactor;
 	public final float maxTurnAngle;
 	public final float sharpAngleReference;
+	/** True for presets built from a planned corner sequence instead of random turns. */
+	public final boolean structured;
 
 	CircuitPreset(String displayName, String tagline, float trackLen, float turnAngleZeroFactor,
 			float maxTurnAngle, float sharpAngleReference) {
+		this(displayName, tagline, trackLen, turnAngleZeroFactor, maxTurnAngle, sharpAngleReference, false);
+	}
+
+	CircuitPreset(String displayName, String tagline, float trackLen, float turnAngleZeroFactor,
+			float maxTurnAngle, float sharpAngleReference, boolean structured) {
+		this.structured = structured;
 		this.displayName = displayName;
 		this.tagline = tagline;
 		this.trackLen = trackLen;
@@ -37,6 +46,7 @@ public enum CircuitPreset {
 		tg.turnAngleZeroFactor = turnAngleZeroFactor;
 		tg.maxTurnAngle = maxTurnAngle;
 		tg.sharpAngleReference = sharpAngleReference;
+		tg.structuredLayout = structured;
 		tg.segLen = 2;
 		tg.segWidth = 1;
 		tg.segPad = 0.5f;

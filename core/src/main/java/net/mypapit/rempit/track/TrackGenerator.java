@@ -19,6 +19,14 @@ public class TrackGenerator {
 	public float segLen = 1;
 	public float segWidth = 1;
 	public float segPad = 0.5f;
+	/**
+	 * When true the layout follows a pre-planned race-circuit rhythm (main straight, then
+	 * corners such as 90 degree bends, hairpins and chicanes joined by short straights)
+	 * instead of per-segment random turns. Collisions still fall back to nearby variants.
+	 */
+	public boolean structuredLayout = false;
+	/** Planned turn angle per segment index, built at the start of each structured attempt. */
+	private float[] layoutPlan;
 
 	private float maxProgress = 0;
 	private float tTLen = 0;
@@ -50,10 +58,13 @@ public class TrackGenerator {
 	private float lastTurnAngle = 0;
 	private int updateTurnAngleCounter = 0;
 
-	private float updateTurnAngle(UpdateTurnAngleContext context) {
+	private float updateTurnAngle(UpdateTurnAngleContext context, int segIndex) {
 		if (++context.retryCount > 10) return Float.NaN;
 		if (safeMode) {
 			return safeTurnAngle(context.retryCount);
+		}
+		if (layoutPlan != null) {
+			return plannedTurnAngle(segIndex, context.retryCount);
 		}
 		if (((++updateTurnAngleCounter) % turnAngleSmoothFactor) == 0) {
 			return lastTurnAngle;
@@ -73,6 +84,99 @@ public class TrackGenerator {
 			lastTurnAngle = signedA;
 		}
 		return signedA;
+	}
+
+	/** Fallback variants tried, in order, when the planned turn collides with earlier road. */
+	private float plannedTurnAngle(int segIndex, int retryCount) {
+		float p = segIndex < layoutPlan.length ? layoutPlan[segIndex] : 0f;
+		switch (retryCount) {
+		case 1: return p;
+		case 2: return p * 0.6f;
+		case 3: return 0f;
+		case 4: return p != 0f ? -p : 15f;
+		case 5: return -15f;
+		case 6: return 15f;
+		case 7: return -30f;
+		case 8: return 30f;
+		case 9: return -45f;
+		default: return 45f;
+		}
+	}
+
+	private int planPos;
+	private float planHeading;
+
+	private void planAdd(int count, float anglePerSeg) {
+		for (int i = 0; i < count && planPos < layoutPlan.length; i++) {
+			layoutPlan[planPos++] = anglePerSeg;
+		}
+		planHeading += count * anglePerSeg;
+	}
+
+	private int planRange(int min, int max) {
+		return min + (int) (random.next() * (max - min + 1));
+	}
+
+	private int planMainEnd;
+	private float planLapDir;
+
+	/**
+	 * Picks a turn direction so the overall heading follows one full lap (360 degrees) over
+	 * the length of the track, which makes the road come back around towards the start like a
+	 * real circuit. A corner against the lap direction is allowed while it stays close to plan.
+	 */
+	private float planDir(float totalTurn) {
+		float target = planLapDir * 360f * Math.min(1f, planPos / (float) planMainEnd);
+		float with = Math.abs(planHeading + planLapDir * totalTurn - target);
+		float against = Math.abs(planHeading - planLapDir * totalTurn - target);
+		if (against < 100f && random.next() < 0.22f) return -planLapDir;
+		return with <= against ? planLapDir : -planLapDir;
+	}
+
+	/**
+	 * Builds a conventional circuit: a main straight, then a sequence of named corner types
+	 * joined by straights, and a closing straight to the finish.
+	 */
+	private void buildLayoutPlan() {
+		int segs = (int) Math.ceil(trackLen / segLen) + 64;
+		layoutPlan = new float[segs];
+		planPos = 1;
+		planHeading = 0f;
+		planLapDir = random.next() < 0.5f ? 1f : -1f;
+		int finishStraight = 10;
+		planMainEnd = segs - finishStraight - 64;
+		planAdd(planRange(12, 18), 0f); // main straight
+		while (planPos < planMainEnd) {
+			float r = random.next();
+			float d;
+			if (r < 0.28f) { // 90 degree corner
+				d = planDir(90f);
+				planAdd(3, 30f * d);
+			} else if (r < 0.43f) { // hairpin
+				d = planDir(180f);
+				planAdd(6, 30f * d);
+			} else if (r < 0.58f) { // chicane
+				d = random.next() < 0.5f ? 1f : -1f;
+				planAdd(2, 25f * d);
+				planAdd(1, 0f);
+				planAdd(2, -25f * d);
+			} else if (r < 0.78f) { // fast sweeper
+				d = planDir(45f);
+				planAdd(5, 9f * d);
+			} else if (r < 0.90f) { // esses
+				d = random.next() < 0.5f ? 1f : -1f;
+				planAdd(3, 15f * d);
+				planAdd(3, -15f * d);
+			} else { // double apex
+				d = planDir(90f);
+				planAdd(2, 22.5f * d);
+				planAdd(2, 0f);
+				planAdd(2, 22.5f * d);
+			}
+			planAdd(planRange(3, 9), 0f); // linking straight
+			if (random.next() < 0.25f) planAdd(planRange(6, 14), 0f); // back straight
+		}
+		// remaining entries stay 0: closing straight to the finish
 	}
 
 	/**
@@ -98,6 +202,7 @@ public class TrackGenerator {
 	public TrackData generate() {
 		final IRandom originalRandom = random;
 		lastUsedSafeMode = false;
+		layoutPlan = null;
 		try {
 			for (int attempt = 0; attempt <= maxReseedAttempts + 1; ++attempt) {
 				lastAttemptCount = attempt + 1;
@@ -107,6 +212,8 @@ public class TrackGenerator {
 					lastTurnAngle = 0;
 					updateTurnAngleCounter = 0;
 				}
+				layoutPlan = null;
+				if (structuredLayout && !safeMode) buildLayoutPlan();
 				int budget = safeMode ? Integer.MAX_VALUE : attemptIterationBudget;
 				TrackData td = generateAttempt(budget);
 				if (td != null) {
@@ -118,6 +225,7 @@ public class TrackGenerator {
 		} finally {
 			random = originalRandom;
 			safeMode = false;
+			layoutPlan = null;
 		}
 	}
 
@@ -167,7 +275,7 @@ public class TrackGenerator {
 			if (++iterations > iterationBudget) {
 				return null;
 			}
-			float turnAngle = updateTurnAngle((UpdateTurnAngleContext) lastSeg.attributes.get(turnAngleContextKey));
+			float turnAngle = updateTurnAngle((UpdateTurnAngleContext) lastSeg.attributes.get(turnAngleContextKey), tss.size());
 			if (turnAngle != turnAngle) {
 				if (tss.size() < 2) {
 					lastSeg.attributes.put(turnAngleContextKey, new UpdateTurnAngleContext());

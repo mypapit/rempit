@@ -240,6 +240,8 @@ public class RempitTitleMenu {
 			return RempitUiTheme.NEON_LIME;
 		case STUNT_STRIP:
 			return RempitUiTheme.NEON_MAGENTA;
+		case GRAND_PRIX:
+			return RempitUiTheme.NEON_ORANGE;
 		case CLASSIC:
 		default:
 			return RempitUiTheme.NEON_YELLOW;

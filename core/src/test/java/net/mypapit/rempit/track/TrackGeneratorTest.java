@@ -112,6 +112,35 @@ class TrackGeneratorTest {
 		assertEquals(CircuitPreset.values().length, prints.size());
 	}
 
+	/** GP Circuit must read like a race track: long straights, few small wiggles, no safe-mode fallback. */
+	@Test
+	void grandPrixHasStraightsAndProperCorners() {
+		int safe = 0;
+		for (int seed = 0; seed < 100; seed++) {
+			TrackGenerator tg = CircuitPreset.GRAND_PRIX.createGenerator(seed);
+			TrackData td = tg.generate();
+			if (tg.isLastUsedSafeMode()) safe++;
+			int straight = 0, turning = 0;
+			float bigTurnSum = 0;
+			TrackSegment prev = null;
+			for (TrackSegment ts : td.trackSegments) {
+				if (prev != null) {
+					double a = Math.toDegrees(Math.atan2(prev.y2 - prev.y1, prev.x2 - prev.x1));
+					double b = Math.toDegrees(Math.atan2(ts.y2 - ts.y1, ts.x2 - ts.x1));
+					double d = Math.abs(((b - a) + 540) % 360 - 180);
+					if (d < 0.5) straight++;
+					else turning++;
+					if (d >= 20) bigTurnSum += d;
+				}
+				prev = ts;
+			}
+			float straightShare = straight / (float) (straight + turning);
+			assertTrue(straightShare > 0.45f, "seed " + seed + " straight share " + straightShare);
+			assertTrue(bigTurnSum >= 270f, "seed " + seed + " has too few real corners: " + bigTurnSum);
+		}
+		assertTrue(safe <= 5, "GP circuit fell back to safe mode " + safe + "/100 times");
+	}
+
 	@Test
 	void generatorRestoresCallerRandomAfterReseeding() {
 		TrackGenerator tg = raceGenerator(2);

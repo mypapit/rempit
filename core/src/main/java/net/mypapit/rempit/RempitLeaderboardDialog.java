@@ -183,13 +183,15 @@ public class RempitLeaderboardDialog {
 		filterTable.add(modes).padBottom(pad).row();
 
 		Table circuits = new Table();
+		final int circuitCount = CircuitPreset.values().length;
+		final float circuitChipW = Math.min(cardW * 0.225f, (cardW * 0.97f - pad * circuitCount) / circuitCount);
 		for (final CircuitPreset c : CircuitPreset.values()) {
 			circuits.add(chip(c.displayName.toUpperCase(Locale.US), c == filterCircuit, new Runnable() {
 				@Override
 				public void run() {
 					filterCircuit = c;
 				}
-			})).width(cardW * 0.225f).height(chipH).padRight(pad);
+			})).width(circuitChipW).height(chipH).padRight(pad);
 		}
 		filterTable.add(circuits).padBottom(pad).row();
 
