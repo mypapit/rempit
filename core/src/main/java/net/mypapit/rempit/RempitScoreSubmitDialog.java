@@ -30,6 +30,7 @@ public class RempitScoreSubmitDialog {
 	private final Table scrimRoot;
 	private final Table card;
 	private final Label headingLabel;
+	private final Label scoreLabel;
 	private final Label summaryLabel;
 	private final Label nameLabel;
 	private final TextField nameTextField;
@@ -57,16 +58,18 @@ public class RempitScoreSubmitDialog {
 		scrimRoot.setVisible(false);
 
 		card = new Table();
-		card.setBackground(theme.panelDrawable);
+		card.setBackground(theme.panelHotDrawable);
 		card.setTransform(true);
 
-		headingLabel = new Label("Save Highscore", theme.headingStyle);
+		headingLabel = new Label("SAVE HIGHSCORE", theme.hotStyle);
 		headingLabel.setAlignment(Align.center);
 
-		summaryLabel = new Label("", theme.titleStyle);
+		scoreLabel = new Label("", theme.heroStyle);
+		scoreLabel.setAlignment(Align.center);
+		summaryLabel = new Label("", theme.accentStyle);
 		summaryLabel.setAlignment(Align.center);
 
-		nameLabel = new Label("Rider Name", theme.bodyStyle);
+		nameLabel = new Label("RIDER NAME", theme.mutedStyle);
 		nameTextField = new TextField("", theme.textFieldStyle);
 		nameTextField.setMessageText("Rider");
 		nameTextField.setMaxLength(14);
@@ -78,7 +81,7 @@ public class RempitScoreSubmitDialog {
 			}
 		});
 
-		saveButton = new TextButton("Save Score", theme.primaryButtonStyle);
+		saveButton = new TextButton("SAVE SCORE", theme.primaryButtonStyle);
 		RempitUiTheme.attachMenuButtonSpring(saveButton);
 		saveButton.addListener(new ClickListener() {
 			@Override
@@ -96,7 +99,7 @@ public class RempitScoreSubmitDialog {
 			}
 		});
 
-		skipButton = new TextButton("Skip", theme.buttonStyle);
+		skipButton = new TextButton("SKIP", theme.buttonStyle);
 		RempitUiTheme.attachMenuButtonSpring(skipButton);
 		skipButton.addListener(new ClickListener() {
 			@Override
@@ -123,12 +126,13 @@ public class RempitScoreSubmitDialog {
 	public void show(String heading, RempitLeaderboardStore.Entry run) {
 		this.pending = run;
 
-		headingLabel.setText(heading != null ? heading : "Save Highscore");
+		headingLabel.setText((heading != null ? heading : "Save Highscore").toUpperCase(java.util.Locale.US));
 		String score = run.mode == ConfigHelper.GameMode.TIME
-				? (run.timeMs > 0 ? "TIME " + RempitLeaderboardStore.formatTime(run.timeMs) : "DID NOT FINISH")
+				? (run.timeMs > 0 ? RempitLeaderboardStore.formatTime(run.timeMs) : "DNF")
 				: run.marks + " MARKS";
-		summaryLabel.setText(score + "\n" + run.circuit.displayName + "  /  " + run.bike.displayName
-				+ "  /  Track " + RempitSeedCodes.format(run.seed));
+		scoreLabel.setText(score);
+		summaryLabel.setText(run.mode.displayName + "  \u00b7  " + run.circuit.displayName + "  \u00b7  " + run.bike.displayName
+				+ "\n" + RempitSeedCodes.name(run.seed) + "  " + RempitSeedCodes.format(run.seed));
 		nameTextField.setText(RempitLeaderboardStore.getLastPlayerName());
 		nameTextField.setCursorPosition(nameTextField.getText().length());
 
@@ -176,13 +180,16 @@ public class RempitScoreSubmitDialog {
 		float rowH = Math.max(40f, height * 0.09f);
 		float pad = Math.max(8f, height * 0.016f);
 
-		headingLabel.setFontScale(1.22f);
-		summaryLabel.setFontScale(0.95f);
+		headingLabel.setFontScale(1.05f);
+		scoreLabel.setFontScale(Math.max(40f, height * 0.11f) / theme.heroFont.getLineHeight());
+		summaryLabel.setFontScale(0.8f);
+		summaryLabel.setAlignment(Align.center);
 		scrimRoot.pad(safeTop + pad, safeLeft + pad, safeBottom + pad, safeRight + pad);
 
 		card.clearChildren();
 		card.pad(pad * 1.5f);
-		card.add(headingLabel).colspan(2).padBottom(pad * 0.6f).row();
+		card.add(headingLabel).colspan(2).padBottom(pad * 0.2f).row();
+		card.add(scoreLabel).colspan(2).padBottom(pad * 0.2f).row();
 		card.add(summaryLabel).colspan(2).padBottom(pad * 1.2f).row();
 
 		nameLabel.setAlignment(Align.left);

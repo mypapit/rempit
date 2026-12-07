@@ -302,7 +302,7 @@ public class MotomanGameScreen implements Screen {
 		ui.addActor(stuntEventLabel);
 		tachBar = new RempitHudGauges.TachBar(uiTheme.whiteRegion, uiTheme.font);
 		ui.addActor(tachBar);
-		comboMeter = new RempitHudGauges.ComboMeter(uiTheme.whiteRegion, uiTheme.font);
+		comboMeter = new RempitHudGauges.ComboMeter(uiTheme.whiteRegion, uiTheme.heroFont);
 		ui.addActor(comboMeter);
 
 		pauseOverlay = new Table();

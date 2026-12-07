@@ -18,12 +18,7 @@ import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 import com.badlogic.gdx.graphics.glutils.GLFrameBuffer.FrameBufferBuilder;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.Vector3;
-import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.Stage;
-import com.badlogic.gdx.scenes.scene2d.ui.Label;
-import com.badlogic.gdx.scenes.scene2d.ui.Table;
-import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
-import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.BufferUtils;
@@ -32,7 +27,6 @@ import com.crashinvaders.vfx.VfxManager;
 import com.crashinvaders.vfx.effects.GaussianBlurEffect;
 import com.crashinvaders.vfx.effects.GaussianBlurEffect.BlurType;
 
-import net.mypapit.rempit.ConfigHelper.BikeClass;
 import net.mypapit.rempit.ConfigHelper.RideTime;
 import net.mypapit.rempit.RempitUiTheme.SpringState;
 import net.mypapit.rempit.track.TrackData;
@@ -54,19 +48,9 @@ public class RempitTitleScreen implements Screen {
 	private final MotomanGame game;
 	private final Stage stage;
 	private final RempitUiTheme theme;
-	private final Table rootTable;
-	private final Table cardTable;
-	private final Label titleLabel;
-	private final Label subtitleLabel;
-	private final TextButton playButton;
-	private final TextButton rideTimeButton;
-	private final TextButton bikeButton;
-	private final TextButton seedButton;
-	private final TextButton highscoresButton;
-	private final TextButton settingsButton;
-	private final TextButton baselineButton;
 	private final RempitSettingsDialog settingsDialog;
 	private final RempitSeedDialog seedDialog;
+	private final RempitTitleMenu titleMenu;
 	private final RempitLeaderboardDialog leaderboardDialog;
 	private final SpringState entranceSpring = new SpringState();
 	private final boolean visualVerify;
@@ -130,104 +114,48 @@ public class RempitTitleScreen implements Screen {
 
 		this.titleScrimTex = RempitUiTheme.createSolidTexture(new Color(0.02f, 0.04f, 0.09f, 0.28f));
 
-		titleLabel = new Label("Rempit!", theme.titleStyle);
-		titleLabel.setAlignment(Align.center);
-
-		subtitleLabel = new Label("Superbike Stunt & Street Racing", theme.accentStyle);
-		subtitleLabel.setAlignment(Align.center);
-
-		playButton = new TextButton("Play Race", theme.primaryButtonStyle);
-		RempitUiTheme.attachMenuButtonSpring(playButton);
-		playButton.addListener(new ClickListener() {
+		titleMenu = new RempitTitleMenu(theme, new RempitTitleMenu.Listener() {
 			@Override
-			public void clicked(InputEvent event, float x, float y) {
+			public void onPlay() {
 				game.getAudioEngine().playUiClick();
 				game.startNewRace(false);
 			}
-		});
 
-		rideTimeButton = new TextButton(getRideTimeText(), theme.buttonStyle);
-		RempitUiTheme.attachMenuButtonSpring(rideTimeButton);
-		rideTimeButton.addListener(new ClickListener() {
 			@Override
-			public void clicked(InputEvent event, float x, float y) {
-				game.getAudioEngine().playUiClick();
-				RideTime next = ConfigHelper.getRideTime() == RideTime.DAY ? RideTime.NIGHT : RideTime.DAY;
-				ConfigHelper.setRideTime(next);
-				rideTimeButton.setText(getRideTimeText());
-				settingsDialog.refreshLabels();
-			}
-		});
-
-		bikeButton = new TextButton(getBikeButtonText(), theme.buttonStyle);
-		RempitUiTheme.attachMenuButtonSpring(bikeButton);
-		bikeButton.addListener(new ClickListener() {
-			@Override
-			public void clicked(InputEvent event, float x, float y) {
-				game.getAudioEngine().playUiClick();
-				BikeClass[] all = BikeClass.values();
-				BikeClass cur = ConfigHelper.getBikeClass();
-				ConfigHelper.setBikeClass(all[(cur.ordinal() + 1) % all.length]);
-				bikeButton.setText(getBikeButtonText());
-			}
-		});
-
-		seedButton = new TextButton(getSeedButtonText(), theme.buttonStyle);
-		RempitUiTheme.attachMenuButtonSpring(seedButton);
-		seedButton.addListener(new ClickListener() {
-			@Override
-			public void clicked(InputEvent event, float x, float y) {
-				game.getAudioEngine().playUiClick();
-				seedDialog.show();
-			}
-		});
-
-		highscoresButton = new TextButton("Highscores", theme.buttonStyle);
-		RempitUiTheme.attachMenuButtonSpring(highscoresButton);
-		highscoresButton.addListener(new ClickListener() {
-			@Override
-			public void clicked(InputEvent event, float x, float y) {
-				game.getAudioEngine().playUiClick();
+			public void onHighscores() {
 				leaderboardDialog.show(-1);
 			}
-		});
 
-		settingsButton = new TextButton("Settings", theme.chipButtonStyle);
-		RempitUiTheme.attachMenuButtonSpring(settingsButton);
-		settingsButton.addListener(new ClickListener() {
 			@Override
-			public void clicked(InputEvent event, float x, float y) {
-				game.getAudioEngine().playUiClick();
+			public void onSettings() {
 				settingsDialog.show();
 			}
-		});
 
-		baselineButton = new TextButton("Baseline Run (Seed 999939)", theme.chipButtonStyle);
-		RempitUiTheme.attachMenuButtonSpring(baselineButton);
-		baselineButton.addListener(new ClickListener() {
 			@Override
-			public void clicked(InputEvent event, float x, float y) {
+			public void onTrackCode() {
+				seedDialog.show();
+			}
+
+			@Override
+			public void onSelectionChanged(boolean trackChanged) {
+				settingsDialog.refreshLabels();
+				if (trackChanged) rebuildTitleTrack(getPreviewSeed());
+			}
+
+			@Override
+			public void onClick() {
 				game.getAudioEngine().playUiClick();
-				game.startNewRace(true);
 			}
 		});
-
-		cardTable = new Table();
-		cardTable.setBackground(theme.panelDrawable);
-		cardTable.setTransform(true);
-
-		rootTable = new Table();
-		rootTable.setFillParent(true);
-		rootTable.setBackground(new TextureRegionDrawable(new TextureRegion(titleScrimTex)));
-		rootTable.add(cardTable);
-		stage.addActor(rootTable);
+		titleMenu.root.setBackground(new TextureRegionDrawable(new TextureRegion(titleScrimTex)));
+		stage.addActor(titleMenu.root);
 
 		settingsDialog = new RempitSettingsDialog(
 				theme,
 				new Runnable() {
 					@Override
 					public void run() {
-						rideTimeButton.setText(getRideTimeText());
+						titleMenu.refresh();
 					}
 				},
 				null);
@@ -242,7 +170,7 @@ public class RempitTitleScreen implements Screen {
 		seedDialog = new RempitSeedDialog(theme, new Runnable() {
 			@Override
 			public void run() {
-				seedButton.setText(getSeedButtonText());
+				titleMenu.refresh();
 				rebuildTitleTrack(getPreviewSeed());
 			}
 		});
@@ -261,6 +189,17 @@ public class RempitTitleScreen implements Screen {
 				game.getAudioEngine().playUiClick();
 			}
 		});
+		leaderboardDialog.setRaceListener(new RempitLeaderboardDialog.RaceListener() {
+			@Override
+			public void onRaceTrack(RempitLeaderboardStore.Entry e) {
+				ConfigHelper.setGameMode(e.mode);
+				ConfigHelper.setCircuit(e.circuit);
+				ConfigHelper.setBikeClass(e.bike);
+				ConfigHelper.setTrackSeed(e.seed);
+				ConfigHelper.setUseCustomSeed(true);
+				game.startNewRace(false);
+			}
+		});
 		leaderboardDialog.addToStage(stage);
 	}
 
@@ -268,20 +207,7 @@ public class RempitTitleScreen implements Screen {
 		return ConfigHelper.isUseCustomSeed() ? ConfigHelper.getTrackSeed() : ConfigHelper.DEFAULT_TRACK_SEED;
 	}
 
-	private static String getSeedButtonText() {
-		if (ConfigHelper.isUseCustomSeed()) {
-			return "Seed: #" + ConfigHelper.getTrackSeed();
-		}
-		return "Seed: Auto";
-	}
 
-	private static String getBikeButtonText() {
-		BikeClass bc = ConfigHelper.getBikeClass();
-		if (bc.scoreMultiplier < 0.99f) {
-			return "Bike: " + bc.displayName + " (" + String.format(java.util.Locale.US, "%.1fx", bc.scoreMultiplier) + ")";
-		}
-		return "Bike: " + bc.displayName;
-	}
 
 	private void rebuildTitleTrack(int previewSeed) {
 		if (titleTrack != null) {
@@ -300,9 +226,6 @@ public class RempitTitleScreen implements Screen {
 				(focusSeg.y1 + focusSeg.y2) * 0.5f * scale);
 	}
 
-	private static String getRideTimeText() {
-		return "Ride: " + (ConfigHelper.getRideTime() == RideTime.DAY ? "Daytime" : "Nighttime");
-	}
 
 	public void openSettingsFromHarness() {
 		settingsDialog.show();
@@ -318,7 +241,7 @@ public class RempitTitleScreen implements Screen {
 		Gdx.input.setCatchKey(Input.Keys.BACK, true);
 		if (ConfigHelper.isReducedMotion()) {
 			entranceSpring.snap(1f);
-			cardTable.setScale(1f);
+			titleMenu.getSetupPanel().setScale(1f);
 		} else {
 			entranceSpring.snap(0.90f);
 			entranceSpring.velocity = 1.4f;
@@ -347,8 +270,8 @@ public class RempitTitleScreen implements Screen {
 		renderBlurredOrbitBackground(delta);
 
 		float scale = entranceSpring.step(1f, delta);
-		cardTable.setOrigin(Align.center);
-		cardTable.setScale(scale);
+		titleMenu.getSetupPanel().setOrigin(Align.center);
+		titleMenu.getSetupPanel().setScale(scale);
 		settingsDialog.update(delta);
 		seedDialog.update(delta);
 		leaderboardDialog.update(delta);
@@ -519,28 +442,7 @@ public class RempitTitleScreen implements Screen {
 		float fontScale = RempitUiTheme.uiScaleForHeight(height);
 		theme.font.getData().setScale(fontScale);
 		theme.mediumFont.getData().setScale(fontScale * 0.90f);
-		titleLabel.setFontScale(1.75f);
-		subtitleLabel.setFontScale(0.95f);
-
-		float cardInnerW = Math.min(width * 0.66f, height * 1.15f);
-		float pad = Math.max(7f, height * 0.015f);
-		float halfBtnW = (cardInnerW - pad) * 0.5f;
-		float btnHeight = Math.max(44f, height * 0.098f);
-
-		rootTable.pad(safeTop + pad, safeLeft + pad, safeBottom + pad, safeRight + pad);
-
-		cardTable.clearChildren();
-		cardTable.pad(pad * 1.4f, pad * 1.8f, pad * 1.4f, pad * 1.8f);
-		cardTable.add(titleLabel).colspan(2).padBottom(pad * 0.35f).row();
-		cardTable.add(subtitleLabel).colspan(2).padBottom(pad * 1.15f).row();
-		cardTable.add(playButton).colspan(2).width(cardInnerW).height(btnHeight * 1.05f).padBottom(pad).row();
-		cardTable.add(rideTimeButton).width(halfBtnW).height(btnHeight * 0.92f).padRight(pad).padBottom(pad);
-		cardTable.add(bikeButton).width(halfBtnW).height(btnHeight * 0.92f).padBottom(pad).row();
-		cardTable.add(seedButton).width(halfBtnW).height(btnHeight * 0.92f).padRight(pad).padBottom(pad);
-		cardTable.add(highscoresButton).width(halfBtnW).height(btnHeight * 0.92f).padBottom(pad).row();
-		cardTable.add(settingsButton).width(halfBtnW).height(btnHeight * 0.86f).padRight(pad);
-		cardTable.add(baselineButton).width(halfBtnW).height(btnHeight * 0.86f).row();
-		cardTable.pack();
+		titleMenu.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
 
 		settingsDialog.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
 		seedDialog.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);

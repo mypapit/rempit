@@ -84,12 +84,13 @@ public final class RempitHudGauges {
 			}
 			batch.setColor(Color.WHITE);
 
-			font.getData().setScale(h / font.getLineHeight() * 1.15f);
-			font.setColor(shift && !flashOn ? RempitUiTheme.NEON_MAGENTA : Color.WHITE);
-			layout.setText(font, Integer.toString(gear), font.getColor(), gearBox, Align.center, false);
+			float oldSx = font.getData().scaleX, oldSy = font.getData().scaleY;
+			float baseLine = font.getLineHeight() / oldSy;
+			font.getData().setScale(h / baseLine * 1.15f);
+			layout.setText(font, Integer.toString(gear), shift && !flashOn ? RempitUiTheme.NEON_MAGENTA : Color.WHITE,
+					gearBox, Align.center, false);
 			font.draw(batch, layout, x, y + h * 0.5f + layout.height * 0.5f);
-			font.getData().setScale(1f);
-			font.setColor(Color.WHITE);
+			font.getData().setScale(oldSx, oldSy);
 		}
 
 		private static void segmentColor(float t, Color out) {
@@ -116,6 +117,7 @@ public final class RempitHudGauges {
 		private float pulse = 0;
 		private int lastMultiplier = 1;
 
+		/** font should be the outlined hero font so the combo pops over the road. */
 		public ComboMeter(TextureRegion white, BitmapFont font) {
 			this.white = white;
 			this.font = font;
@@ -150,13 +152,15 @@ public final class RempitHudGauges {
 					: multiplier >= 2 ? RempitUiTheme.NEON_YELLOW : RempitUiTheme.NEON_CYAN;
 
 			String text = (multiplier >= 2 ? "x" + multiplier + " COMBO  " : "COMBO  ") + "+" + pending;
-			float scale = h * 0.62f / font.getLineHeight() * (1f + pulse * 0.25f);
+			float oldSx = font.getData().scaleX, oldSy = font.getData().scaleY;
+			float baseLine = font.getLineHeight() / oldSy;
+			float scale = h * 0.62f / baseLine * (1f + pulse * 0.25f);
 			font.getData().setScale(scale);
 			tmp.set(accent);
 			tmp.a = a;
 			layout.setText(font, text, tmp, w, Align.center, false);
 			font.draw(batch, layout, x, y + h * 0.95f);
-			font.getData().setScale(1f);
+			font.getData().setScale(oldSx, oldSy);
 
 			float barH = Math.max(3f, h * 0.12f);
 			float barW = w * 0.55f;
@@ -169,7 +173,6 @@ public final class RempitHudGauges {
 			batch.setColor(tmp);
 			batch.draw(white, bx, y, barW * window, barH);
 			batch.setColor(Color.WHITE);
-			font.setColor(Color.WHITE);
 		}
 	}
 }

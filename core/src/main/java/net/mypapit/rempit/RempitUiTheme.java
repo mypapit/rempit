@@ -23,8 +23,8 @@ import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
 import com.badlogic.gdx.utils.Align;
 
 /**
- * Material 3 inspired dark theme for Rempit! using upright sans-serif Roboto typography,
- * rounded NinePatch containers/pills, and spring-based interactive motion.
+ * Arcade neon theme for Rempit!: dark indigo panels with glowing cyan and magenta borders,
+ * hot pink-to-orange primary buttons, outlined Roboto display type and spring motion.
  */
 public class RempitUiTheme {
 	/** Arcade neon accents used across menus and HUD. */
@@ -36,8 +36,14 @@ public class RempitUiTheme {
 
 	public final BitmapFont font;
 	public final BitmapFont mediumFont;
+	/** Large outlined display font for the logo and big numbers. */
+	public final BitmapFont logoFont;
+	/** White outlined display font for hero buttons and big result numbers. */
+	public final BitmapFont heroFont;
 
 	public final Texture panelTex;
+	public final Texture panelHotTex;
+	public final Texture chipSelectedTex;
 	public final Texture primaryUpTex;
 	public final Texture primaryDownTex;
 	public final Texture buttonUpTex;
@@ -53,6 +59,8 @@ public class RempitUiTheme {
 	public final TextureRegion whiteRegion;
 
 	public final NinePatchDrawable panelDrawable;
+	public final NinePatchDrawable panelHotDrawable;
+	public final NinePatchDrawable chipSelectedDrawable;
 	public final NinePatchDrawable primaryUpDrawable;
 	public final NinePatchDrawable primaryDownDrawable;
 	public final NinePatchDrawable buttonUpDrawable;
@@ -61,80 +69,101 @@ public class RempitUiTheme {
 	public final NinePatchDrawable chipDownDrawable;
 	public final TextureRegionDrawable scrimDrawable;
 
+	public final LabelStyle logoStyle;
+	public final LabelStyle heroStyle;
 	public final LabelStyle titleStyle;
+	public final LabelStyle hotStyle;
+	public final LabelStyle mutedStyle;
 	public final LabelStyle headingStyle;
 	public final LabelStyle bodyStyle;
 	public final LabelStyle accentStyle;
 	public final LabelStyle hudStyle;
 
 	public final TextButtonStyle primaryButtonStyle;
+	/** Hero button using the outlined logo font (RIDE!). */
+	public final TextButtonStyle primaryBigButtonStyle;
 	public final TextButtonStyle buttonStyle;
 	public final TextButtonStyle chipButtonStyle;
+	public final TextButtonStyle chipSelectedStyle;
 	public final TextFieldStyle textFieldStyle;
 
 	public RempitUiTheme() {
-		font = generateRoboto("fonts/Roboto-Bold.ttf", 28);
-		mediumFont = generateRoboto("fonts/Roboto-Medium.ttf", 26);
+		font = generateRoboto("fonts/Roboto-Bold.ttf", 28, 0f, null, null, Color.WHITE);
+		mediumFont = generateRoboto("fonts/Roboto-Medium.ttf", 26, 0f, null, null, Color.WHITE);
+		logoFont = generateRoboto("fonts/Roboto-Bold.ttf", 112, 5f, new Color(1.00f, 0.12f, 0.62f, 1f),
+				"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?.:-+x# ", NEON_YELLOW);
+		heroFont = generateRoboto("fonts/Roboto-Bold.ttf", 72, 3.5f, new Color(0.30f, 0.02f, 0.28f, 1f),
+				"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?.:-+x# ", Color.WHITE);
 
-		panelTex = createRoundedRectTexture(56, 56, 18,
-				new Color(0.10f, 0.12f, 0.16f, 0.94f),
-				new Color(0.28f, 0.33f, 0.42f, 0.90f));
-		primaryUpTex = createRoundedRectTexture(56, 56, 22,
-				new Color(1.00f, 0.72f, 0.30f, 0.98f),
-				new Color(1.00f, 0.80f, 0.45f, 1.00f));
-		primaryDownTex = createRoundedRectTexture(56, 56, 22,
-				new Color(0.92f, 0.54f, 0.08f, 1.00f),
-				new Color(1.00f, 0.68f, 0.25f, 1.00f));
-		buttonUpTex = createRoundedRectTexture(56, 56, 22,
-				new Color(0.17f, 0.21f, 0.29f, 0.94f),
-				new Color(0.30f, 0.36f, 0.48f, 0.90f));
-		buttonDownTex = createRoundedRectTexture(56, 56, 22,
-				new Color(0.28f, 0.35f, 0.47f, 0.98f),
-				new Color(0.48f, 0.58f, 0.75f, 0.95f));
-		chipUpTex = createRoundedRectTexture(48, 48, 16,
-				new Color(0.13f, 0.16f, 0.22f, 0.95f),
-				new Color(0.38f, 0.44f, 0.56f, 0.95f));
-		chipDownTex = createRoundedRectTexture(48, 48, 16,
-				new Color(0.23f, 0.28f, 0.38f, 0.98f),
-				new Color(1.00f, 0.72f, 0.30f, 0.95f));
-		fieldUpTex = createRoundedRectTexture(56, 56, 16,
-				new Color(0.06f, 0.09f, 0.14f, 0.98f),
-				new Color(0.30f, 0.37f, 0.49f, 0.95f));
-		fieldFocusedTex = createRoundedRectTexture(56, 56, 16,
-				new Color(0.09f, 0.13f, 0.20f, 1.00f),
-				new Color(1.00f, 0.76f, 0.28f, 1.00f));
-		cursorTex = createSolidTexture(new Color(1.00f, 0.76f, 0.28f, 1.00f));
-		selectionTex = createSolidTexture(new Color(1.00f, 0.72f, 0.30f, 0.35f));
-		scrimTex = createSolidTexture(new Color(0.02f, 0.03f, 0.05f, 0.70f));
+		Color panelFill = new Color(0.035f, 0.025f, 0.09f, 0.93f);
+		panelTex = createNeonTexture(72, 72, 16, 2.2f, 7, panelFill, NEON_CYAN, 0.55f);
+		panelHotTex = createNeonTexture(72, 72, 16, 2.2f, 7, panelFill, NEON_MAGENTA, 0.65f);
+		primaryUpTex = createNeonGradientTexture(72, 72, 20, 2.2f, 7,
+				new Color(1.00f, 0.16f, 0.62f, 1f), new Color(1.00f, 0.52f, 0.10f, 1f), NEON_YELLOW, 0.70f);
+		primaryDownTex = createNeonGradientTexture(72, 72, 20, 2.2f, 7,
+				new Color(0.78f, 0.08f, 0.46f, 1f), new Color(0.86f, 0.36f, 0.04f, 1f), Color.WHITE, 0.90f);
+		buttonUpTex = createNeonTexture(72, 72, 20, 2.0f, 6,
+				new Color(0.07f, 0.05f, 0.17f, 0.94f), NEON_CYAN, 0.45f);
+		buttonDownTex = createNeonTexture(72, 72, 20, 2.0f, 6,
+				new Color(0.06f, 0.34f, 0.42f, 0.98f), Color.WHITE, 0.80f);
+		chipUpTex = createNeonTexture(60, 60, 16, 1.6f, 5,
+				new Color(0.06f, 0.045f, 0.14f, 0.92f), new Color(0.50f, 0.38f, 0.95f, 1f), 0.30f);
+		chipDownTex = createNeonTexture(60, 60, 16, 1.8f, 5,
+				new Color(0.20f, 0.06f, 0.20f, 0.98f), NEON_MAGENTA, 0.70f);
+		chipSelectedTex = createNeonTexture(60, 60, 16, 1.8f, 5,
+				new Color(0.10f, 0.80f, 0.92f, 0.98f), Color.WHITE, 0.75f);
+		fieldUpTex = createNeonTexture(64, 64, 14, 1.8f, 5,
+				new Color(0.02f, 0.02f, 0.06f, 0.98f), NEON_CYAN, 0.40f);
+		fieldFocusedTex = createNeonTexture(64, 64, 14, 2.2f, 5,
+				new Color(0.05f, 0.03f, 0.10f, 1.00f), NEON_MAGENTA, 0.80f);
+		cursorTex = createSolidTexture(NEON_MAGENTA);
+		selectionTex = createSolidTexture(new Color(1.00f, 0.20f, 0.78f, 0.35f));
+		scrimTex = createSolidTexture(new Color(0.01f, 0.00f, 0.04f, 0.74f));
 		whiteTex = createSolidTexture(Color.WHITE);
 		whiteRegion = new TextureRegion(whiteTex, 1, 1, 2, 2);
 
-		panelDrawable = createNinePatch(panelTex, 19);
-		primaryUpDrawable = createNinePatch(primaryUpTex, 23);
-		primaryDownDrawable = createNinePatch(primaryDownTex, 23);
-		buttonUpDrawable = createNinePatch(buttonUpTex, 23);
-		buttonDownDrawable = createNinePatch(buttonDownTex, 23);
-		chipUpDrawable = createNinePatch(chipUpTex, 17);
-		chipDownDrawable = createNinePatch(chipDownTex, 17);
+		panelDrawable = createNinePatch(panelTex, 24);
+		panelHotDrawable = createNinePatch(panelHotTex, 24);
+		primaryUpDrawable = createNinePatch(primaryUpTex, 28);
+		primaryDownDrawable = createNinePatch(primaryDownTex, 28);
+		buttonUpDrawable = createNinePatch(buttonUpTex, 27);
+		buttonDownDrawable = createNinePatch(buttonDownTex, 27);
+		chipUpDrawable = createNinePatch(chipUpTex, 22);
+		chipDownDrawable = createNinePatch(chipDownTex, 22);
+		chipSelectedDrawable = createNinePatch(chipSelectedTex, 22);
 		scrimDrawable = new TextureRegionDrawable(new TextureRegion(scrimTex));
 
-		titleStyle = new LabelStyle(font, new Color(1.00f, 0.76f, 0.28f, 1f));
-		headingStyle = new LabelStyle(font, new Color(0.95f, 0.96f, 0.98f, 1f));
-		bodyStyle = new LabelStyle(mediumFont, new Color(0.92f, 0.94f, 0.97f, 1f));
-		accentStyle = new LabelStyle(mediumFont, new Color(0.68f, 0.78f, 0.94f, 1f));
-		hudStyle = new LabelStyle(mediumFont, new Color(1.00f, 0.80f, 0.24f, 1f));
+		// Colours are baked into the logo glyphs (yellow fill, magenta outline, cyan drop),
+		// so the label tint stays white.
+		logoStyle = new LabelStyle(logoFont, Color.WHITE);
+		heroStyle = new LabelStyle(heroFont, Color.WHITE);
+		primaryBigButtonStyle = new TextButtonStyle();
+		titleStyle = new LabelStyle(font, NEON_YELLOW);
+		headingStyle = new LabelStyle(font, new Color(0.96f, 0.97f, 1.00f, 1f));
+		bodyStyle = new LabelStyle(mediumFont, new Color(0.92f, 0.94f, 0.99f, 1f));
+		accentStyle = new LabelStyle(mediumFont, NEON_CYAN);
+		hotStyle = new LabelStyle(font, NEON_MAGENTA);
+		mutedStyle = new LabelStyle(mediumFont, new Color(0.62f, 0.60f, 0.82f, 1f));
+		hudStyle = new LabelStyle(mediumFont, NEON_YELLOW);
+
+		primaryBigButtonStyle.font = heroFont;
+		primaryBigButtonStyle.fontColor = Color.WHITE;
+		primaryBigButtonStyle.downFontColor = Color.WHITE;
+		primaryBigButtonStyle.up = primaryUpDrawable;
+		primaryBigButtonStyle.down = primaryDownDrawable;
+		primaryBigButtonStyle.over = primaryUpDrawable;
 
 		primaryButtonStyle = new TextButtonStyle();
 		primaryButtonStyle.font = font;
-		primaryButtonStyle.fontColor = new Color(0.14f, 0.09f, 0.01f, 1f);
-		primaryButtonStyle.downFontColor = Color.BLACK;
+		primaryButtonStyle.fontColor = Color.WHITE;
+		primaryButtonStyle.downFontColor = NEON_YELLOW;
 		primaryButtonStyle.up = primaryUpDrawable;
 		primaryButtonStyle.down = primaryDownDrawable;
 		primaryButtonStyle.over = primaryUpDrawable;
 
 		buttonStyle = new TextButtonStyle();
 		buttonStyle.font = mediumFont;
-		buttonStyle.fontColor = new Color(0.93f, 0.95f, 0.98f, 1f);
+		buttonStyle.fontColor = new Color(0.93f, 0.97f, 1.00f, 1f);
 		buttonStyle.downFontColor = Color.WHITE;
 		buttonStyle.up = buttonUpDrawable;
 		buttonStyle.down = buttonDownDrawable;
@@ -142,37 +171,56 @@ public class RempitUiTheme {
 
 		chipButtonStyle = new TextButtonStyle();
 		chipButtonStyle.font = mediumFont;
-		chipButtonStyle.fontColor = new Color(0.90f, 0.93f, 0.98f, 1f);
-		chipButtonStyle.downFontColor = new Color(1.00f, 0.78f, 0.35f, 1f);
+		chipButtonStyle.fontColor = new Color(0.84f, 0.82f, 1.00f, 1f);
+		chipButtonStyle.downFontColor = NEON_MAGENTA;
 		chipButtonStyle.up = chipUpDrawable;
 		chipButtonStyle.down = chipDownDrawable;
 		chipButtonStyle.over = chipUpDrawable;
 
-		NinePatchDrawable fieldUpDrawable = createNinePatch(fieldUpTex, 17);
+		chipSelectedStyle = new TextButtonStyle();
+		chipSelectedStyle.font = mediumFont;
+		chipSelectedStyle.fontColor = new Color(0.02f, 0.03f, 0.08f, 1f);
+		chipSelectedStyle.downFontColor = Color.BLACK;
+		chipSelectedStyle.up = chipSelectedDrawable;
+		chipSelectedStyle.down = chipSelectedDrawable;
+		chipSelectedStyle.over = chipSelectedDrawable;
+
+		NinePatchDrawable fieldUpDrawable = createNinePatch(fieldUpTex, 20);
 		fieldUpDrawable.setLeftWidth(16f);
 		fieldUpDrawable.setRightWidth(16f);
-		NinePatchDrawable fieldFocusedDrawable = createNinePatch(fieldFocusedTex, 17);
+		NinePatchDrawable fieldFocusedDrawable = createNinePatch(fieldFocusedTex, 20);
 		fieldFocusedDrawable.setLeftWidth(16f);
 		fieldFocusedDrawable.setRightWidth(16f);
 
 		textFieldStyle = new TextFieldStyle();
-		textFieldStyle.font = mediumFont;
-		textFieldStyle.fontColor = new Color(0.95f, 0.97f, 0.99f, 1f);
+		textFieldStyle.font = font;
+		textFieldStyle.fontColor = NEON_YELLOW;
 		textFieldStyle.messageFont = mediumFont;
-		textFieldStyle.messageFontColor = new Color(0.52f, 0.60f, 0.74f, 1f);
+		textFieldStyle.messageFontColor = new Color(0.52f, 0.50f, 0.74f, 1f);
 		textFieldStyle.background = fieldUpDrawable;
 		textFieldStyle.focusedBackground = fieldFocusedDrawable;
 		textFieldStyle.cursor = new TextureRegionDrawable(new TextureRegion(cursorTex));
 		textFieldStyle.selection = new TextureRegionDrawable(new TextureRegion(selectionTex));
 	}
 
-	private static BitmapFont generateRoboto(String path, int sizePx) {
+	private static BitmapFont generateRoboto(String path, int sizePx, float borderWidth, Color borderColor, String characters,
+			Color fillColor) {
 		FreeTypeFontGenerator gen = new FreeTypeFontGenerator(Gdx.files.internal(path));
 		FreeTypeFontParameter p = new FreeTypeFontParameter();
 		p.size = sizePx;
 		p.minFilter = TextureFilter.Linear;
 		p.magFilter = TextureFilter.Linear;
-		p.color = Color.WHITE;
+		p.color = fillColor;
+		if (characters != null) p.characters = characters;
+		if (borderWidth > 0f && borderColor != null) {
+			p.borderWidth = borderWidth;
+			p.borderColor = borderColor;
+			p.borderStraight = false;
+			p.shadowOffsetX = 0;
+			p.shadowOffsetY = Math.round(borderWidth * 1.6f);
+			p.shadowColor = fillColor == Color.WHITE ? new Color(0.05f, 0f, 0.08f, 0.6f) : new Color(0.10f, 0.90f, 1.00f, 0.85f);
+			p.spaceX = 1;
+		}
 		BitmapFont f = gen.generateFont(p);
 		gen.dispose();
 		return f;
@@ -182,30 +230,51 @@ public class RempitUiTheme {
 		return new NinePatchDrawable(new NinePatch(tex, inset, inset, inset, inset));
 	}
 
-	private static Texture createRoundedRectTexture(int w, int h, int radius, Color fill, Color border) {
+
+	/**
+	 * Rounded panel with a crisp neon border and a soft outer glow. The glow lives in a
+	 * transparent margin, so nine-patch insets must cover radius + glow.
+	 */
+	static Texture createNeonTexture(int w, int h, int radius, float borderPx, int glowPx,
+			Color fill, Color neon, float glowAlpha) {
+		return createNeonGradientTexture(w, h, radius, borderPx, glowPx, fill, fill, neon, glowAlpha);
+	}
+
+	/** As {@link #createNeonTexture} with a vertical fill gradient (top colour, bottom colour). */
+	static Texture createNeonGradientTexture(int w, int h, int radius, float borderPx, int glowPx,
+			Color fillTop, Color fillBottom, Color neon, float glowAlpha) {
 		Pixmap pm = new Pixmap(w, h, Format.RGBA8888);
+		pm.setBlending(Pixmap.Blending.None);
 		pm.setColor(0f, 0f, 0f, 0f);
 		pm.fill();
 		Color tmp = new Color();
+		Color fill = new Color();
 		float cx = (w - 1) * 0.5f;
 		float cy = (h - 1) * 0.5f;
-		float bx = cx - radius;
-		float by = cy - radius;
+		float bx = cx - radius - glowPx;
+		float by = cy - radius - glowPx;
 		for (int y = 0; y < h; y++) {
+			float t = h <= 1 ? 0f : y / (float) (h - 1);
+			fill.set(fillTop).lerp(fillBottom, t);
 			for (int x = 0; x < w; x++) {
 				float qx = Math.max(Math.abs(x - cx) - bx, 0f);
 				float qy = Math.max(Math.abs(y - cy) - by, 0f);
 				float dist = (float) Math.sqrt(qx * qx + qy * qy) - radius;
-				if (dist <= 0.5f) {
+				if (dist > glowPx) continue;
+				if (dist > 0.5f) {
+					float g = 1f - (dist - 0.5f) / Math.max(1f, glowPx - 0.5f);
+					tmp.set(neon);
+					tmp.a = glowAlpha * g * g;
+				} else if (dist > -borderPx) {
 					float cov = Math.max(0f, Math.min(1f, 0.5f - dist));
-					if (dist > -1.35f) {
-						tmp.set(border);
-					} else {
-						tmp.set(fill);
-					}
+					tmp.set(neon);
 					tmp.a *= cov;
-					pm.drawPixel(x, y, Color.rgba8888(tmp));
+				} else {
+					tmp.set(fill);
+					// faint inner sheen near the top edge
+					if (t > 0.80f) tmp.lerp(neon, (t - 0.80f) * 0.25f);
 				}
+				pm.drawPixel(x, y, Color.rgba8888(tmp));
 			}
 		}
 		Texture tex = new Texture(pm, false);
@@ -297,7 +366,11 @@ public class RempitUiTheme {
 	public void dispose() {
 		font.dispose();
 		mediumFont.dispose();
+		logoFont.dispose();
+		heroFont.dispose();
 		panelTex.dispose();
+		panelHotTex.dispose();
+		chipSelectedTex.dispose();
 		primaryUpTex.dispose();
 		primaryDownTex.dispose();
 		buttonUpTex.dispose();

@@ -65,7 +65,7 @@ public class RempitSettingsDialog {
 		card.setBackground(theme.panelDrawable);
 		card.setTransform(true);
 
-		headingLabel = new Label("Settings", theme.headingStyle);
+		headingLabel = new Label("SETTINGS", theme.hotStyle);
 		headingLabel.setAlignment(Align.center);
 
 		rideTimeLabel = new Label("Ride Time", theme.bodyStyle);
@@ -133,7 +133,7 @@ public class RempitSettingsDialog {
 			}
 		});
 
-		doneButton = new TextButton("Done", theme.primaryButtonStyle);
+		doneButton = new TextButton("DONE", theme.primaryButtonStyle);
 		RempitUiTheme.attachMenuButtonSpring(doneButton);
 		doneButton.addListener(new ClickListener() {
 			@Override
@@ -174,7 +174,7 @@ public class RempitSettingsDialog {
 
 	public void refreshLabels() {
 		rideTimeButton.setText(ConfigHelper.getRideTime() == RideTime.DAY ? "Daytime" : "Nighttime");
-		qualityButton.setText(ConfigHelper.getEffectsQuality().name());
+		qualityButton.setText(qualityLabel(ConfigHelper.getEffectsQuality()));
 		bloomButton.setText(ConfigHelper.turnOnBloomEffect() ? "On" : "Off");
 		if (ConfigHelper.isReducedMotion()) {
 			blurButton.setText("Off (Reduced Motion)");
@@ -182,7 +182,39 @@ public class RempitSettingsDialog {
 			blurButton.setText(ConfigHelper.turnOnMotionBlurEffect() ? "On" : "Off");
 		}
 		reducedMotionButton.setText(ConfigHelper.isReducedMotion() ? "On" : "Off");
-		controlsButton.setText(ConfigHelper.getMotorcycleControlMode().name());
+		controlsButton.setText(controlLabel(ConfigHelper.getMotorcycleControlMode()));
+	}
+
+	private static String qualityLabel(EffectsQuality q) {
+		switch (q) {
+		case LOW:
+			return "Low (smoothest)";
+		case HIGH:
+			return "High (full glow)";
+		case MEDIUM:
+		default:
+			return "Medium";
+		}
+	}
+
+	/** Player-facing names for the steering schemes. "Pro" schemes add separate counter-steer input. */
+	static String controlLabel(MotorcycleControlMode m) {
+		switch (m) {
+		case CombinedButton:
+			return "Touch Buttons";
+		case CombinedDeviceRot:
+			return "Tilt Phone";
+		case CombinedJoystick:
+			return "Thumb Joystick";
+		case CSButtonLeanButton:
+			return "Pro: Buttons";
+		case CSButtonLeanDeviceRot:
+			return "Pro: Buttons + Tilt";
+		case CSJoystickLeanDeviceRot:
+			return "Pro: Joystick + Tilt";
+		default:
+			return m.name();
+		}
 	}
 
 	public void show() {
