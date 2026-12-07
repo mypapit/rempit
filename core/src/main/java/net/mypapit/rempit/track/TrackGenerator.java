@@ -1,7 +1,9 @@
 package net.mypapit.rempit.track;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
@@ -21,6 +23,24 @@ public class TrackGenerator {
 
 	public long trackDataRandomSeed = 100000;
 
+	/**
+	 * Maximum generation-loop iterations per attempt before the attempt is abandoned.
+	 * About 57% of seeds finish their original layout inside this budget. The rest used to
+	 * backtrack into dead-end pockets for seconds to minutes (seed 228309: ~68 s on a
+	 * Xiaomi 2201117SG) and now switch to a re-seeded layout instead.
+	 */
+	public int attemptIterationBudget = 10000;
+	/** Re-seeded attempts tried after the original seed exhausts its budget, before safe mode. */
+	public int maxReseedAttempts = 6;
+
+	/** Number of attempts used by the last {@link #generate()} call (1 = original seed layout). */
+	private int lastAttemptCount = 0;
+	/** True when the last {@link #generate()} needed the forward-only safe layout. */
+	private boolean lastUsedSafeMode = false;
+
+	private boolean safeMode = false;
+	private float safeHeading = 0;
+
 	private static class UpdateTurnAngleContext {
 		public int retryCount = 0;
 	}
@@ -30,6 +50,9 @@ public class TrackGenerator {
 
 	private float updateTurnAngle(UpdateTurnAngleContext context) {
 		if (++context.retryCount > 10) return Float.NaN;
+		if (safeMode) {
+			return safeTurnAngle(context.retryCount);
+		}
 		if (((++updateTurnAngleCounter) % turnAngleSmoothFactor) == 0) {
 			return lastTurnAngle;
 		}
@@ -50,9 +73,75 @@ public class TrackGenerator {
 		return signedA;
 	}
 
+	/**
+	 * Forward-only turn choice used as the last-resort layout. The absolute heading is kept
+	 * within +/-60 degrees of the start direction so the track always advances and cannot
+	 * loop back into itself. The final retry always goes straight.
+	 */
+	private float safeTurnAngle(int retryCount) {
+		if (retryCount >= 10) return 0;
+		float a = (random.next() * 2f - 1f) * 35f;
+		float next = safeHeading + a;
+		if (next > 60f) a = 60f - safeHeading;
+		if (next < -60f) a = -60f - safeHeading;
+		return a;
+	}
+
+	/**
+	 * Generates the track. The original seed layout is tried first, so every seed that
+	 * finishes within {@link #attemptIterationBudget} produces exactly the same track as
+	 * before. A seed that exhausts the budget is retried with deterministic derived random
+	 * streams, and finally with a forward-only safe layout, so generation always ends quickly.
+	 */
 	public TrackData generate() {
+		final IRandom originalRandom = random;
+		lastUsedSafeMode = false;
+		try {
+			for (int attempt = 0; attempt <= maxReseedAttempts + 1; ++attempt) {
+				lastAttemptCount = attempt + 1;
+				safeMode = attempt > maxReseedAttempts;
+				if (attempt > 0) {
+					random = new BasicRandom(deriveSeed(trackDataRandomSeed, attempt));
+					lastTurnAngle = 0;
+					updateTurnAngleCounter = 0;
+				}
+				int budget = safeMode ? Integer.MAX_VALUE : attemptIterationBudget;
+				TrackData td = generateAttempt(budget);
+				if (td != null) {
+					lastUsedSafeMode = safeMode;
+					return td;
+				}
+			}
+			throw new IllegalStateException("Track generation failed for seed " + trackDataRandomSeed);
+		} finally {
+			random = originalRandom;
+			safeMode = false;
+		}
+	}
+
+	static int deriveSeed(long seed, int attempt) {
+		long h = seed * 0x9E3779B97F4A7C15L + attempt * 0xBF58476D1CE4E5B9L;
+		h ^= (h >>> 31);
+		return (int) (h ^ (h >>> 32));
+	}
+
+	public int getLastAttemptCount() {
+		return lastAttemptCount;
+	}
+
+	public boolean isLastUsedSafeMode() {
+		return lastUsedSafeMode;
+	}
+
+	private TrackData generateAttempt(int iterationBudget) {
 		List<TrackSegment> tss = new ArrayList<TrackSegment>();
 		tTLen = 0;
+		safeHeading = 0;
+		int iterations = 0;
+		// Cached boundary lines + bounding boxes of segments whose end edge is finalized.
+		Map<TrackSegment, TrackSegLines> linesCache = new IdentityHashMap<TrackSegment, TrackSegLines>();
+		Map<TrackSegment, float[]> boundsCache = new IdentityHashMap<TrackSegment, float[]>();
+		float[] boundsA = new float[4];
 
 		final String turnAngleContextKey = "turnAngleContext";
 		TrackSegment lastSeg = new TrackSegment();
@@ -73,12 +162,18 @@ public class TrackGenerator {
 		TrackSegLine[] linesA = new TrackSegLine[4];
 		TrackSegLine[] linesB = new TrackSegLine[4];
 		genLoop: while (tTLen < trackLen) {
+			if (++iterations > iterationBudget) {
+				return null;
+			}
 			float turnAngle = updateTurnAngle((UpdateTurnAngleContext) lastSeg.attributes.get(turnAngleContextKey));
 			if (turnAngle != turnAngle) {
 				if (tss.size() < 2) {
 					lastSeg.attributes.put(turnAngleContextKey, new UpdateTurnAngleContext());
 				} else {
 					tTLen -= vec.set(lastSeg.x2 - lastSeg.x1, lastSeg.y2 - lastSeg.y1, 0).len();
+					if (safeMode) {
+						safeHeading -= ((Float) lastSeg.attributes.get(SAFE_TURN_KEY));
+					}
 					lastSeg = tss.get(tss.size() - 2);
 					tss.remove(tss.size() - 1);
 				}
@@ -135,6 +230,9 @@ public class TrackGenerator {
 			lastSeg.l2 = -lLen;
 			lastSeg.r2 = rLen;
 			lastSeg.w2 = ang;
+			// lastSeg's end edge just changed, so any cached geometry for it is stale.
+			linesCache.remove(lastSeg);
+			boundsCache.remove(lastSeg);
 			curSeg.l1 = -lLen;
 			curSeg.r1 = rLen;
 			curSeg.w1 = ang;
@@ -144,10 +242,12 @@ public class TrackGenerator {
 			linesA[2] = curSegLines.rp;
 			linesA[3] = curSegLines.tp;
 			boolean noCollision = true;
+			linesBounds(linesA, boundsA);
 			trackSegCollsionTest1: for (int i = 0; noCollision && i < tss.size() - 1; ++i) {
 				TrackSegment ts = tss.get(i);
-				TrackSegLines tsLines = getLinesByPathAndAll(ts);
 				if (ts == lastSeg) continue;
+				if (!boundsOverlap(boundsA, cachedBounds(ts, linesCache, boundsCache))) continue;
+				TrackSegLines tsLines = cachedLines(ts, linesCache);
 				linesB[0] = tsLines.hp;
 				linesB[1] = tsLines.lp;
 				linesB[2] = tsLines.rp;
@@ -162,25 +262,29 @@ public class TrackGenerator {
 					}
 				}
 			}
-			TrackSegLines semiFinalizedLastSegLines = getLinesByPathAndAll(lastSeg);
-			linesA[0] = semiFinalizedLastSegLines.hp;
-			linesA[1] = semiFinalizedLastSegLines.lp;
-			linesA[2] = semiFinalizedLastSegLines.rp;
-			linesA[3] = semiFinalizedLastSegLines.tp;
-			trackSegCollsionTest2: for (int i = 0; noCollision && i < tss.size() - 2; ++i) {
-				TrackSegment ts = tss.get(i);
-				TrackSegLines tsLines = getLinesByPathAndAll(ts);
-				if (ts == lastSeg) continue;
-				linesB[0] = tsLines.hp;
-				linesB[1] = tsLines.lp;
-				linesB[2] = tsLines.rp;
-				linesB[3] = tsLines.tp;
-				for (TrackSegLine lineA : linesA) {
-					for (TrackSegLine lineB : linesB) {
-						if (isLineIntersect(lineA.x1, lineA.y1, lineA.x2, lineA.y2,
-								lineB.x1, lineB.y1, lineB.x2, lineB.y2)) {
-							noCollision = false;
-							break trackSegCollsionTest2;
+			if (noCollision) {
+				TrackSegLines semiFinalizedLastSegLines = getLinesByPathAndAll(lastSeg);
+				linesA[0] = semiFinalizedLastSegLines.hp;
+				linesA[1] = semiFinalizedLastSegLines.lp;
+				linesA[2] = semiFinalizedLastSegLines.rp;
+				linesA[3] = semiFinalizedLastSegLines.tp;
+				linesBounds(linesA, boundsA);
+				trackSegCollsionTest2: for (int i = 0; noCollision && i < tss.size() - 2; ++i) {
+					TrackSegment ts = tss.get(i);
+					if (ts == lastSeg) continue;
+					if (!boundsOverlap(boundsA, cachedBounds(ts, linesCache, boundsCache))) continue;
+					TrackSegLines tsLines = cachedLines(ts, linesCache);
+					linesB[0] = tsLines.hp;
+					linesB[1] = tsLines.lp;
+					linesB[2] = tsLines.rp;
+					linesB[3] = tsLines.tp;
+					for (TrackSegLine lineA : linesA) {
+						for (TrackSegLine lineB : linesB) {
+							if (isLineIntersect(lineA.x1, lineA.y1, lineA.x2, lineA.y2,
+									lineB.x1, lineB.y1, lineB.x2, lineB.y2)) {
+								noCollision = false;
+								break trackSegCollsionTest2;
+							}
 						}
 					}
 				}
@@ -188,6 +292,10 @@ public class TrackGenerator {
 
 			if (noCollision) {
 				tTLen += vec.set(curSeg.x2 - curSeg.x1, curSeg.y2 - curSeg.y1, 0).len();
+				if (safeMode) {
+					curSeg.attributes.put(SAFE_TURN_KEY, turnAngle);
+					safeHeading += turnAngle;
+				}
 				tss.add(curSeg);
 				lastSeg = curSeg;
 			}
@@ -208,6 +316,7 @@ public class TrackGenerator {
 		TrackSegment prevTS = null;
 		for (TrackSegment ts : tss) {
 			ts.attributes.remove(turnAngleContextKey);
+			ts.attributes.remove(SAFE_TURN_KEY);
 			ts.attributes.put("lines", getLinesByPathAndAll(ts));
 			ts.prev = prevTS;
 			if (prevTS != null) prevTS.next = ts;
@@ -218,6 +327,56 @@ public class TrackGenerator {
 		ti.trackSegments = tss;
 		ti.randomSeed = trackDataRandomSeed;
 		return ti;
+	}
+
+	private static final String SAFE_TURN_KEY = "safeTurn";
+	/** Margin so float rounding at touching edges never skips a real intersection test. */
+	private static final float BOUNDS_MARGIN = 0.01f;
+
+	private TrackSegLines cachedLines(TrackSegment ts, Map<TrackSegment, TrackSegLines> cache) {
+		TrackSegLines lines = cache.get(ts);
+		if (lines == null) {
+			lines = getLinesByPathAndAll(ts);
+			cache.put(ts, lines);
+		}
+		return lines;
+	}
+
+	private float[] cachedBounds(TrackSegment ts, Map<TrackSegment, TrackSegLines> linesCache, Map<TrackSegment, float[]> boundsCache) {
+		float[] b = boundsCache.get(ts);
+		if (b == null) {
+			TrackSegLines l = cachedLines(ts, linesCache);
+			b = new float[4];
+			linesBounds(new TrackSegLine[] { l.hp, l.lp, l.rp, l.tp }, b);
+			boundsCache.put(ts, b);
+		}
+		return b;
+	}
+
+	/** Writes minX, minY, maxX, maxY of the given lines. NaN coordinates make the box NaN. */
+	private static void linesBounds(TrackSegLine[] lines, float[] out) {
+		float minX = Float.POSITIVE_INFINITY, minY = Float.POSITIVE_INFINITY;
+		float maxX = Float.NEGATIVE_INFINITY, maxY = Float.NEGATIVE_INFINITY;
+		boolean nan = false;
+		for (TrackSegLine l : lines) {
+			if (l.x1 != l.x1 || l.y1 != l.y1 || l.x2 != l.x2 || l.y2 != l.y2) nan = true;
+			minX = Math.min(minX, Math.min(l.x1, l.x2));
+			minY = Math.min(minY, Math.min(l.y1, l.y2));
+			maxX = Math.max(maxX, Math.max(l.x1, l.x2));
+			maxY = Math.max(maxY, Math.max(l.y1, l.y2));
+		}
+		if (nan) {
+			minX = minY = maxX = maxY = Float.NaN;
+		}
+		out[0] = minX - BOUNDS_MARGIN;
+		out[1] = minY - BOUNDS_MARGIN;
+		out[2] = maxX + BOUNDS_MARGIN;
+		out[3] = maxY + BOUNDS_MARGIN;
+	}
+
+	/** Conservative: returns true (must test) whenever either box is NaN. */
+	private static boolean boundsOverlap(float[] a, float[] b) {
+		return !(a[2] < b[0] || b[2] < a[0] || a[3] < b[1] || b[3] < a[1]);
 	}
 
 	public float getGenerationProgress() {

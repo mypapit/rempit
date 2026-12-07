@@ -1,0 +1,105 @@
+package net.mypapit.rempit.track;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.time.Duration;
+
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+
+class TrackGeneratorTest {
+
+	/** Same parameters as MotomanGame.createTrackGenerator. */
+	static TrackGenerator raceGenerator(int seed) {
+		TrackGenerator tg = new TrackGenerator();
+		tg.random = new BasicRandom(seed);
+		tg.trackDataRandomSeed = seed;
+		tg.trackLen = 500;
+		tg.turnAngleZeroFactor = 0.3f;
+		tg.segLen = 2;
+		tg.segWidth = 1;
+		tg.segPad = 0.5f;
+		return tg;
+	}
+
+	static String fingerprint(TrackData td) {
+		long h = 1125899906842597L;
+		for (TrackSegment t : td.trackSegments) {
+			float[] f = { t.x1, t.y1, t.x2, t.y2, t.l1, t.r1, t.w1, t.l2, t.r2, t.w2 };
+			for (float v : f) h = 31 * h + Float.floatToIntBits(v);
+		}
+		return Long.toHexString(h) + "/" + td.trackSegments.size();
+	}
+
+	@Test
+	void sameSeedGivesSameTrack() {
+		String a = fingerprint(raceGenerator(999939).generate());
+		String b = fingerprint(raceGenerator(999939).generate());
+		assertEquals(a, b);
+	}
+
+	/**
+	 * Fingerprints recorded from the original (pre-optimisation) generator. Seeds that finish
+	 * inside the iteration budget must keep their exact layout.
+	 */
+	@Test
+	void normalSeedsKeepOriginalLayout() {
+		assertEquals("6dafea1659b7a71d/250", fingerprint(raceGenerator(1).generate()));
+		assertEquals("48340dd18533dd23/250", fingerprint(raceGenerator(7).generate()));
+		assertEquals("cd387d67b54c9d92/250", fingerprint(raceGenerator(68).generate()));
+	}
+
+	@Test
+	void pathologicalSeedFinishesQuickly() {
+		assertTimeoutPreemptively(Duration.ofSeconds(2), () -> {
+			TrackGenerator tg = raceGenerator(228309);
+			TrackData td = tg.generate();
+			assertNotNull(td);
+			assertTrue(tg.getLastAttemptCount() >= 1);
+		});
+	}
+
+	@Test
+	void everySeedInRangeIsBoundedAndComplete() {
+		assertTimeoutPreemptively(Duration.ofSeconds(60), () -> {
+			for (int seed = 0; seed < 300; seed++) {
+				long t0 = System.nanoTime();
+				TrackGenerator tg = raceGenerator(seed);
+				TrackData td = tg.generate();
+				long ms = (System.nanoTime() - t0) / 1_000_000;
+				assertTrue(ms < 1500, "seed " + seed + " took " + ms + " ms");
+				assertNotNull(td, "seed " + seed);
+				assertEquals(seed, td.randomSeed);
+				assertTrackIsContiguous(td, tg.trackLen, seed);
+			}
+		});
+	}
+
+	@Test
+	void generatorRestoresCallerRandomAfterReseeding() {
+		TrackGenerator tg = raceGenerator(2);
+		IRandom original = tg.random;
+		tg.generate();
+		assertTrue(tg.random == original);
+	}
+
+	private static void assertTrackIsContiguous(TrackData td, float trackLen, int seed) {
+		float total = 0;
+		TrackSegment prev = null;
+		for (TrackSegment ts : td.trackSegments) {
+			if (prev != null) {
+				assertEquals(prev.x2, ts.x1, 1e-4f, "seed " + seed);
+				assertEquals(prev.y2, ts.y1, 1e-4f, "seed " + seed);
+				assertTrue(prev.next == ts && ts.prev == prev, "seed " + seed);
+			}
+			assertFalse(Float.isNaN(ts.x2) || Float.isNaN(ts.y2), "seed " + seed);
+			assertTrue(ts.attributes.get("lines") != null, "seed " + seed);
+			total += (float) Math.hypot(ts.x2 - ts.x1, ts.y2 - ts.y1);
+			prev = ts;
+		}
+		assertTrue(total >= trackLen - 1e-3f, "seed " + seed + " length " + total);
+	}
+}
