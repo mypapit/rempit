@@ -306,7 +306,8 @@ public class StuntVerifyHarness {
 			break;
 		case 26:
 			inputsFollowed(true, false, false, s);
-			if (s.engineOutput >= 100f) {
+			// 100 (150 km/h) is above the Kapcai 125's top output of 72, so cap the target at 90% of the bike's top.
+			if (s.engineOutput >= Math.min(100f, 0.9f * bike.getBikeClass().maxEngineOutput)) {
 				wikangCountBefore = bike.wikangCount;
 				screechAtStop = bike.screechCount;
 				next();

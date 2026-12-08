@@ -39,6 +39,12 @@ public final class StuntTuning {
 	public static float wikangMaxBrake = -0.5f;
 	public static float wikangAbortBrake = -0.25f;
 	public static float wikangMinEntrySpeed = 70f;
+	/**
+	 * Lowest wikang entry speed for any bike (45 = 67.5 km/h). Scaling the entry speed by top
+	 * speed alone put the Kapcai 125 (top output 72) at 25 (38 km/h), so a normal brake after a
+	 * short pull-away became a wikang that stopped the bike dead.
+	 */
+	public static float wikangMinEntryFloor = 45f;
 	public static float wikangMaxLean = 20f;
 	public static float wikangMinStrength = 0.2f;
 	public static float wikangExtraDecel = 60f;
@@ -46,6 +52,14 @@ public final class StuntTuning {
 	public static float wikangPitchRate = 60f;
 	public static float wikangStrengthCost = 0.12f;
 	public static float wikangBaseScore = 150f;
+
+	/**
+	 * Engine output a bike must be at when the hard brake starts for a wikang: the base entry
+	 * speed scaled to the bike's top output, but never below {@link #wikangMinEntryFloor}.
+	 */
+	public static float wikangMinEntry(float maxEngineOutput) {
+		return Math.max(wikangMinEntryFloor, wikangMinEntrySpeed * (maxEngineOutput / 200f));
+	}
 
 	/** Stunt score multiplier: low strength gives fewer points. */
 	public static float strengthScoreFactor(float strength) {

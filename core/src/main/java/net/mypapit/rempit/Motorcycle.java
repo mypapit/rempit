@@ -800,7 +800,7 @@ public class Motorcycle implements ITrackee {
 				if (persist) wheelieCount++;
 				showStuntEvent("WHEELIE!");
 			}
-			float wikangMinEntry = StuntTuning.wikangMinEntrySpeed * (engineOutputMax / 200f);
+			float wikangMinEntry = StuntTuning.wikangMinEntry(engineOutputMax);
 			if (state.stuntType == STUNT_NONE &&
 				meter <= StuntTuning.wikangMaxBrake &&
 				prevEngineOutput >= wikangMinEntry &&

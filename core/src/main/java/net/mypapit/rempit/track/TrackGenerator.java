@@ -37,7 +37,7 @@ public class TrackGenerator {
 	 * Maximum generation-loop iterations per attempt before the attempt is abandoned.
 	 * About 57% of seeds finish their original layout inside this budget. The rest used to
 	 * backtrack into dead-end pockets for seconds to minutes (seed 228309: ~68 s on a
-	 * Xiaomi 2201117SG) and now switch to a re-seeded layout instead.
+	 * mid-range Android phone) and now switch to a re-seeded layout instead.
 	 */
 	public int attemptIterationBudget = 10000;
 	/** Re-seeded attempts tried after the original seed exhausts its budget, before safe mode. */
