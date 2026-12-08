@@ -62,3 +62,7 @@ This is a list of ideas for future work on Rempit! (`net.mypapit.rempit`). Each 
 | Next | Per-bike handling tuning | Medium |
 | Next | Bloom downsampling so `HIGH` runs at 60 FPS | Medium |
 | Later | Signed release build and API 29 / API 37 verification | Medium |
+
+---
+
+Copyright (c) 2026 Mohammad Hafiz bin Ismail (mypapit@gmail.com). Fork of [Motoman](https://github.com/mammalwong/motoman) by Marco Wong (GPL-3.0).

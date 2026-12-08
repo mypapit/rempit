@@ -69,3 +69,7 @@ Then, on a device with the debug APK installed:
 15. Speedometer and units: the speed at top right is a large number with KM/H under it. Settings > Speed Units switches to Imperial (MPH) and back; Metric is the default. Kapcai 125 tops out near 108 km/h.
 16. Announcer voice: Superman, Wheelie and Wikang each call out their name when the stunt starts, and a second stunt in a chain calls "Combo!" with a long echo. Each line has 4 variations picked at random, never the same one twice in a row. Settings > Announcer Voice turns it off. The voices are synthetic (eSpeak NG); check that they are clear and not too loud.
 17. Re-run the harnesses in section 3, especially `stunt_verify`.
+
+---
+
+Copyright (c) 2026 Mohammad Hafiz bin Ismail (mypapit@gmail.com). Fork of [Motoman](https://github.com/mammalwong/motoman) by Marco Wong (GPL-3.0).

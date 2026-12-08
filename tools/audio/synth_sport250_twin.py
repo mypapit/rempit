@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Rempit! - Fork of Motoman by Marco Wong (https://github.com/mammalwong/motoman)
+# Copyright (c) 2026 Mohammad Hafiz bin Ismail (mypapit@gmail.com)
+# Licensed under the GNU General Public License v3.0 (see LICENSE).
 """Synthesizes the Sport 250 parallel-twin engine loops (GPL-3.0, part of Rempit!).
 
 A 180 degree crank four-stroke twin fires twice in quick succession and then rests for

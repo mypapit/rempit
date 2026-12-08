@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Rempit! - Fork of Motoman by Marco Wong (https://github.com/mammalwong/motoman)
+# Copyright (c) 2026 Mohammad Hafiz bin Ismail (mypapit@gmail.com)
+# Licensed under the GNU General Public License v3.0 (see LICENSE).
 """Synthesizes the turbo spool whine loop and the blow-off valve one-shot (GPL-3.0, Rempit!).
 
 turboWhineSound.wav: seamless 1.0 s loop. Compressor whistle (~1.9 kHz at pitch 1.0, with

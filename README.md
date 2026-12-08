@@ -2,7 +2,7 @@
 
 Rempit! (`net.mypapit.rempit`) is an offline street-racing and stunt game for Android. You ride a kapcai underbone, a 250 cc sport bike or a litre superbike around generated circuits, pull wheelies, Superman stunts and wikang stoppies, and chain them into combos for marks. The game plays fully offline.
 
-It is a modernized fork of the 2013 open-source game [Motoman](https://github.com/mammalwong/motoman), built with Java, libGDX, OpenGL ES 3.0, Bullet Physics, gdx-vfx and gdx-miniaudio, and released under the GNU GPL-3.0.
+It is a modernized fork of the 2013 open-source game [Motoman](https://github.com/mammalwong/motoman) by Marco Wong, built with Java, libGDX, OpenGL ES 3.0, Bullet Physics, gdx-vfx and gdx-miniaudio, and released under the GNU GPL-3.0.
 
 ## Playing
 
@@ -117,4 +117,6 @@ rempit/
 
 ## License
 
-Rempit! is licensed under the GNU General Public License v3.0 (see `LICENSE`). [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists the bundled Apache-2.0 libraries, the fonts and the origin of each asset.
+Copyright (c) 2026 Mohammad Hafiz bin Ismail (mypapit@gmail.com).
+
+Rempit! is a fork of [Motoman](https://github.com/mammalwong/motoman) by Marco Wong and is licensed under the GNU General Public License v3.0 (see `LICENSE`). [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists the bundled Apache-2.0 libraries, the fonts and the origin of each asset.
