@@ -40,6 +40,24 @@ class AnnouncerTest {
 	}
 
 	@Test
+	void crashTauntOncePerCrash() {
+		assertTrue(Announcer.crashTauntReady(1000, -1));
+		assertTrue(!Announcer.crashTauntReady(1400, 1000));
+		assertTrue(Announcer.crashTauntReady(1000 + Announcer.CRASH_TAUNT_COOLDOWN_MS, 1000));
+	}
+
+	@Test
+	void everyLineHasAllClips() {
+		java.io.File dir = new java.io.File("../app/src/main/assets/data");
+		for (Announcer.Line line : Announcer.Line.values()) {
+			for (int i = 1; i <= Announcer.VARIANTS; i++) {
+				String name = "announcer_" + line.key + "_" + i + ".wav";
+				assertTrue(new java.io.File(dir, name).isFile(), "missing " + name);
+			}
+		}
+	}
+
+	@Test
 	void singleVariationAlwaysZero() {
 		assertEquals(0, Announcer.pickVariant(1, 0, new Random()));
 	}

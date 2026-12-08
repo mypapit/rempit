@@ -20,7 +20,9 @@ import net.mypapit.rempit.audio.RempitAudioEngine;
  */
 public class Announcer {
 	public enum Line {
-		COMBO("combo"), SUPERMAN("superman"), WHEELIE("wheelie"), WIKANG("wikang");
+		COMBO("combo"), SUPERMAN("superman"), WHEELIE("wheelie"), WIKANG("wikang"),
+		/** Taunt when the rider crashes ("Bail!", "Pity!", "Noobie!", "Man down!"). */
+		CRASH("crash");
 
 		final String key;
 
@@ -30,6 +32,8 @@ public class Announcer {
 	}
 
 	public static final int VARIANTS = 4;
+	/** One crash fires several crash sounds (bike, then rider); taunt only once per crash. */
+	public static final long CRASH_TAUNT_COOLDOWN_MS = 2500;
 	private static final float VOLUME = 1.0f;
 
 	private final MASound[][] sounds = new MASound[Line.values().length][VARIANTS];
@@ -40,6 +44,11 @@ public class Announcer {
 
 	public Announcer() {
 		java.util.Arrays.fill(last, -1);
+	}
+
+	/** True when enough time has passed since the last crash taunt. */
+	static boolean crashTauntReady(long nowMs, long lastTauntMs) {
+		return lastTauntMs < 0 || nowMs - lastTauntMs >= CRASH_TAUNT_COOLDOWN_MS;
 	}
 
 	/** Chooses a variation index in [0, count) that differs from {@code last} when possible. */

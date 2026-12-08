@@ -58,6 +58,7 @@ public class MotorcycleSFX {
 	private MASound soundScreech;
 	private MASound soundStuntCue;
 	private final Announcer announcer = new Announcer();
+	private long lastCrashTauntMs = -1;
 	private boolean twoStrokeProfile = false;
 	/** Sport 250 parallel-twin loops (tools/audio/synth_sport250_twin.py). */
 	private boolean twinProfile = false;
@@ -493,6 +494,11 @@ public class MotorcycleSFX {
 		updateSourcePositions();
 		playOneShot(soundCrash, 1.0f);
 		Gdx.input.vibrate(100);
+		long now = System.currentTimeMillis();
+		if (Announcer.crashTauntReady(now, lastCrashTauntMs)) {
+			lastCrashTauntMs = now;
+			announcer.play(Announcer.Line.CRASH);
+		}
 	}
 
 	/** Wikang tyre screech: one-shot per stunt event (restarts if already playing). */
