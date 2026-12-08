@@ -735,6 +735,9 @@ public class Motorcycle implements ITrackee {
 			if (type == STUNT_WHEELIE || type == STUNT_SUPERMAN) {
 				sfx.playStuntCueSound();
 			}
+			if (type == STUNT_SUPERMAN) sfx.playAnnouncer(Announcer.Line.SUPERMAN);
+			else if (type == STUNT_WHEELIE) sfx.playAnnouncer(Announcer.Line.WHEELIE);
+			else if (type == STUNT_WIKANG) sfx.playAnnouncer(Announcer.Line.WIKANG);
 		}
 		state.stuntPhase = PHASE_ACTIVE;
 		state.stuntTime = 0;
@@ -829,7 +832,7 @@ public class Motorcycle implements ITrackee {
 				state.stuntPitch = approach(state.stuntPitch, 0, StuntTuning.wheeliePitchDownRate * delta);
 				if (state.stuntPitch <= 0.01f) {
 					state.stuntPitch = 0;
-					if (persist) combo.onStuntLanded();
+					if (persist) { combo.onStuntLanded(); if (combo.getChain() >= 2) sfx.playAnnouncer(Announcer.Line.COMBO); }
 					showStuntEvent(landedText("WHEELIE"));
 					endStunt();
 				}
@@ -847,7 +850,7 @@ public class Motorcycle implements ITrackee {
 					addStuntScore(StuntTuning.supermanScoreRate * factor * delta);
 				}
 			} else if (state.stuntTime >= StuntTuning.supermanPoseOutTime) {
-				if (persist) combo.onStuntLanded();
+				if (persist) { combo.onStuntLanded(); if (combo.getChain() >= 2) sfx.playAnnouncer(Announcer.Line.COMBO); }
 				showStuntEvent(landedText("SUPERMAN"));
 				endStunt();
 			}
@@ -872,7 +875,7 @@ public class Motorcycle implements ITrackee {
 				addStuntScore(StuntTuning.wikangBaseScore * factor * (state.wikangEntrySpeed / engineOutputMax));
 				rider.setStrength(Math.max(0, strength - StuntTuning.wikangStrengthCost));
 				if (persist) wikangCount++;
-				if (persist) combo.onStuntLanded();
+				if (persist) { combo.onStuntLanded(); if (combo.getChain() >= 2) sfx.playAnnouncer(Announcer.Line.COMBO); }
 				showStuntEvent(landedText("WIKANG"));
 				endStunt();
 			}

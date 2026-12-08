@@ -402,17 +402,17 @@ public class Rider implements ITrackee {
 		// Superman: the rider planks on top of the bike. Hands stay on the bars, and head,
 		// torso and straight legs form one flat line over the tank, seat and tail.
 		supermanPose.idt();
-		// The chase camera sits behind the bike, so legs straight back are almost invisible
-		// from there. Spread them in a V and lift the body off the seat so the stunt reads
-		// clearly from behind as well as from the side.
+		// The chase camera sits behind the bike, so legs flat along the bike are almost invisible
+		// from there. Lift the body off the seat and kick the legs up and back in a narrow V:
+		// they stay behind the rider (a real Superman) yet show above the tail from behind.
 		supermanPose.matHip.translate(0, 1.25f, -0.9f);
 		rotMatrix(supermanPose.matHip, 52, 0, 0);
 		rotMatrix(supermanPose.matChest, -3, 0, 0);
 		rotMatrix(supermanPose.matHead, -72, 0, 0);
 		rotMatrix(supermanPose.matArmUpperL, supermanPose.matArmUpperR, -62, 8, 0);
 		rotMatrix(supermanPose.matArmLowerL, supermanPose.matArmLowerR, -8, 0, 0);
-		rotMatrix(supermanPose.matLegUpperL, supermanPose.matLegUpperR, 92, 10, 34);
-		rotMatrix(supermanPose.matLegLowerL, supermanPose.matLegLowerR, -92, 0, 0);
+		rotMatrix(supermanPose.matLegUpperL, supermanPose.matLegUpperR, 110, 0, 8);
+		rotMatrix(supermanPose.matLegLowerL, supermanPose.matLegLowerR, -100, 0, 0);
 	}
 
 	public static void disposeResource() {

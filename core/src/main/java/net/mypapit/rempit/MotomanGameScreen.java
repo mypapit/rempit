@@ -181,6 +181,9 @@ public class MotomanGameScreen implements Screen {
 	private final ImageButton.ImageButtonStyle stuntSupermanStyle;
 	private boolean lastStuntSupermanMode = false;
 	private final Label speedLabel;
+	private final Label speedUnitLabel;
+	private int lastShownSpeed = -1;
+	private boolean lastShownImperial = false;
 	private final Label scoreLabel;
 	private final Label stuntEventLabel;
 	private final RempitHudGauges.TachBar tachBar;
@@ -302,10 +305,15 @@ public class MotomanGameScreen implements Screen {
 			}
 		});
 		ui.addActor(stuntButton);
-		speedLabel = new Label("", uiTheme.bodyStyle);
+		// Big speedometer readout: number in the hero font, unit underneath.
+		speedLabel = new Label("0", uiTheme.heroStyle);
 		speedLabel.setAlignment(Align.right);
 		speedLabel.setTouchable(Touchable.disabled);
 		ui.addActor(speedLabel);
+		speedUnitLabel = new Label(SpeedUnits.unit(false), uiTheme.hudStyle);
+		speedUnitLabel.setAlignment(Align.right);
+		speedUnitLabel.setTouchable(Touchable.disabled);
+		ui.addActor(speedUnitLabel);
 		scoreLabel = new Label("", uiTheme.accentStyle);
 		scoreLabel.setAlignment(Align.right);
 		scoreLabel.setTouchable(Touchable.disabled);
@@ -776,7 +784,16 @@ public class MotomanGameScreen implements Screen {
 	}
 
 	private void updateStuntHud() {
-		speedLabel.setText(Math.round(motorcycle.getSpeedKmh()) + " km/h");
+		boolean imperial = ConfigHelper.isImperialUnits();
+		int shown = SpeedUnits.display(motorcycle.getSpeedKmh(), imperial);
+		if (shown != lastShownSpeed) {
+			lastShownSpeed = shown;
+			speedLabel.setText(Integer.toString(shown));
+		}
+		if (imperial != lastShownImperial || speedUnitLabel.getText().length() == 0) {
+			lastShownImperial = imperial;
+			speedUnitLabel.setText(SpeedUnits.unit(imperial));
+		}
 		ConfigHelper.BikeClass bc = motorcycle.getBikeClass();
 		if (bc.scoreMultiplier < 0.99f) {
 			scoreLabel.setText("MARKS " + motorcycle.getStuntScore() + " (" + String.format(java.util.Locale.US, "%.1fx", bc.scoreMultiplier) + ")");
@@ -1077,21 +1094,23 @@ public class MotomanGameScreen implements Screen {
 				safeBottom + height * 0.28f,
 				stuntSize,
 				stuntSize);
-		speedLabel.setBounds(
-				safeLeft,
-				height - safeTop - pauseH - height * 0.10f - height * 0.09f,
-				width - safeLeft - safeRight - height * 0.04f,
-				height * 0.07f);
+		// Speed number is about 2x the old text size; unit sits under it.
+		float hudRight = width - safeLeft - safeRight - height * 0.04f;
+		float speedTop = height - safeTop - pauseH - height * 0.10f;
+		speedLabel.setFontScale(Math.max(0.9f, height * 0.11f / 72f));
+		speedLabel.setBounds(safeLeft, speedTop - height * 0.11f, hudRight, height * 0.11f);
+		speedUnitLabel.setFontScale(0.85f);
+		speedUnitLabel.setBounds(safeLeft, speedTop - height * 0.155f, hudRight, height * 0.05f);
 		scoreLabel.setBounds(
 				safeLeft,
-				height - safeTop - pauseH - height * 0.10f - height * 0.16f,
-				width - safeLeft - safeRight - height * 0.04f,
+				speedTop - height * 0.22f,
+				hudRight,
 				height * 0.07f);
 		float tachW = Math.max(200f, height * 0.42f);
 		float tachH = Math.max(14f, height * 0.035f);
 		tachBar.setBounds(
 				width - safeRight - height * 0.04f - tachW,
-				height - safeTop - pauseH - height * 0.10f - height * 0.21f,
+				height - safeTop - pauseH - height * 0.10f - height * 0.30f,
 				tachW,
 				tachH);
 		comboMeter.setBounds(

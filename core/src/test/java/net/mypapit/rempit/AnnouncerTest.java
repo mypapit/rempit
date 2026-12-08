@@ -1,0 +1,55 @@
+package net.mypapit.rempit;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.Random;
+
+import org.junit.jupiter.api.Test;
+
+class AnnouncerTest {
+	@Test
+	void neverRepeatsLastVariation() {
+		Random r = new Random(7);
+		int last = -1;
+		for (int i = 0; i < 2000; i++) {
+			int v = Announcer.pickVariant(Announcer.VARIANTS, last, r);
+			assertTrue(v >= 0 && v < Announcer.VARIANTS);
+			assertNotEquals(last, v);
+			last = v;
+		}
+	}
+
+	@Test
+	void usesAllVariationsEventually() {
+		Random r = new Random(1);
+		boolean[] seen = new boolean[Announcer.VARIANTS];
+		int last = -1;
+		for (int i = 0; i < 200; i++) {
+			last = Announcer.pickVariant(Announcer.VARIANTS, last, r);
+			seen[last] = true;
+		}
+		for (boolean s : seen) assertTrue(s);
+	}
+
+	@Test
+	void singleVariationAlwaysZero() {
+		assertEquals(0, Announcer.pickVariant(1, 0, new Random()));
+	}
+
+	@Test
+	void speedUnitsConvert() {
+		assertEquals(108, SpeedUnits.display(108f, false));
+		assertEquals(67, SpeedUnits.display(108f, true));
+		assertEquals("MPH", SpeedUnits.unit(true));
+		assertEquals("KM/H", SpeedUnits.unit(false));
+	}
+
+	@Test
+	void kapcaiTopSpeedIsRealistic() {
+		float topKmh = ConfigHelper.BikeClass.KAPCAI_125.maxEngineOutput * StuntTuning.KMH_PER_OUTPUT;
+		assertTrue(topKmh >= 100f && topKmh <= 110f, "Kapcai top speed " + topKmh);
+		assertTrue(ConfigHelper.BikeClass.KAPCAI_125.supermanThreshold < ConfigHelper.BikeClass.KAPCAI_125.maxEngineOutput * 0.8f);
+	}
+}

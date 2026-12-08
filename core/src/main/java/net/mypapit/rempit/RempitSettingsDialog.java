@@ -38,6 +38,10 @@ public class RempitSettingsDialog {
 	private final Label reducedMotionLabel;
 	private final TextButton reducedMotionButton;
 	private final Label ghostLabel;
+	private final Label announcerLabel;
+	private final TextButton announcerButton;
+	private final Label unitsLabel;
+	private final TextButton unitsButton;
 	private final TextButton ghostButton;
 	private final Label controlsLabel;
 	private final TextButton controlsButton;
@@ -138,6 +142,26 @@ public class RempitSettingsDialog {
 			}
 		});
 
+		announcerLabel = new Label("Announcer Voice", theme.bodyStyle);
+		announcerButton = createOptionButton(new Runnable() {
+			@Override
+			public void run() {
+				ConfigHelper.setAnnouncerEnabled(!ConfigHelper.isAnnouncerEnabled());
+				refreshLabels();
+				notifyChanged();
+			}
+		});
+
+		unitsLabel = new Label("Speed Units", theme.bodyStyle);
+		unitsButton = createOptionButton(new Runnable() {
+			@Override
+			public void run() {
+				ConfigHelper.setImperialUnits(!ConfigHelper.isImperialUnits());
+				refreshLabels();
+				notifyChanged();
+			}
+		});
+
 		controlsLabel = new Label("Steering Input", theme.bodyStyle);
 		controlsButton = createOptionButton(new Runnable() {
 			@Override
@@ -223,6 +247,8 @@ public class RempitSettingsDialog {
 		}
 		reducedMotionButton.setText(ConfigHelper.isReducedMotion() ? "On" : "Off");
 		ghostButton.setText(ConfigHelper.isGhostEnabled() ? "On" : "Off");
+		announcerButton.setText(ConfigHelper.isAnnouncerEnabled() ? "On" : "Off");
+		unitsButton.setText(ConfigHelper.isImperialUnits() ? "Imperial (mph)" : "Metric (km/h)");
 		controlsButton.setText(controlLabel(ConfigHelper.getMotorcycleControlMode()));
 		int level = ConfigHelper.getStickSensitivity();
 		stickValueLabel.setText(level + " / " + ConfigHelper.STICK_SENSITIVITY_MAX);
@@ -308,8 +334,8 @@ public class RempitSettingsDialog {
 		float cardW = Math.min(width - safeLeft - safeRight - height * 0.08f, Math.max(460f, height * 1.15f));
 		float labelW = cardW * 0.44f;
 		float optW = cardW * 0.48f;
-		float rowH = Math.max(34f, height * 0.066f);
-		float pad = Math.max(7f, height * 0.014f);
+		float rowH = Math.max(32f, height * 0.060f);
+		float pad = Math.max(6f, height * 0.012f);
 
 		headingLabel.setFontScale(1.25f);
 		scrimRoot.pad(safeTop + pad, safeLeft + pad, safeBottom + pad, safeRight + pad);
@@ -323,6 +349,8 @@ public class RempitSettingsDialog {
 		addRow(blurLabel, blurButton, labelW, optW, rowH, pad);
 		addRow(reducedMotionLabel, reducedMotionButton, labelW, optW, rowH, pad);
 		addRow(ghostLabel, ghostButton, labelW, optW, rowH, pad);
+		addRow(unitsLabel, unitsButton, labelW, optW, rowH, pad);
+		addRow(announcerLabel, announcerButton, labelW, optW, rowH, pad);
 		addRow(controlsLabel, controlsButton, labelW, optW, rowH, pad);
 		stickStepper.clearChildren();
 		stickStepper.add(stickMinusButton).width(rowH * 1.3f).height(rowH);

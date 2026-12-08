@@ -51,6 +51,7 @@ public class MotorcycleSFX {
 	private MASound soundBrakeDisc;
 	private MASound soundScreech;
 	private MASound soundStuntCue;
+	private final Announcer announcer = new Announcer();
 	private boolean twoStrokeProfile = false;
 	/** Sport 250 parallel-twin loops (tools/audio/synth_sport250_twin.py). */
 	private boolean twinProfile = false;
@@ -101,6 +102,8 @@ public class MotorcycleSFX {
 		soundCrash = audioEngine.createWorldSound("data/crashSound.wav", false, 5f, 120f, 0.9f);
 		soundScreech = audioEngine.createWorldSound("data/tyreScreechSound.wav", false, 4f, 100f, 1.0f);
 		soundStuntCue = audioEngine.createWorldSound("data/stuntCueSound.wav", false, 4f, 95f, 1.0f);
+
+		announcer.init(audioEngine);
 
 		turboGain = turboGainFor(motorcycle.getBikeClass());
 		if (turboGain > 0f) {
@@ -259,6 +262,7 @@ public class MotorcycleSFX {
 	}
 
 	public void gamePause() {
+		announcer.stop();
 		muteMainSFX();
 	}
 
@@ -492,6 +496,11 @@ public class MotorcycleSFX {
 	}
 
 	/** Stunt activation cue for Wheelie and Superman entries. */
+	/** Announcer shout for a stunt or combo (random variation, respects the Settings toggle). */
+	public void playAnnouncer(Announcer.Line line) {
+		announcer.play(line);
+	}
+
 	public void playStuntCueSound() {
 		updateSourcePositions();
 		playOneShot(soundStuntCue, 0.85f);
@@ -521,6 +530,7 @@ public class MotorcycleSFX {
 		if (soundCrash != null) soundCrash.stop();
 		if (soundScreech != null) soundScreech.stop();
 		if (soundStuntCue != null) soundStuntCue.stop();
+		announcer.stop();
 	}
 
 	public void dispose() {
@@ -537,6 +547,7 @@ public class MotorcycleSFX {
 		audioEngine.disposeSound(soundCrash); soundCrash = null;
 		audioEngine.disposeSound(soundScreech); soundScreech = null;
 		audioEngine.disposeSound(soundStuntCue); soundStuntCue = null;
+		announcer.dispose();
 		audioEngine.disposeSound(soundTurboWhine); soundTurboWhine = null;
 		audioEngine.disposeSound(soundTurboBlowOff); soundTurboBlowOff = null;
 		audioEngine = null;

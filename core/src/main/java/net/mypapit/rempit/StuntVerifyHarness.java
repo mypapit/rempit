@@ -200,7 +200,7 @@ public class StuntVerifyHarness {
 			break;
 		case 11:
 			inputsFollowed(true, false, false, s);
-			if (s.engineOutput >= StuntTuning.speedThreshold + 5f) {
+			if (s.engineOutput >= bike.getBikeClass().supermanThreshold + 5f) {
 				supermanCountBefore = bike.supermanCount;
 				scoreBefore = bike.getStuntScore();
 				next();
@@ -241,7 +241,7 @@ public class StuntVerifyHarness {
 			break;
 		case 16:
 			inputsFollowed(true, false, false, s);
-			if (s.engineOutput >= StuntTuning.speedThreshold + 5f) next();
+			if (s.engineOutput >= bike.getBikeClass().supermanThreshold + 5f) next();
 			else if (t > 5f || !running()) { step = 20; t = 0f; detail("pause test speed not reached"); }
 			break;
 		case 17:
@@ -367,7 +367,7 @@ public class StuntVerifyHarness {
 			break;
 		case 33:
 			inputsFollowed(true, false, false, s);
-			if (s.engineOutput >= StuntTuning.speedThreshold + 5f) {
+			if (s.engineOutput >= bike.getBikeClass().supermanThreshold + 5f) {
 				interruptBefore = bike.stuntInterruptCount;
 				next();
 			} else if (t > 5f || !running()) {

@@ -21,6 +21,8 @@ public class ConfigHelper {
 	private static final String KEY_EFFECTS_QUALITY = "effects_quality";
 	private static final String KEY_REDUCED_MOTION = "reduced_motion";
 	private static final String KEY_GHOST = "ghost_enabled";
+	private static final String KEY_IMPERIAL = "units_imperial";
+	private static final String KEY_ANNOUNCER = "announcer_enabled";
 	private static final String KEY_TRACK_SEED = "track_seed";
 	private static final String KEY_USE_CUSTOM_SEED = "use_custom_seed";
 	private static final String KEY_BIKE_CLASS = "bike_class";
@@ -28,7 +30,8 @@ public class ConfigHelper {
 	private static final String KEY_CIRCUIT = "circuit_preset";
 
 	public enum BikeClass {
-		KAPCAI_125("Kapcai 125", 0.80f, 135f, 38f, 0.60f, 82f, 1.08f, 1),
+		// Top speed 72 x 1.5 = 108 km/h, like a real 125 cc underbone. Superman from 82 km/h.
+		KAPCAI_125("Kapcai 125", 0.80f, 72f, 38f, 0.60f, 55f, 1.08f, 1),
 		SPORT_250("Sport 250", 0.90f, 165f, 44f, 0.80f, 96f, 1.12f, 2),
 		SUPERBIKE_1000("Superbike 1000", 1.00f, 200f, 50f, 1.00f, 110f, 1.00f, 0);
 
@@ -201,6 +204,32 @@ public class ConfigHelper {
 	public static void setGhostEnabled(boolean enabled) {
 		Preferences p = prefs();
 		p.putBoolean(KEY_GHOST, enabled);
+		p.flush();
+	}
+
+	/** Announcer voice for stunts and combos. On by default. */
+	public static boolean isAnnouncerEnabled() {
+		return prefs().getBoolean(KEY_ANNOUNCER, true);
+	}
+
+	public static void setAnnouncerEnabled(boolean enabled) {
+		Preferences p = prefs();
+		p.putBoolean(KEY_ANNOUNCER, enabled);
+		p.flush();
+	}
+
+	private static Boolean imperialCache;
+
+	/** Speed units: false = metric (km/h, default), true = imperial (mph). */
+	public static boolean isImperialUnits() {
+		if (imperialCache == null) imperialCache = prefs().getBoolean(KEY_IMPERIAL, false);
+		return imperialCache;
+	}
+
+	public static void setImperialUnits(boolean imperial) {
+		imperialCache = imperial;
+		Preferences p = prefs();
+		p.putBoolean(KEY_IMPERIAL, imperial);
 		p.flush();
 	}
 
