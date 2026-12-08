@@ -1,23 +1,47 @@
 # Rempit!
 
-**Rempit!** (`net.mypapit.rempit`) is an offline Android superbike street-racing and stunt game built with Java, libGDX, OpenGL ES 3.0+, Bullet Physics, gdx-vfx, and gdx-miniaudio. It is a modernized Android fork of the 2013 open-source game [Motoman](https://github.com/mammalwong/motoman) under GNU GPL-3.0.
+Rempit! (`net.mypapit.rempit`) is an offline street-racing and stunt game for Android. You ride a kapcai underbone, a 250 cc sport bike or a litre superbike around generated circuits, pull wheelies, Superman stunts and wikang stoppies, and chain them into combos for marks. The game plays fully offline.
 
-## Features
+It is a modernized fork of the 2013 open-source game [Motoman](https://github.com/mammalwong/motoman), built with Java, libGDX, OpenGL ES 3.0, Bullet Physics, gdx-vfx and gdx-miniaudio, and released under the GNU GPL-3.0.
 
-- **Daytime & Nighttime Rides**: Race procedural tracks (`TrackGenerator`) under bright daytime sky or nighttime lighting with stars, lit skyline windows, retro-reflective chevron barriers, and a bike headlight spotlight cone.
-- **Three Playable Superbike Stunts**:
-  - **Wheelie**: Engage the Stunt button while accelerating below the speed threshold to lift the front wheel, score points, and manage rider strength.
-  - **Superman**: Engage the Stunt button at or above the high-speed threshold to extend into a low-drag Superman pose for high-speed bonus points; crashing interrupts the pose safely.
-  - **Wikang (Stoppie)**: Hard braking from speed automatically pitches the bike forward onto the front wheel until coming to rest with a single tyre screech event.
-- **Bullet 3D Swept Collisions**: `BulletRaceWorld` checks swept motion (`1/60 s` fixed step) against solid `1.2 m` barriers and trackside streetlamps, distinguishing glancing wall slides from head-on crashes.
-- **OpenGL ES 3.0+ Graphics & Post-Processing**: `#version 300 es` MRT shaders (`outColor` + `outEmissive`), `gdx-vfx` selective glow/bloom, speed-scaled motion blur, FXAA, crisp post-VFX HUD, and configurable quality presets (`LOW` / `MEDIUM` / `HIGH`) plus **Reduced Motion**.
-- **Material 3 Dark UI**: Upright `Roboto` typography (`Roboto-Bold`, `Roboto-Medium`), rounded containers, spring-animated feedback, title screen, settings dialog, and pause/restart flow.
-- **3D Spatialized Audio**: `gdx-miniaudio` listener anchored to the gameplay camera, 6-gear speed-linked engine pitch, world-positioned spatial bike/scenery/collision SFX, and Android `AudioFocusRequest` pause/duck/resume integration.
-- **Play-Ready Artwork**: Adaptive + Material You monochrome launcher icons and Google Play store graphics in `store-assets/`.
+## Playing
+
+### Modes
+
+- **Stunt Show**: chain tricks for marks, then reach the finish.
+- **Time Attack**: race the clock. A crash adds 3 seconds, your best time on each track is kept as a PB, and a translucent ghost bike replays your best run. The ghost can be turned off in Settings.
+
+### Circuits and track codes
+
+There are five circuit layouts: Classic Circuit, Highway Sprint, Touge Hairpins, Stunt Strip and GP Circuit. Every track has a numeric code. Enter a code on the title screen to ride that exact track again. The highscores list can also load the track, circuit, mode and bike of any saved run.
+
+### Bikes
+
+| Bike | Description |
+| --- | --- |
+| Kapcai 125 | Two-stroke step-through underbone with its own model. Tops out near 108 km/h and leaves blue-white exhaust smoke. |
+| Sport 250 | Parallel-twin with a turbo whistle and blow-off. |
+| Superbike 1000 | Turbo litre bike with the highest top speed. |
+
+### Stunts
+
+- **Wheelie**: hold the Stunt button while accelerating below the bike's Superman speed.
+- **Superman**: hold the Stunt button at or above the Superman speed. The rider leaves the seat and stretches out over the bike.
+- **Wikang**: brake hard from speed to a full stop. The bike pitches onto its front wheel and the tyres screech once.
+
+Stunts done within 2.5 seconds of each other build a combo multiplier. Crashing with a combo open loses it. An announcer calls out each stunt and each combo, with four voice variations per line.
+
+### Controls
+
+The default steering input is the Floating Stick. Touch anywhere in the bottom-left area and a stick appears under your thumb: slide sideways to steer, push up for throttle, pull down to brake. Stick sensitivity runs from 1 to 10 in Settings. Settings also offers on-screen buttons, a fixed joystick and tilt steering.
+
+### Settings
+
+Ride time (day or night), effects quality (Low, Medium, High), selective bloom, speed motion blur, reduced motion, ghost bike, speed units (metric km/h by default, or imperial mph), announcer voice, steering input and stick sensitivity.
 
 ## Screenshots
 
-All gameplay shots were captured on a real Android phone (Xiaomi, landscape 1920x1080) from the built-in verification harnesses.
+All gameplay shots were captured on an Android phone in landscape at 1920x1080, using the built-in verification harnesses.
 
 | | |
 |---|---|
@@ -41,49 +65,56 @@ Google Play listing graphics live in `store-assets/`:
 
 The six screenshots above double as the Play Store phone screenshots. Google Play's rule for promotion eligibility is: at least 4 screenshots, with at least 3 in 16:9 or 9:16 and at least 1080 px. All six are 16:9 at 1920x1080, so the set qualifies.
 
-## Requirements & Build
+## Building
 
-- **Android Studio**: Android Studio 2026.2+ (bundled JBR) or standalone JDK 17–25
-- **Build Toolchain**: Gradle `9.6.0` wrapper (`gradle/wrapper/`), Android Gradle Plugin `9.4.1`
-- **Android SDK**: `compileSdk = 37`, `targetSdk = 37`, `minSdk = 29`, Build Tools `37.0.0`
-- **ABIs**: `arm64-v8a`, `armeabi-v7a`, `x86_64` (`useLegacyPackaging = false`, 16 KB ELF page-size aligned)
+You need:
 
-Ensure `local.properties` points to your local Android SDK (`sdk.dir=...`), then open `k:\gitmirror\rempit` in **Android Studio** or build from the command line:
+- JDK 17 to 25. The JBR bundled with Android Studio works.
+- The Android SDK with platform 37 and Build Tools 37.0.0.
+- Nothing else: the Gradle 9.6.0 wrapper and Android Gradle Plugin 9.4.1 come with the project.
 
-```powershell
-# Clean debug APK build (Configuration Cache enabled)
-.\gradlew.bat clean :app:assembleDebug
+The app targets SDK 37 and runs on Android 10 (API 29) and later. It ships native libraries for `arm64-v8a`, `armeabi-v7a` and `x86_64`, aligned for 16 KB pages.
 
-# Install onto a connected Android device or emulator
-adb install -r .\app\build\outputs\apk\debug\app-debug.apk
+Tell Gradle where the SDK is, either with `sdk.dir=...` in `local.properties` or with the `ANDROID_HOME` environment variable. Then build and install from the project root (use `gradlew.bat` on Windows):
+
+```sh
+./gradlew :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
+
+You can also open the project folder in Android Studio.
+
+## Testing
+
+`./gradlew :core:test` runs the JVM unit tests; no device is needed. The CI workflow in `.github/workflows/ci.yml` runs those tests, builds the debug APK and checks 16 KB native alignment on every push.
+
+The app also has on-device test harnesses that drive a race over ADB and report results in logcat. [docs/VERIFICATION.md](docs/VERIFICATION.md) lists them, along with a manual checklist for a physical device.
 
 ## Project Layout
 
 ```text
 rempit/
-├── app/                     # Android application module (AGP 9.4.1)
+├── app/                     # Android application module
 │   ├── src/main/
-│   │   ├── assets/          # 3D models, textures, #version 300 es shaders, WAV audio, Roboto TTFs
-│   │   ├── java/            # MainActivity + Android AudioFocus / MiniAudio hook
-│   │   ├── res/             # Adaptive & monochrome launcher icons, strings, cutout theme
+│   │   ├── assets/          # 3D models, textures, GLSL ES 3.0 shaders, WAV audio, Roboto fonts
+│   │   ├── java/            # MainActivity and the Android audio focus / MiniAudio hook
+│   │   ├── res/             # Adaptive and monochrome launcher icons, strings, theme
 │   │   └── AndroidManifest.xml
-│   ├── build.gradle.kts     # Configuration-Cache-safe native extraction & packaging
-│   └── proguard-rules.pro   # R8 keep rules for libGDX / Bullet / gdx-vfx / miniaudio
-├── core/                    # Pure Java libGDX game engine module
-│   ├── src/main/java/net/mypapit/rempit/
-│   └── build.gradle.kts
+│   ├── build.gradle.kts     # Version, SDK levels and native library packaging
+│   └── proguard-rules.pro   # R8 keep rules for libGDX, Bullet, gdx-vfx and miniaudio
+├── core/                    # Platform-independent libGDX game code and unit tests
 ├── docs/
 │   ├── screenshots/         # Play Store and README screenshots (1920x1080)
-│   ├── ARCHITECTURE.md      # Engine subsystems & native packaging notes
-│   ├── IMPROVEMENTS.md      # Prioritized avenues for gameplay, art, audio & performance
-│   └── VERIFICATION.md      # 16 KB alignment & ADB deterministic test harnesses
-├── store-assets/            # Google Play 512x512 icon & 1024x500 feature graphic
-├── gradle/                  # Version catalog (libs.versions.toml) & Gradle 9.6.0 wrapper
+│   ├── ARCHITECTURE.md      # Engine subsystems and native packaging
+│   ├── IMPROVEMENTS.md      # Ideas for future work
+│   └── VERIFICATION.md      # Alignment check, ADB harnesses and device checklist
+├── store-assets/            # Google Play 512x512 icon and 1024x500 feature graphic
+├── tools/audio/             # Python scripts that synthesize the game's sound effects and voices
+├── gradle/                  # Version catalog (libs.versions.toml) and Gradle wrapper
 ├── LICENSE                  # GNU General Public License v3.0
-└── THIRD-PARTY-NOTICES.md   # Library, typography & asset attribution
+└── THIRD-PARTY-NOTICES.md   # Library, font and asset attribution
 ```
 
 ## License
 
-Licensed under the **GNU General Public License v3.0** (`LICENSE`). See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for bundled Apache-2.0 libraries, fonts, and project assets.
+Rempit! is licensed under the GNU General Public License v3.0 (see `LICENSE`). [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists the bundled Apache-2.0 libraries, the fonts and the origin of each asset.
