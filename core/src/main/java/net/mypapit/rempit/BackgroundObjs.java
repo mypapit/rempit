@@ -19,6 +19,8 @@ public class BackgroundObjs {
 	private static IMeshContext hillsModelMeshContext;
 	private static IMeshContext buildingsModelMeshContext;
 	private static IMeshContext airplaneModelMeshContext;
+	private static LegacyMaterial hillsMaterial;
+	private static LegacyMaterial skylineMaterial;
 	private static final Matrix4 hillsScale = new Matrix4();
 	private static final Matrix4 buildingsScale = new Matrix4();
 	private static final Matrix4 airplaneScale = new Matrix4();
@@ -27,11 +29,13 @@ public class BackgroundObjs {
 		ObjLoaderEx objLoader = new ObjLoaderEx();
 		LegacyModel hillsModel = objLoader.loadObj(Gdx.files.internal("data/hills.obj"), true);
 		StaticModelTextureFilterConfigManager.add(hillsModel);
+		hillsMaterial = hillsModel.getSubMeshes()[0].material;
 		hillsModelMeshContext = MeshOptimized.globalStaticMesh.add(hillsModel);
 		hillsScale.idt().scale(5, 2, 5);
 
 		LegacyModel buildingsModel = objLoader.loadObj(Gdx.files.internal("data/buildings.obj"), true);
 		StaticModelTextureFilterConfigManager.add(buildingsModel);
+		skylineMaterial = buildingsModel.getSubMeshes()[0].material;
 		buildingsModelMeshContext = MeshOptimized.globalStaticMesh.add(buildingsModel);
 		buildingsScale.idt().scale(3.5f, 1, 3.5f);
 
@@ -41,7 +45,17 @@ public class BackgroundObjs {
 		airplaneScale.idt().scale(0.4f, 0.4f, 0.4f);
 	}
 
+	public static LegacyMaterial getHillsMaterial() {
+		return hillsMaterial;
+	}
+
+	public static LegacyMaterial getSkylineMaterial() {
+		return skylineMaterial;
+	}
+
 	public static void disposeResource() {
+		hillsMaterial = null;
+		skylineMaterial = null;
 		hillsModelMeshContext = null;
 		buildingsModelMeshContext = null;
 		airplaneModelMeshContext = null;

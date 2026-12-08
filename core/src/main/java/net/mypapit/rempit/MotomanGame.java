@@ -24,6 +24,7 @@ public class MotomanGame extends Game {
 	private int lastRaceSeed = ConfigHelper.DEFAULT_TRACK_SEED;
 	private ConfigHelper.BikeClass lastRaceBike = ConfigHelper.BikeClass.SUPERBIKE_1000;
 	private CircuitPreset lastRaceCircuit = CircuitPreset.CLASSIC;
+	private net.mypapit.rempit.scenery.Scenery lastRaceScenery = net.mypapit.rempit.scenery.Scenery.STREET;
 	private ConfigHelper.GameMode lastRaceMode = ConfigHelper.GameMode.STUNTS;
 
 	public MotomanGame() {
@@ -89,6 +90,7 @@ public class MotomanGame extends Game {
 		BackgroundObjs.initResource();
 		Tile.initResource();
 		SkyBox.initResource();
+		SceneryManager.initResource();
 		MotorcycleControlButtonUIFactory.initResource();
 		FloatingStick.initResource();
 		MotomanGameScreen.initResource();
@@ -101,6 +103,7 @@ public class MotomanGame extends Game {
 		MotomanGameScreen.disposeResource();
 		MotorcycleControlButtonUIFactory.disposeResource();
 		FloatingStick.disposeResource();
+		SceneryManager.disposeResource();
 		SkyBox.disposeResource();
 		Tile.disposeResource();
 		BackgroundObjs.disposeResource();
@@ -182,6 +185,10 @@ public class MotomanGame extends Game {
 
 	public ConfigHelper.BikeClass getLastRaceBike() {
 		return lastRaceBike;
+	}
+
+	public net.mypapit.rempit.scenery.Scenery getLastRaceScenery() {
+		return lastRaceScenery;
 	}
 
 	public CircuitPreset getLastRaceCircuit() {
@@ -272,6 +279,8 @@ public class MotomanGame extends Game {
 		com.badlogic.gdx.Gdx.app.log("REMPIT_SEED", "seed=" + seed + " custom=" + (!deterministicHarness && ConfigHelper.isUseCustomSeed()));
 		CircuitPreset circuit = deterministicHarness ? CircuitPreset.CLASSIC : ConfigHelper.getCircuit();
 		lastRaceCircuit = circuit;
+		// Harness runs keep the original look so device checks stay comparable.
+		lastRaceScenery = deterministicHarness ? net.mypapit.rempit.scenery.Scenery.STREET : ConfigHelper.getActiveScenery();
 		lastRaceMode = deterministicHarness ? ConfigHelper.GameMode.STUNTS : ConfigHelper.getGameMode();
 		TrackGenerator trackGenerator = circuit.createGenerator(seed);
 		return trackGenerator;

@@ -23,6 +23,7 @@ import com.badlogic.gdx.utils.Align;
 import net.mypapit.rempit.ConfigHelper.BikeClass;
 import net.mypapit.rempit.ConfigHelper.GameMode;
 import net.mypapit.rempit.ConfigHelper.RideTime;
+import net.mypapit.rempit.scenery.Scenery;
 import net.mypapit.rempit.track.CircuitPreset;
 
 /**
@@ -62,6 +63,7 @@ public class RempitTitleMenu {
 	private final Label setupHeading;
 	private final Selector modeSelector;
 	private final Selector circuitSelector;
+	private final Selector scenerySelector;
 	private final Selector bikeSelector;
 	private final StatBar speedBar;
 	private final StatBar accelBar;
@@ -152,6 +154,17 @@ public class RempitTitleMenu {
 				cycleCircuit(1);
 			}
 		});
+		scenerySelector = new Selector(theme, "SCENERY", new Runnable() {
+			@Override
+			public void run() {
+				cycleScenery(-1);
+			}
+		}, new Runnable() {
+			@Override
+			public void run() {
+				cycleScenery(1);
+			}
+		});
 		bikeSelector = new Selector(theme, "BIKE", new Runnable() {
 			@Override
 			public void run() {
@@ -226,6 +239,30 @@ public class RempitTitleMenu {
 		listener.onSelectionChanged(true);
 	}
 
+	/** Cycles Auto, then every scenery in enum order. */
+	private void cycleScenery(int dir) {
+		listener.onClick();
+		Scenery[] all = Scenery.values();
+		Scenery cur = ConfigHelper.getSceneryChoice();
+		int idx = cur == null ? 0 : cur.ordinal() + 1;
+		int next = Math.floorMod(idx + dir, all.length + 1);
+		ConfigHelper.setSceneryChoice(next == 0 ? null : all[next - 1]);
+		refresh();
+		listener.onSelectionChanged(false);
+	}
+
+	public static Color colorFor(Scenery s) {
+		switch (s) {
+		case PESISIR:
+			return RempitUiTheme.NEON_ORANGE;
+		case FLYOVER_KL:
+			return RempitUiTheme.NEON_MAGENTA;
+		case STREET:
+		default:
+			return RempitUiTheme.NEON_CYAN;
+		}
+	}
+
 	private void cycleBike(int dir) {
 		listener.onClick();
 		BikeClass[] all = BikeClass.values();
@@ -286,6 +323,12 @@ public class RempitTitleMenu {
 
 		modeSelector.setValue(mode.displayName.toUpperCase(Locale.US), mode.tagline, colorFor(mode));
 		circuitSelector.setValue(circuit.displayName.toUpperCase(Locale.US), circuit.tagline, colorFor(circuit));
+		Scenery chosen = ConfigHelper.getSceneryChoice();
+		Scenery active = ConfigHelper.getActiveScenery();
+		scenerySelector.setValue(
+				(chosen == null ? "AUTO: " : "") + active.displayName.toUpperCase(Locale.US),
+				active.tagline,
+				colorFor(active));
 		bikeSelector.setValue(bike.displayName.toUpperCase(Locale.US), bikeTagline(bike), colorFor(bike));
 
 		Color bc = colorFor(bike);
@@ -334,9 +377,11 @@ public class RempitTitleMenu {
 		playButton.getLabel().setFontScale(rideFontScale);
 
 		float innerW = panelW - pad * 3.2f;
-		float rowH = Math.max(38f, height * 0.082f);
+		// Four selectors (mode, circuit, scenery, bike) must fit with the stats and track row.
+		float rowH = Math.max(32f, height * 0.064f);
 		modeSelector.layout(innerW, rowH, pad);
 		circuitSelector.layout(innerW, rowH, pad);
+		scenerySelector.layout(innerW, rowH, pad);
 		bikeSelector.layout(innerW, rowH, pad);
 
 		Table stats = new Table();
@@ -364,10 +409,11 @@ public class RempitTitleMenu {
 		trackRow.add(trackButton).width(innerW * 0.28f).height(rowH * 0.9f).right();
 
 		setupPanel.clearChildren();
-		setupPanel.pad(pad * 1.3f, pad * 1.6f, pad * 1.3f, pad * 1.6f);
-		setupPanel.add(setupHeading).width(innerW).left().padBottom(pad * 0.6f).row();
-		setupPanel.add(modeSelector.table).width(innerW).padBottom(pad * 0.7f).row();
-		setupPanel.add(circuitSelector.table).width(innerW).padBottom(pad * 0.7f).row();
+		setupPanel.pad(pad * 1.0f, pad * 1.6f, pad * 1.0f, pad * 1.6f);
+		setupPanel.add(setupHeading).width(innerW).left().padBottom(pad * 0.3f).row();
+		setupPanel.add(modeSelector.table).width(innerW).padBottom(pad * 0.4f).row();
+		setupPanel.add(circuitSelector.table).width(innerW).padBottom(pad * 0.4f).row();
+		setupPanel.add(scenerySelector.table).width(innerW).padBottom(pad * 0.4f).row();
 		setupPanel.add(bikeSelector.table).width(innerW).padBottom(pad * 0.3f).row();
 		setupPanel.add(stats).width(innerW).left().padBottom(pad * 0.8f).row();
 		setupPanel.add(trackRow).width(innerW).row();
@@ -396,7 +442,8 @@ public class RempitTitleMenu {
 			value = new Label("", new Label.LabelStyle(theme.font, Color.WHITE));
 			value.setAlignment(Align.center);
 			tagline = new Label("", theme.mutedStyle);
-			tagline.setAlignment(Align.center);
+			tagline.setAlignment(Align.right);
+			tagline.setEllipsis(true);
 			prev = new TextButton("<", theme.chipButtonStyle);
 			next = new TextButton(">", theme.chipButtonStyle);
 			RempitUiTheme.attachMenuButtonSpring(prev);
@@ -423,16 +470,19 @@ public class RempitTitleMenu {
 		}
 
 		void layout(float width, float rowH, float pad) {
-			caption.setFontScale(0.80f);
-			tagline.setFontScale(0.80f);
+			caption.setFontScale(0.72f);
+			tagline.setFontScale(0.74f);
 			value.setFontScale(1.0f);
 			float arrowW = rowH * 1.15f;
 			table.clearChildren();
-			table.add(caption).colspan(3).left().row();
+			// Caption shares the tagline line so four selectors fit on short screens.
 			table.add(prev).width(arrowW).height(rowH);
 			table.add(value).width(width - arrowW * 2f - pad).height(rowH);
 			table.add(next).width(arrowW).height(rowH).row();
-			table.add(tagline).colspan(3).width(width).center();
+			Table info = new Table();
+			info.add(caption).width(width * 0.22f).left();
+			info.add(tagline).width(width * 0.78f).right();
+			table.add(info).colspan(3).width(width);
 		}
 	}
 

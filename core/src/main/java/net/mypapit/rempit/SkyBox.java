@@ -100,6 +100,24 @@ public class SkyBox {
 		}
 	}
 
+	/** Materials of the sky faces, named after skybox.mtl (Front, Back, Left, Right, Top). */
+	public static LegacyMaterial[] getSkyMaterials() {
+		if (model == null) return new LegacyMaterial[0];
+		LegacySubMesh[] meshes = model.getSubMeshes();
+		LegacyMaterial[] mats = new LegacyMaterial[meshes.length];
+		for (int i = 0; i < meshes.length; ++i) mats[i] = meshes[i].material;
+		return mats;
+	}
+
+	/** Rebuilds the pre-bloomed sky (used when bloom is off) from the current sky textures. */
+	public static void rebuildPreBloom() {
+		if (model == null || modelPreBloomed == null) return;
+		StaticModelTextureFilterConfigManager.remove(modelPreBloomed);
+		preBloomModel();
+		StaticModelTextureFilterConfigManager.add(model);
+		StaticModelTextureFilterConfigManager.add(modelPreBloomed);
+	}
+
 	public Color getSkyBloomColor() {
 		return bloomColor;
 	}

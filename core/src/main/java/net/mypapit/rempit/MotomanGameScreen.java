@@ -233,6 +233,7 @@ public class MotomanGameScreen implements Screen {
 		this.game = game;
 		this.raceMode = game.getLastRaceMode();
 		this.raceCircuit = game.getLastRaceCircuit();
+		SceneryManager.apply(game.getLastRaceScenery());
 		this.personalBestMs = raceMode == ConfigHelper.GameMode.TIME
 				? RempitLeaderboardStore.getPersonalBestMs(raceCircuit, game.getLastRaceBike(), game.getLastRaceSeed())
 				: 0;
@@ -713,13 +714,7 @@ public class MotomanGameScreen implements Screen {
 		standardShader.setUniformi("uBikeLivery", 0);
 		standardShader.setUniformf("uGhost", 0f);
 		standardShader.setUniformf("uNightFactor", nightFactor);
-		if (isNight) {
-			standardShader.setUniformf("uFogColor", 0.03f, 0.04f, 0.09f);
-			standardShader.setUniformf("uFogDensity", 0.0014f);
-		} else {
-			standardShader.setUniformf("uFogColor", 0.62f, 0.72f, 0.86f);
-			standardShader.setUniformf("uFogDensity", 0.00055f);
-		}
+		SceneryManager.setFogUniforms(standardShader, isNight);
 		standardShader.setUniformf("uHeadlightPosView", headlightPosView);
 		standardShader.setUniformf("uHeadlightDirView", headlightDirView);
 		standardShader.setUniformi("isNoLightEffect", 1);

@@ -16,11 +16,13 @@ This is a list of ideas for future work on Rempit! (`net.mypapit.rempit`). Each 
 - Floating Stick: a thumb stick that appears where you touch, now the default steering, with sensitivity from 1 to 10.
 - Speedometer: a larger speed readout with a metric (default) or imperial setting.
 - Announcer: synthesized voice callouts for each stunt and for combos, with four variations per line.
+- Scenery selector (phase 1): a SCENERY row in Race Setup with Auto (follows the circuit), Bandar Lama (original look), Jambatan Pesisir (coastal golden hour, uses `sea.png` as the ground) and Flyover KL (hazy city). Each theme swaps the sky faces, hills ring, skyline ring, ground texture and fog. Textures come from `tools/scenery/gen_scenery.py`. Scenery is cosmetic: ghosts and leaderboards ignore it.
 - Unit tests and CI: JVM tests under `core/src/test/java/`, and a GitHub Actions workflow that runs them, builds the debug APK and checks 16 KB alignment on every push.
 
 ## 1. Gameplay and Modes
 
-- Scenery environments: add distinct settings such as a metro highway, a coastal expressway (the unused `app/src/main/assets/data/sea.png` would suit it), a highland touge and a neon industrial zone. Each would need its own fog color, barrier accents and skybox tint in `BackgroundObjs`, `SkyBox` and `shader.standard.fragment.txt`.
+- Scenery phase 2: trackside props per theme (bridge pillars for Pesisir, flyover columns and neon signboards for Flyover KL, oil palms, kampung houses), drawn with the same instancing as the street lamps. The chevron barriers hide most of the ground during a race, so props near the road matter more than the ground texture.
+- Scenery phase 3: more themes, such as Ladang Sawit (oil palm estate), Kampung (padi fields at dusk) and Tanah Tinggi (misty highland tea terraces for Touge).
 - Near-miss bonus: award points for riding close to the chevron barriers at high lean without crashing.
 - Endless Stunt Highway: a mode that streams track chunks continuously, with traffic and obstacles getting denser over time.
 - Traffic and obstacles: slow cars, lorries or cones registered in `BulletRaceWorld` that the rider weaves around, with a bonus for doing it during a Superman.
@@ -58,7 +60,7 @@ This is a list of ideas for future work on Rempit! (`net.mypapit.rempit`). Each 
 
 | Priority | Idea | Effort |
 | --- | --- | --- |
-| Next | Scenery environments (starting with the coastal `sea.png` route) | Medium |
+| Next | Scenery phase 2: trackside props per theme | Medium |
 | Next | Per-bike handling tuning | Medium |
 | Next | Bloom downsampling so `HIGH` runs at 60 FPS | Medium |
 | Later | Signed release build and API 29 / API 37 verification | Medium |

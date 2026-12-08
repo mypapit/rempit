@@ -34,6 +34,8 @@ public class ConfigHelper {
 	private static final String KEY_BIKE_CLASS = "bike_class";
 	private static final String KEY_GAME_MODE = "game_mode";
 	private static final String KEY_CIRCUIT = "circuit_preset";
+	private static final String KEY_SCENERY = "scenery_choice";
+	public static final String SCENERY_AUTO = "AUTO";
 
 	public enum BikeClass {
 		// Top speed 72 x 1.5 = 108 km/h, like a real 125 cc underbone. Superman from 82 km/h.
@@ -408,5 +410,22 @@ public class ConfigHelper {
 		Preferences p = prefs();
 		p.putString(KEY_CIRCUIT, circuit.name());
 		p.flush();
+	}
+
+	/** Stored scenery choice, or null when the player picked Auto (scenery follows the circuit). */
+	public static net.mypapit.rempit.scenery.Scenery getSceneryChoice() {
+		return net.mypapit.rempit.scenery.Scenery.fromStoredName(prefs().getString(KEY_SCENERY, SCENERY_AUTO));
+	}
+
+	/** Pass null for Auto. */
+	public static void setSceneryChoice(net.mypapit.rempit.scenery.Scenery scenery) {
+		Preferences p = prefs();
+		p.putString(KEY_SCENERY, scenery == null ? SCENERY_AUTO : scenery.name());
+		p.flush();
+	}
+
+	/** Scenery to draw for the current circuit and choice. */
+	public static net.mypapit.rempit.scenery.Scenery getActiveScenery() {
+		return net.mypapit.rempit.scenery.Scenery.resolve(prefs().getString(KEY_SCENERY, SCENERY_AUTO), getCircuit());
 	}
 }

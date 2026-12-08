@@ -68,6 +68,11 @@ public class ObjLoaderEx {
 		return emptyTexture;
 	}
 
+	/** Loads a texture through the shared cache, with the same filtering as model textures. */
+	public static Texture loadSharedTexture(FileHandle file) {
+		return loadTexture(file.parent(), file.name());
+	}
+
 	private static Texture loadTexture(FileHandle textureDir, String textureName) {
 		FileHandle candidate = textureDir.child(textureName);
 		if (!candidate.exists() && textureName.endsWith(".etc1")) {

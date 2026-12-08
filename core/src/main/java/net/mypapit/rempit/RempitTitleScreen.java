@@ -103,6 +103,7 @@ public class RempitTitleScreen implements Screen {
 		this.theme = new RempitUiTheme();
 		this.stage = new Stage(new ScreenViewport());
 
+		SceneryManager.apply(ConfigHelper.getActiveScenery());
 		this.titleSkyBox = new SkyBox();
 		this.titleTile = new Tile();
 		this.titleBackgroundObjs = new BackgroundObjs();
@@ -145,6 +146,7 @@ public class RempitTitleScreen implements Screen {
 			@Override
 			public void onSelectionChanged(boolean trackChanged) {
 				settingsDialog.refreshLabels();
+				SceneryManager.apply(ConfigHelper.getActiveScenery());
 				if (trackChanged) rebuildTitleTrack(getPreviewSeed());
 			}
 
@@ -333,13 +335,7 @@ public class RempitTitleScreen implements Screen {
 		shader.begin();
 		shader.setUniformi("uBikeLivery", 0);
 		shader.setUniformf("uNightFactor", nightFactor);
-		if (isNight) {
-			shader.setUniformf("uFogColor", 0.03f, 0.04f, 0.09f);
-			shader.setUniformf("uFogDensity", 0.0013f);
-		} else {
-			shader.setUniformf("uFogColor", 0.62f, 0.72f, 0.86f);
-			shader.setUniformf("uFogDensity", 0.00055f);
-		}
+		SceneryManager.setFogUniforms(shader, isNight);
 		shader.setUniformf("uHeadlightPosView", headlightPosView);
 		shader.setUniformf("uHeadlightDirView", headlightDirView);
 		shader.setUniformi("isNoLightEffect", 1);

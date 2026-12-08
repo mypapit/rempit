@@ -39,6 +39,11 @@ public class Tile {
 		duplicate = 1;
 	}
 
+	public static LegacyMaterial getGroundMaterial() {
+		if (model == null || model.getSubMeshes().length == 0) return null;
+		return model.getSubMeshes()[0].material;
+	}
+
 	public static void disposeResource() {
 		if (modelI != null) {
 			modelI.dispose();
