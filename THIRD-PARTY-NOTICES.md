@@ -1,7 +1,5 @@
 # Third-Party Notices and Asset Attribution
 
-Copyright (c) 2026 Mohammad Hafiz bin Ismail (mypapit@gmail.com)
-
 This file lists the external libraries, fonts and assets used in Rempit! (`net.mypapit.rempit`), with their licenses and what they add to the app package.
 
 ## Libraries
@@ -22,7 +20,7 @@ This file lists the external libraries, fonts and assets used in Rempit! (`net.m
 
 Unless noted, every sound below was synthesized offline for Rempit! as a 22050 Hz 16-bit mono PCM WAV and is licensed under GPL-3.0.
 
-- Upstream code and assets: Rempit! is forked from [Motoman](https://github.com/mammalwong/motoman) (2013) by Marco Wong under GNU GPL-3.0 (`LICENSE`). The inherited 3D track and bike models, textures and base audio stay under GPL-3.0.
+- Upstream code and assets: Rempit! is forked from Motoman (2013, `mammalwong/motoman`) under GNU GPL-3.0 (`LICENSE`). The inherited 3D track and bike models, textures and base audio stay under GPL-3.0.
 - Wikang tyre screech: `app/src/main/assets/data/tyreScreechSound.wav` (`39,734` bytes).
 - Spatial and UI sounds: `airplanePassSound.wav`, `uiClickSound.wav`, `stuntCueSound.wav`.
 - Two-stroke Kapcai 125 engine: `kapcaiIdleSound.wav` (`105,884` B), `kapcaiExhaustSound.wav` (`70,604` B), `kapcaiCrankSound.wav` (`52,964` B), `kapcaiBackfireSound.wav` (`12,392` B).

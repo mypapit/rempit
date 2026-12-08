@@ -36,7 +36,3 @@
 
 ### 6. Native Libraries (`CopyAndroidNativesTask`)
 - `app/build.gradle.kts` resolves the libGDX, FreeType, Bullet and `gdx-miniaudio` native JARs into a `natives` configuration. `CopyAndroidNativesTask` (`@InputFiles`, `@OutputDirectory`, injected `FileSystemOperations` and `ArchiveOperations`) extracts the `.so` binaries, and `variant.sources.jniLibs?.addGeneratedSourceDirectory(...)` wires them into the build so it stays compatible with the Gradle 9.6.0 Configuration Cache.
-
----
-
-Copyright (c) 2026 Mohammad Hafiz bin Ismail (mypapit@gmail.com). Fork of [Motoman](https://github.com/mammalwong/motoman) by Marco Wong (GPL-3.0).
