@@ -16,12 +16,12 @@ This is a list of ideas for future work on Rempit! (`net.mypapit.rempit`). Each 
 - Floating Stick: a thumb stick that appears where you touch, now the default steering, with sensitivity from 1 to 10.
 - Speedometer: a larger speed readout with a metric (default) or imperial setting.
 - Announcer: synthesized voice callouts for each stunt and for combos, with four variations per line.
-- Scenery selector (phase 1): a SCENERY row in Race Setup with Auto (follows the circuit), Bandar Lama (original look), Jambatan Pesisir (coastal golden hour, uses `sea.png` as the ground) and Flyover KL (hazy city). Each theme swaps the sky faces, hills ring, skyline ring, ground texture, barrier pattern (red and white kerb blocks for Pesisir, black and white chevrons with a cyan reflector line for Flyover KL) and fog. Textures come from `tools/scenery/gen_scenery.py`. Scenery is cosmetic: ghosts and leaderboards ignore it.
+- Scenery selector (phase 1): a SCENERY row in Race Setup with Auto (follows the circuit), Bandar Lama (original look), Jambatan Pesisir (coastal golden hour, uses `sea.png` as the ground) and Flyover KL (hazy city). Each theme swaps the sky faces, hills ring, skyline ring, ground texture, barrier pattern (red and white kerb blocks for Pesisir, black and white chevrons with a cyan reflector line for Flyover KL) and fog. Textures come from `tools/scenery/gen_scenery.py`. Phase 2 adds trackside props from `tools/scenery/gen_props.py`, instanced like the street lamps: coconut palms and fishing boats for Pesisir, an elevated flyover deck and neon signboards (glowing at night, shader mode 6) for Flyover KL. Scenery is cosmetic: ghosts and leaderboards ignore it.
 - Unit tests and CI: JVM tests under `core/src/test/java/`, and a GitHub Actions workflow that runs them, builds the debug APK and checks 16 KB alignment on every push.
 
 ## 1. Gameplay and Modes
 
-- Scenery phase 2: trackside props per theme (bridge pillars for Pesisir, flyover columns and neon signboards for Flyover KL, oil palms, kampung houses), drawn with the same instancing as the street lamps. The chevron barriers hide most of the ground during a race, so props near the road matter more than the ground texture.
+- Scenery props, next steps: close the gaps between flyover deck spans on tight curves, add more signboard texts, and props for the phase 3 themes (oil palms, kampung houses).
 - Scenery phase 3: more themes, such as Ladang Sawit (oil palm estate), Kampung (padi fields at dusk) and Tanah Tinggi (misty highland tea terraces for Touge).
 - Near-miss bonus: award points for riding close to the chevron barriers at high lean without crashing.
 - Endless Stunt Highway: a mode that streams track chunks continuously, with traffic and obstacles getting denser over time.
@@ -60,7 +60,7 @@ This is a list of ideas for future work on Rempit! (`net.mypapit.rempit`). Each 
 
 | Priority | Idea | Effort |
 | --- | --- | --- |
-| Next | Scenery phase 2: trackside props per theme | Medium |
+| Next | Scenery phase 3: Ladang Sawit, Kampung, Tanah Tinggi | Medium |
 | Next | Per-bike handling tuning | Medium |
 | Next | Bloom downsampling so `HIGH` runs at 60 FPS | Medium |
 | Later | Signed release build and API 29 / API 37 verification | Medium |

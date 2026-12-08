@@ -87,6 +87,7 @@ public class MotomanGame extends Game {
 		MotorcycleFX.initResource();
 		MotorcycleSFX.initResource();
 		Track.initResource();
+		TrackProps.initResource();
 		BackgroundObjs.initResource();
 		Tile.initResource();
 		SkyBox.initResource();
@@ -107,6 +108,7 @@ public class MotomanGame extends Game {
 		SkyBox.disposeResource();
 		Tile.disposeResource();
 		BackgroundObjs.disposeResource();
+		TrackProps.disposeResource();
 		Track.disposeResource();
 		MotorcycleSFX.disposeResource();
 		MotorcycleFX.disposeResource();

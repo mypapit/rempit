@@ -110,7 +110,7 @@ rempit/
 │   └── VERIFICATION.md      # Alignment check, ADB harnesses and device checklist
 ├── store-assets/            # Google Play 512x512 icon and 1024x500 feature graphic
 ├── tools/audio/             # Python scripts that synthesize the game's sound effects and voices
-├── tools/scenery/           # Python script that generates the scenery theme textures
+├── tools/scenery/           # Python scripts that generate the scenery textures and props
 ├── gradle/                  # Version catalog (libs.versions.toml) and Gradle wrapper
 ├── LICENSE                  # GNU General Public License v3.0
 └── THIRD-PARTY-NOTICES.md   # Library, font and asset attribution

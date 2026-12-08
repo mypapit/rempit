@@ -113,7 +113,9 @@ public class Track {
 		for (int i = 0; i < lampModelISkeMats.length; ++i) lampModelISkeMats[i] = new Matrix4();
 		lampModelISkeMatsFlat = new float[lampModelISkeMats.length * 16];
 
+		int segIndex = 0;
 		for (TrackSegment ts : trackSegments) {
+			ts.attributes.put("idx", segIndex++);
 			TrackSegLines tsl = (TrackSegLines) ts.attributes.get("lines");
 			TrackSegLines tslS = new TrackSegLines();
 			tmpVec6.set(tsl.h.x1, 0, tsl.h.y1).mul(trackScaleMat); tslS.h.x1 = tmpVec6.x; tslS.h.y1 = tmpVec6.z;
@@ -270,6 +272,7 @@ public class Track {
 
 	private final Vector3 tmpVec = new Vector3();
 	private final Matrix4 tmpMat = new Matrix4();
+	private final Matrix4 propSegMat = new Matrix4();
 
 	private void renderTS(TrackSegment ts, boolean decorate,
 			int trackSkeMatsOffset,
@@ -323,6 +326,10 @@ public class Track {
 			lampSkeMat1.trn(tmpVec);
 			lampSkeMat1.rotate(0, 1, 0, or);
 			lampSkeMat1.mul(lampScaleMat);
+
+			Object idx = ts.attributes.get("idx");
+			propSegMat.idt().mul(trackScaleMat).translate(ox, 0, oy).rotate(0, 1, 0, or);
+			TrackProps.decorate(propSegMat, or, idx instanceof Integer ? (Integer) idx : 0);
 		}
 	}
 
@@ -541,6 +548,7 @@ public class Track {
 	public void render(ShaderProgram shader, MotomanCamera camera) {
 		int nTrackInst = 0;
 		int nLampInst = 0;
+		TrackProps.begin(shader, camera);
 
 		TrackSegment nearestTS = getTrackeeTrackSegment(camera);
 
@@ -636,12 +644,14 @@ public class Track {
 			renderTrackModelI(shader, camera, nTrackInst);
 		if (nLampInst != 0)
 			renderLampModelI(shader, camera, nLampInst);
+		TrackProps.end();
 	}
 
 	/** Renders all frustum-visible segments without portal clipping for wide orbiting cameras. */
 	public void renderOrbitScene(ShaderProgram shader, Camera camera) {
 		int nTrackInst = 0;
 		int nLampInst = 0;
+		TrackProps.begin(shader, camera);
 		for (int i = 0; i < trackSegments.size(); i++) {
 			TrackSegment ts = trackSegments.get(i);
 			if (!isTrackSegmentInsideCamera(ts, camera.frustum)) {
@@ -664,6 +674,7 @@ public class Track {
 		if (nLampInst != 0) {
 			renderLampModelI(shader, camera, nLampInst);
 		}
+		TrackProps.end();
 	}
 
 	private final Vector3 tmpVec5 = new Vector3();

@@ -113,6 +113,14 @@ void main()
 				vec3 nightCity = mix(texColor.rgb * vec3(0.05, 0.07, 0.14), vec3(1.0, 0.82, 0.44), winMask * 0.85);
 				litColor = mix(texColor.rgb, nightCity, uNightFactor);
 				emissive = vec3(1.0, 0.78, 0.38) * (winMask * 0.75 * uNightFactor);
+			} else if (uEmissiveMode == 6) {
+				// Neon signboards: saturated bright pixels glow, the rest goes dark like any prop.
+				float maxN = max(texColor.r, max(texColor.g, texColor.b));
+				float satN = maxN - min(texColor.r, min(texColor.g, texColor.b));
+				float neon = smoothstep(0.30, 0.55, satN) * smoothstep(0.35, 0.65, maxN);
+				vec3 nightBase = texColor.rgb * vec3(0.16, 0.20, 0.32) + texColor.rgb * headlight * 0.7;
+				litColor = mix(texColor.rgb, mix(nightBase, texColor.rgb * 1.25, neon), uNightFactor);
+				emissive = texColor.rgb * neon * 1.4 * uNightFactor;
 			} else {
 				litColor = mix(texColor.rgb, texColor.rgb * vec3(0.16, 0.20, 0.32) + texColor.rgb * headlight * 0.7, uNightFactor);
 			}
