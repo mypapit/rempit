@@ -26,7 +26,7 @@ There are five circuit layouts: Classic Circuit, Highway Sprint, Touge Hairpins,
 ### Stunts
 
 - **Wheelie**: hold the Stunt button while accelerating below the bike's Superman speed.
-- **Superman**: hold the Stunt button at or above the Superman speed. The rider leaves the seat and stretches out over the bike.
+- **Superman**: hold the Stunt button at or above the Superman speed. The rider lies flat above the seat with his hands on the bars and his legs trailing behind, and the chase camera eases out to the side while the stunt lasts.
 - **Wikang**: brake hard from speed to a full stop. The bike pitches onto its front wheel and the tyres screech once.
 
 Stunts done within 2.5 seconds of each other build a combo multiplier. Crashing with a combo open loses it. An announcer calls out each stunt and each combo, with four voice variations per line.
@@ -46,13 +46,13 @@ All gameplay shots were captured on an Android phone in landscape at 1920x1080, 
 | | |
 |---|---|
 | ![Title screen with the RIDE! button and the Race Setup panel](docs/screenshots/01_title.png) | ![Kapcai 125 doing a Superman stunt at 108 km/h with the combo banner](docs/screenshots/02_kapcai_superman.png) |
-| **Title screen.** Neon arcade menu with the Race Setup panel: mode, circuit, bike and track code. | **Kapcai 125 Superman.** The rider lifts off the seat at top speed; the combo banner, marks multiplier and large speedometer read 108 km/h. |
-| ![Kapcai 125 lifting its front wheel in a wheelie](docs/screenshots/03_kapcai_wheelie.png) | ![Superbike 1000 braking hard into a Wikang stoppie at 119 km/h](docs/screenshots/04_superbike_wikang.png) |
+| **Title screen.** Neon arcade menu with the Race Setup panel: mode, circuit, bike and track code. | **Kapcai 125 Superman.** At its 108 km/h top speed the rider lies flat above the seat with his hands on the bars and his legs trailing behind; the combo banner and marks multiplier show above. |
+| ![Kapcai 125 lifting its front wheel in a wheelie](docs/screenshots/03_kapcai_wheelie.png) | ![Superbike 1000 braking hard into a Wikang stoppie at 120 km/h](docs/screenshots/04_superbike_wikang.png) |
 | **Kapcai 125 wheelie.** Stunt button below the Superman speed lifts the front wheel and starts a combo. | **Superbike 1000 Wikang.** Hard braking from speed pitches the bike onto its front wheel. |
-| ![Sport 250 on a daytime ride at 135 km/h](docs/screenshots/05_day.png) | ![Sport 250 on a night ride with the headlight cone at 175 km/h](docs/screenshots/06_night.png) |
+| ![Sport 250 on a daytime ride at 136 km/h](docs/screenshots/05_day.png) | ![Sport 250 on a night ride with the headlight cone at 175 km/h](docs/screenshots/06_night.png) |
 | **Day ride.** Sport 250 on the circuit with the minimap, floating steering stick and stunt button. | **Night ride.** Dark sky, lit chevron barriers and the bike headlight cone. |
-
-The Kapcai Superman shot (`docs/screenshots/02_kapcai_superman.png`) will be replaced in place once the Superman pose is refined, so its path stays the same.
+| ![Kapcai 125 braking into a Wikang stoppie at 72 km/h](docs/screenshots/07_kapcai_wikang.png) | ![Superbike 1000 doing a Superman stunt at 220 km/h](docs/screenshots/08_superbike_superman.png) |
+| **Kapcai 125 Wikang.** The underbone can wikang too; a hard brake from above about 68 km/h lifts the rear. | **Superbike 1000 Superman.** The same flat Superman pose at 220 km/h, seen from the side as the camera eases out. |
 
 ## Store Assets
 
