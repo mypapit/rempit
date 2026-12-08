@@ -36,6 +36,7 @@ public class Track {
 	private static IMeshContext lampModelMeshContext;
 	private static final Matrix4 lampScaleMat = new Matrix4();
 	private static LegacyModel buildingModel;
+	private static LegacyMaterial trackMaterial;
 	private static final Matrix4 buildingScaleMat = new Matrix4();
 
 	public static void initResource() {
@@ -46,6 +47,7 @@ public class Track {
 		new ObjLoaderSkeletonPatcher().patch(trackModel, trackModelSkeletonMapping);
 		trackModelSkeletonMapping.dispose();
 		StaticModelTextureFilterConfigManager.add(trackModel);
+		trackMaterial = trackModel.getSubMeshes()[0].material;
 		trackModelMeshContext = MeshOptimized.globalStaticMesh.add(trackModel, 16);
 		trackSegHeight = 5;
 		trackScaleFactor = 40;
@@ -63,7 +65,13 @@ public class Track {
 		buildingScaleMat.idt().scale(trackScaleFactor - 1, trackScaleFactor - 1, trackScaleFactor - 1);
 	}
 
+	/** Road and barrier material (one texture atlas, data/track.jpg). */
+	public static LegacyMaterial getTrackMaterial() {
+		return trackMaterial;
+	}
+
 	public static void disposeResource() {
+		trackMaterial = null;
 		if (buildingModel != null) {
 			buildingModel.dispose();
 			buildingModel = null;

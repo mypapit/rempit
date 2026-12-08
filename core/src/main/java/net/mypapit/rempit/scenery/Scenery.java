@@ -69,6 +69,11 @@ public enum Scenery {
 		return assetPrefix == null ? null : "data/scenery/" + assetPrefix + "_hills.jpg";
 	}
 
+	/** Road and barrier atlas with this theme's barrier pattern, or null for the original. */
+	public String trackTexture() {
+		return assetPrefix == null ? null : "data/scenery/" + assetPrefix + "_track.jpg";
+	}
+
 	public String skylineTexture() {
 		return assetPrefix == null ? null : "data/scenery/" + assetPrefix + "_skyline.png";
 	}

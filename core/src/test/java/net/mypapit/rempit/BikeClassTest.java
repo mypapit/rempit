@@ -8,6 +8,7 @@ package net.mypapit.rempit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -19,6 +20,16 @@ class BikeClassTest {
 		assertEquals(BikeClass.KAPCAI_125, BikeClass.fromStoredName("KAPCAI_150"));
 		assertEquals(BikeClass.KAPCAI_125, BikeClass.fromStoredName("Kapcai 150"));
 		assertEquals(BikeClass.KAPCAI_125, BikeClass.fromStoredName("Kapcai 125"));
+	}
+
+	@Test
+	void kapcaiPullsSlowerThanItBrakes() {
+		BikeClass k = BikeClass.KAPCAI_125;
+		assertTrue(k.accelRate < k.brakeRate);
+		for (BikeClass bc : BikeClass.values()) {
+			if (bc != k) assertTrue(k.accelRate < bc.accelRate, bc.name());
+			assertTrue(bc.brakeRate > 0f, bc.name());
+		}
 	}
 
 	@Test

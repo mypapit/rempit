@@ -46,6 +46,8 @@ public class Motorcycle implements ITrackee {
 	protected float engineOutputMin = 20;
 	protected float engineOutputMax = 200;
 	protected float engineOutputAdjust = 50;
+	/** Rate used while braking (meter below zero). Defaults to the throttle rate. */
+	protected float engineBrakeAdjust = 50;
 	protected float shadowScale = 1f;
 
 	public ConfigHelper.BikeClass getBikeClass() {
@@ -372,7 +374,8 @@ public class Motorcycle implements ITrackee {
 		float engineAndBrakeMeter = getEngineAndBrakeMeter();
 		float prevEngineOutput = state.engineOutput;
 		if (!state.isStandBy) {
-			state.engineOutput += this.engineOutputAdjust * delta * engineAndBrakeMeter;
+			float rate = engineAndBrakeMeter >= 0 ? this.engineOutputAdjust : this.engineBrakeAdjust;
+			state.engineOutput += rate * delta * engineAndBrakeMeter;
 			if (state.stuntType == STUNT_WIKANG) state.engineOutput -= StuntTuning.wikangExtraDecel * delta;
 			if (state.engineOutput > engineOutputMax) state.engineOutput = engineOutputMax;
 			if (state.stuntType == STUNT_WIKANG || state.restHold) {

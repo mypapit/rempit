@@ -16,7 +16,7 @@ This is a list of ideas for future work on Rempit! (`net.mypapit.rempit`). Each 
 - Floating Stick: a thumb stick that appears where you touch, now the default steering, with sensitivity from 1 to 10.
 - Speedometer: a larger speed readout with a metric (default) or imperial setting.
 - Announcer: synthesized voice callouts for each stunt and for combos, with four variations per line.
-- Scenery selector (phase 1): a SCENERY row in Race Setup with Auto (follows the circuit), Bandar Lama (original look), Jambatan Pesisir (coastal golden hour, uses `sea.png` as the ground) and Flyover KL (hazy city). Each theme swaps the sky faces, hills ring, skyline ring, ground texture and fog. Textures come from `tools/scenery/gen_scenery.py`. Scenery is cosmetic: ghosts and leaderboards ignore it.
+- Scenery selector (phase 1): a SCENERY row in Race Setup with Auto (follows the circuit), Bandar Lama (original look), Jambatan Pesisir (coastal golden hour, uses `sea.png` as the ground) and Flyover KL (hazy city). Each theme swaps the sky faces, hills ring, skyline ring, ground texture, barrier pattern (red and white kerb blocks for Pesisir, black and white chevrons with a cyan reflector line for Flyover KL) and fog. Textures come from `tools/scenery/gen_scenery.py`. Scenery is cosmetic: ghosts and leaderboards ignore it.
 - Unit tests and CI: JVM tests under `core/src/test/java/`, and a GitHub Actions workflow that runs them, builds the debug APK and checks 16 KB alignment on every push.
 
 ## 1. Gameplay and Modes

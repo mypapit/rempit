@@ -27,6 +27,8 @@ public final class SceneryManager {
 	private static LegacyMaterial hillsMaterial;
 	private static LegacyMaterial skylineMaterial;
 	private static LegacyMaterial groundMaterial;
+	private static LegacyMaterial trackMaterial;
+	private static Texture originalTrack;
 	private static Texture originalHills;
 	private static Texture originalSkyline;
 	private static Texture originalGround;
@@ -48,6 +50,8 @@ public final class SceneryManager {
 		hillsMaterial = BackgroundObjs.getHillsMaterial();
 		skylineMaterial = BackgroundObjs.getSkylineMaterial();
 		groundMaterial = Tile.getGroundMaterial();
+		trackMaterial = Track.getTrackMaterial();
+		originalTrack = trackMaterial != null ? trackMaterial.diffuseTexture : null;
 		originalHills = hillsMaterial != null ? hillsMaterial.diffuseTexture : null;
 		originalSkyline = skylineMaterial != null ? skylineMaterial.diffuseTexture : null;
 		originalGround = groundMaterial != null ? groundMaterial.diffuseTexture : null;
@@ -58,7 +62,8 @@ public final class SceneryManager {
 	public static void disposeResource() {
 		skyMaterials.clear();
 		originalSky.clear();
-		hillsMaterial = skylineMaterial = groundMaterial = null;
+		hillsMaterial = skylineMaterial = groundMaterial = trackMaterial = null;
+		originalTrack = null;
 		originalHills = originalSkyline = originalGround = null;
 		current = Scenery.STREET;
 		initialized = false;
@@ -84,6 +89,9 @@ public final class SceneryManager {
 		}
 		if (groundMaterial != null) {
 			groundMaterial.diffuseTexture = scenery.groundTexture == null ? originalGround : load(scenery.groundTexture);
+		}
+		if (trackMaterial != null) {
+			trackMaterial.diffuseTexture = scenery.trackTexture() == null ? originalTrack : load(scenery.trackTexture());
 		}
 		current = scenery;
 		SkyBox.rebuildPreBloom();

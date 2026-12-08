@@ -61,6 +61,7 @@ public class MainMotorcycle extends Motorcycle {
 		this.bikeClass = bikeClass != null ? bikeClass : ConfigHelper.BikeClass.SUPERBIKE_1000;
 		this.engineOutputMax = this.bikeClass.maxEngineOutput;
 		this.engineOutputAdjust = this.bikeClass.accelRate;
+		this.engineBrakeAdjust = this.bikeClass.brakeRate;
 		float s = this.bikeClass.visualScale;
 		this.shadowScale = s;
 

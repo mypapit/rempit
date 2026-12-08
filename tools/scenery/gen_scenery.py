@@ -13,6 +13,9 @@ Writes, into app/src/main/assets/data/scenery/, for each theme (pesisir, flyover
   <theme>_skyline.png   RGBA atlas for the skyline cylinder (data/buildings.obj),
                         8 cells, one per side of the cylinder
   <theme>_ground.jpg    tiling ground texture under the track (data/tile.obj)
+  <theme>_track.jpg     copy of data/track.jpg with the barrier band repainted:
+                        Pesisir gets red and white kerb blocks, Flyover KL gets
+                        white chevrons on black with a cyan reflector line
 
 The Pesisir (coastal) ground is built from the original data/sea.png: it is made
 seamless and tinted, so the long-unused asset finally gets used.
@@ -379,6 +382,43 @@ def gen_ground(theme):
         save_jpg(np.clip(base, 0, 1), "flyover_ground.jpg")
 
 
+# Barrier band of data/track.jpg as sampled by data/track.obj (image pixels, x0, x1, y0, y1).
+BARRIER = (24, 586, 722, 1003)
+
+
+def gen_barrier(theme):
+    src = np.asarray(Image.open(os.path.join(DATA, "track.jpg")).convert("RGB")).astype(np.float64) / 255
+    out = src.copy()
+    x0, x1, y0, y1 = BARRIER
+    band = src[y0:y1, x0:x1]
+    # Original chevrons: yellow on black. Their brightness per row gives the barrier's
+    # top-to-bottom shading, which the new patterns reuse.
+    # Hue test rather than brightness, so the dim lower half still counts as stripe.
+    yellow = (band[..., 0] > 0.06) & (band[..., 0] - band[..., 2] > 0.5 * band[..., 0])
+    peak = np.where(yellow, band.max(-1), 0).max(1)
+    shade = peak / max(1e-6, peak.max())
+    for i in range(1, len(shade)):  # rows without stripes inherit the row above
+        if shade[i] < 0.05:
+            shade[i] = shade[i - 1]
+    shade = shade[:, None, None]
+    h, w = band.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    if theme == "pesisir":
+        # Red and white kerb blocks, the classic coastal road and bridge marking.
+        white = ((xx // 32) % 2) == 0
+        col = np.where(white[..., None], np.array([0.95, 0.95, 0.92]), np.array([0.82, 0.10, 0.10]))
+        edge = (xx % 32) < 2
+        col = np.where(edge[..., None], col * 0.6, col)
+    else:
+        # Black and white chevrons (JKR flyover style) plus a cyan reflector line.
+        stripe = yellow
+        col = np.where(stripe[..., None], np.array([0.94, 0.95, 0.96]), np.array([0.05, 0.05, 0.06]))
+        line = np.abs(yy - int(h * 0.18)) < 3
+        col = np.where(line[..., None], np.array([0.10, 0.90, 1.00]), col)
+    out[y0:y1, x0:x1] = np.clip(col * shade, 0, 1)
+    save_jpg(out, "%s_track.jpg" % theme, quality=92)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     faces = load_skybox_faces()
@@ -387,6 +427,7 @@ def main():
         gen_hills(theme)
         gen_skyline(theme)
         gen_ground(theme)
+        gen_barrier(theme)
         print("wrote", theme)
 
 

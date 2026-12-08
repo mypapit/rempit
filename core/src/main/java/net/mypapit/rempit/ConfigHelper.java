@@ -39,25 +39,30 @@ public class ConfigHelper {
 
 	public enum BikeClass {
 		// Top speed 72 x 1.5 = 108 km/h, like a real 125 cc underbone. Superman from 82 km/h.
-		KAPCAI_125("Kapcai 125", 0.80f, 72f, 38f, 0.60f, 55f, 1.08f, 1),
-		SPORT_250("Sport 250", 0.90f, 165f, 44f, 0.80f, 96f, 1.12f, 2),
-		SUPERBIKE_1000("Superbike 1000", 1.00f, 200f, 50f, 1.00f, 110f, 1.00f, 0);
+		// Kapcai pulls slower (26) than it brakes (38), so braking and wikang entry are unchanged.
+		KAPCAI_125("Kapcai 125", 0.80f, 72f, 26f, 38f, 0.60f, 55f, 1.08f, 1),
+		SPORT_250("Sport 250", 0.90f, 165f, 44f, 44f, 0.80f, 96f, 1.12f, 2),
+		SUPERBIKE_1000("Superbike 1000", 1.00f, 200f, 50f, 50f, 1.00f, 110f, 1.00f, 0);
 
 		public final String displayName;
 		public final float visualScale;
 		public final float maxEngineOutput;
+		/** Engine output gained per second at full throttle. */
 		public final float accelRate;
+		/** Engine output shed per second at full brake. */
+		public final float brakeRate;
 		public final float scoreMultiplier;
 		public final float supermanThreshold;
 		public final float enginePitchScale;
 		public final int liveryId;
 
-		BikeClass(String displayName, float visualScale, float maxEngineOutput, float accelRate,
+		BikeClass(String displayName, float visualScale, float maxEngineOutput, float accelRate, float brakeRate,
 				float scoreMultiplier, float supermanThreshold, float enginePitchScale, int liveryId) {
 			this.displayName = displayName;
 			this.visualScale = visualScale;
 			this.maxEngineOutput = maxEngineOutput;
 			this.accelRate = accelRate;
+			this.brakeRate = brakeRate;
 			this.scoreMultiplier = scoreMultiplier;
 			this.supermanThreshold = supermanThreshold;
 			this.enginePitchScale = enginePitchScale;

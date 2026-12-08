@@ -54,6 +54,7 @@ class SceneryTest {
 			}
 			assertAsset(s.hillsTexture());
 			assertAsset(s.skylineTexture());
+			assertAsset(s.trackTexture());
 			assertAsset(s.groundTexture);
 		}
 	}
