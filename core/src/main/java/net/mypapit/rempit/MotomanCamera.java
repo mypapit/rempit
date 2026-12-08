@@ -24,6 +24,8 @@ public class MotomanCamera extends PerspectiveCamera implements ITrackee {
 		public float motorcycleEngineOutput = 0;
 		public boolean vanishingPointNeedReset = true;
 		public Vector3 shake = new Vector3();
+		/** 0 = normal chase view, 1 = full Superman side view. */
+		public float supermanView = 0;
 
 		public void copyTo(UpdateState s) {
 			s.lastTrackSegment = lastTrackSegment;
@@ -38,6 +40,7 @@ public class MotomanCamera extends PerspectiveCamera implements ITrackee {
 			s.motorcycleEngineOutput = motorcycleEngineOutput;
 			s.vanishingPointNeedReset = vanishingPointNeedReset;
 			s.shake.set(shake);
+			s.supermanView = supermanView;
 		}
 	}
 
@@ -87,6 +90,10 @@ public class MotomanCamera extends PerspectiveCamera implements ITrackee {
 	private final Vector3 tmpVec5 = new Vector3();
 	private final Vector3 tmpVec6 = new Vector3();
 	private final float shakeRotFactor = 5;
+	private static final float SUPERMAN_CAM_SIDE = 5f;
+	private static final float SUPERMAN_CAM_UP = 2.5f;
+	private static final float SUPERMAN_CAM_CLOSER = 1f;
+	private static final float SUPERMAN_CAM_LOOK_DOWN = 1f;
 
 	public void followMotorcycle(float delta) {
 		if (!motorcycle.state.isCrashed) {
@@ -147,6 +154,14 @@ public class MotomanCamera extends PerspectiveCamera implements ITrackee {
 			final float vanishingPointLookingChangeRate = 0.01f;
 			state.vanishingPointLookingFactor = (1 - vanishingPointLookingChangeRate) * state.vanishingPointLookingFactor + vanishingPointLookingChangeRate * state.vanishingPointLookingFactorTarget;
 
+			// During Superman, ease the camera up and to the right so the plank reads side-on.
+			// From straight behind, legs trailing back toward the camera are foreshortened.
+			boolean superman = motorcycle.state.stuntType == Motorcycle.STUNT_SUPERMAN &&
+					motorcycle.state.stuntPhase == Motorcycle.PHASE_ACTIVE;
+			float supermanViewRate = superman ? 3f : 2f;
+			state.supermanView += ((superman ? 1 : 0) - state.supermanView) * Math.min(1, supermanViewRate * delta);
+			float sv = state.supermanView;
+
 			motorcycle.state.pos.getTranslation(tmpVec);
 			tmpVec.y = 0;
 			tmpVec2.set(0, 1, 0);
@@ -157,8 +172,9 @@ public class MotomanCamera extends PerspectiveCamera implements ITrackee {
 			tmpQua.slerp(tmpQua2, state.vanishingPointLookingFactor).nor();
 			tmpVec.set(state.motorcycleCounterSteeringShift, 5, 0).mul(motorcycle.state.pos);
 			tmpMat2.idt().set(tmpQua).trn(tmpVec);
-			tmpVec.set(0, 0, -(12 + state.distance)).add(tmpVec5).mul(tmpMat2);
-			tmpVec2.set(state.motorcycleCounterSteeringShift, 5, 0).mul(motorcycle.state.pos);
+			tmpVec.set(SUPERMAN_CAM_SIDE * sv, SUPERMAN_CAM_UP * sv, -(12 + state.distance) + SUPERMAN_CAM_CLOSER * sv)
+					.add(tmpVec5).mul(tmpMat2);
+			tmpVec2.set(state.motorcycleCounterSteeringShift, 5 - SUPERMAN_CAM_LOOK_DOWN * sv, 0).mul(motorcycle.state.pos);
 
 			position.set(tmpVec);
 			tmpMat2.idt().rotate(0, 0, 1, state.shakeRot * state.shakeness * shakeRotFactor);
@@ -179,6 +195,7 @@ public class MotomanCamera extends PerspectiveCamera implements ITrackee {
 			state.shakeness = 0;
 			state.distance = 0;
 			state.motorcycleEngineOutput = 0;
+			state.supermanView = 0;
 		}
 	}
 

@@ -399,20 +399,19 @@ public class Rider implements ITrackee {
 		rotMatrix(standByPose.matLegUpperL, standByPose.matLegUpperR, 45, 15, 0);
 		rotMatrix(standByPose.matLegLowerL, standByPose.matLegLowerR, -90, 0, 0);
 
-		// Superman: the rider planks on top of the bike. Hands stay on the bars, and head,
-		// torso and straight legs form one flat line over the tank, seat and tail.
+		// Superman: a flat plank. The hips lift about one unit clear of the seat (the rider is
+		// anchored at ridePos, which scales with each bike), and the torso is horizontal with
+		// the head up. The hands stay on the bars and the legs are straight and together,
+		// trailing level behind the tail. The chase camera eases to a raised side view while
+		// the stunt is active (MotomanCamera) so the plank does not foreshorten.
 		supermanPose.idt();
-		// The chase camera sits behind the bike, so legs flat along the bike are almost invisible
-		// from there. Lift the body off the seat and kick the legs up and back in a narrow V:
-		// they stay behind the rider (a real Superman) yet show above the tail from behind.
-		supermanPose.matHip.translate(0, 1.25f, -0.9f);
-		rotMatrix(supermanPose.matHip, 52, 0, 0);
-		rotMatrix(supermanPose.matChest, -3, 0, 0);
-		rotMatrix(supermanPose.matHead, -72, 0, 0);
-		rotMatrix(supermanPose.matArmUpperL, supermanPose.matArmUpperR, -62, 8, 0);
-		rotMatrix(supermanPose.matArmLowerL, supermanPose.matArmLowerR, -8, 0, 0);
-		rotMatrix(supermanPose.matLegUpperL, supermanPose.matLegUpperR, 110, 0, 8);
-		rotMatrix(supermanPose.matLegLowerL, supermanPose.matLegLowerR, -100, 0, 0);
+		supermanPose.matHip.translate(0, 1.8f, -1.0f);
+		rotMatrix(supermanPose.matHip, 50, 0, 0);
+		rotMatrix(supermanPose.matHead, -62, 0, 0);
+		rotMatrix(supermanPose.matArmUpperL, supermanPose.matArmUpperR, -45, 4, 0);
+		rotMatrix(supermanPose.matArmLowerL, supermanPose.matArmLowerR, -5, 0, 0);
+		rotMatrix(supermanPose.matLegUpperL, supermanPose.matLegUpperR, 98, -4, 0);
+		rotMatrix(supermanPose.matLegLowerL, supermanPose.matLegLowerR, -110, 0, 0);
 	}
 
 	public static void disposeResource() {
