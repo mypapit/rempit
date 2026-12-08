@@ -2,6 +2,7 @@
 .gradle/
 **/build/
 local.properties
+app/release/
 
 # Android Studio / IntelliJ local state (keep shared .idea config & runConfigurations tracked)
 *.iml
