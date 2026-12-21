@@ -12,10 +12,11 @@ Writes, into app/src/main/assets/data/scenery/, for each theme (pesisir, flyover
   <theme>_hills.jpg     texture for the distant hills ring (data/hills.obj)
   <theme>_skyline.png   RGBA atlas for the skyline cylinder (data/buildings.obj),
                         8 cells, one per side of the cylinder
+  <theme>_lights.png    RGB window light maps, including street_lights.png for Bandar Lama
   <theme>_ground.jpg    tiling ground texture under the track (data/tile.obj)
   <theme>_track.jpg     copy of data/track.jpg with the barrier band repainted:
                         Pesisir gets red and white kerb blocks, Flyover KL gets
-                        white chevrons on black with a cyan reflector line
+                        new asphalt and white chevrons on black with a cyan reflector line
 
 The Pesisir (coastal) ground is built from the original data/sea.png: it is made
 seamless and tinted, so the long-unused asset finally gets used.
@@ -168,9 +169,9 @@ THEMES = {
         mid=(0.46, 0.55, 0.78),
         horizon=(1.00, 0.72, 0.48),
         below=(0.93, 0.70, 0.55),
-        sun_dir=(0.55, 0.10, -0.83),
+        sun_dir=(0.55, 0.17, 0.83),  # Match SkyBox.sunDirectionView and the +Z starting straight.
         sun_color=(1.00, 0.80, 0.50),
-        sun_glow=1.1,
+        sun_glow=0.58,  # Leave headroom for the real-time solar corona.
         cloud_lit=(1.00, 0.78, 0.62),
         cloud_shadow=(0.45, 0.40, 0.55),
         cloud_cover=0.52,
@@ -281,20 +282,59 @@ def _draw_rect(img, x0, x1, y0, y1, rgba):
         img[y0:y1, x0:x1] = rgba
 
 
-def _tower(img, rng, x, w, top, base, facade, lit_windows):
-    """A tower with a window grid. Bright window cells line up with the night shader grid."""
+WARM = [(1., .58, .24), (1., .78, .45), (1., .90, .70)]
+OFFICE = [(.53, .80, 1.), (.76, .92, 1.), (.86, .87, 1.)]
+
+
+def gen_street_lights():
+    """Place apartment windows inside the original white, blue and teal walls."""
+    rgba = np.asarray(Image.open(os.path.join(DATA, "buildings.png")).convert("RGBA"))
+    r, g, b, alpha = rgba.astype(float).transpose(2, 0, 1)
+    wall = (alpha > 235) & ((b > 175) | ((r == g) & (g == b) & (r >= 115)) | ((b > 90) & (g > 120) & (r < 90)))
+    lights = np.zeros((*wall.shape, 3))
+    rng = _rng(1977)
+    for y in range(3, wall.shape[0] - 4, 8):
+        for x in range(2, wall.shape[1] - 5, 7):
+            # Leave space around the window so it cannot cross a roof, tree or gap.
+            if not wall[y:y+4, x:x+4].all() or rng.random() > .54:
+                continue
+            palette = WARM if rng.random() < .89 else OFFICE
+            lights[y:y+4, x:x+4] = rng.choice(palette) * rng.uniform(.54, 1.)
+    # The gold landmark has its own soft architectural floodlighting.
+    tower = (alpha > 235) & (r > 145) & (g > 125) & (b < .55 * g)
+    lights[tower] = (.82, .47, .09)
+    save_png(lights, "street_lights.png")
+
+
+def _tower(img, rng, x, w, top, base, facade, lit_windows, lights, night, city):
+    """Use an independent random stream for lights to preserve the daytime skyline."""
+    _draw_rect(lights, x, x + w, top, base, (0, 0, 0))
+    office = city and night.random() < .64
+    palette = OFFICE if office else WARM
+    tint = night.choice(palette)
     _draw_rect(img, x, x + w, top, base, facade + (1.0,))
     win = np.array(facade) * 0.55 + np.array([0.20, 0.24, 0.30]) * 0.45
     step_x = max(3, int(w / max(2, int(w / 6))))
     for wy in range(int(top) + 4, int(base) - 3, 5):
+        # Offices light up in groups of floors, apartments room by room.
+        occupancy = (.82 if night.random() < .58 else .15) if office else (.48 if city else .32)
         for wx in range(int(x) + 2, int(x + w) - 2, step_x):
             c = win if rng.random() > 0.25 else np.array(lit_windows)
-            _draw_rect(img, wx, wx + max(1, step_x - 2), wy, wy + 3, tuple(c) + (1.0,))
+            end = wx + max(1, step_x - 2)
+            _draw_rect(img, wx, end, wy, wy + 3, tuple(c) + (1.0,))
+            if night.random() < occupancy:
+                color = tint if office else night.choice(palette)
+                _draw_rect(lights, wx, end, wy, wy + 3, color * night.uniform(.65, 1.))
+    if city and base - top > 125:
+        trim = (.15, .78, 1.) if office else (1., .62, .22)
+        _draw_rect(lights, x + 1, x + w - 1, top + 1, top + 3, trim)
 
 
 def gen_skyline(theme):
     size = 1024
     img = np.zeros((size, size, 4))
+    lights = np.zeros((size, size, 3))
+    night = _rng(901 if theme == "flyover" else 902)
     rng = _rng(7 if theme == "pesisir" else 9)
     for ci, (u0, u1, v0, v1) in enumerate(SKYLINE_CELLS):
         x0, x1 = u0 * size, u1 * size
@@ -309,7 +349,7 @@ def gen_skyline(theme):
                     w = rng.uniform(14, 34)
                     h = cell_h * rng.uniform(0.10, 0.32)
                     facade = tuple(np.array([0.62, 0.55, 0.55]) * rng.uniform(0.8, 1.05))
-                    _tower(img, rng, x, w, base - h, base, facade, (0.95, 0.85, 0.6))
+                    _tower(img, rng, x, w, base - h, base, facade, (0.95, 0.85, 0.6), lights, night, False)
                     x += w + rng.uniform(0, 4)
                 else:
                     x += rng.uniform(10, 45)
@@ -337,12 +377,16 @@ def gen_skyline(theme):
                 h = cell_h * (rng.uniform(0.6, 0.92) if tall else rng.uniform(0.18, 0.55))
                 tone = rng.uniform(0.75, 1.0)
                 facade = tuple(np.array(rng.choice([[0.70, 0.74, 0.80], [0.78, 0.76, 0.70], [0.58, 0.66, 0.74]])) * tone)
-                _tower(img, rng, x, w, base - h, base, facade, (1.0, 0.86, 0.55))
+                _tower(img, rng, x, w, base - h, base, facade, (1.0, 0.86, 0.55), lights, night, True)
                 if tall and rng.random() < 0.6:
                     sx = x + w / 2
+                    tip = base - h - cell_h * 0.08
+                    _draw_rect(lights, sx - 1, sx + 1, tip, tip + 4, (1., .05, .025))
                     _draw_rect(img, sx - 1, sx + 1, base - h - cell_h * 0.08, base - h, facade + (1.0,))
                 x += w + rng.uniform(-4, 3)
     save_png(img, "%s_skyline.png" % theme)
+    lights[img[..., 3] == 0] = 0
+    save_png(lights, "%s_lights.png" % theme)
 
 
 # ---------------------------------------------------------------- ground
@@ -386,6 +430,29 @@ def gen_ground(theme):
 BARRIER = (24, 586, 722, 1003)
 
 
+def flyover_asphalt(out):
+    # Road UV rectangle in track.obj. Repeat lengthwise, with a padded edge for filtering.
+    y, x = np.mgrid[18:668, 37:686]
+    u, v = (x - 47.43) / 628.34, (y - 28.23) / 628.34
+    rng = np.random.default_rng(125)
+    grain = rng.normal(0, .035, (628, 649))[(y - 28) % 628, x - 37]
+    phase = 2 * np.pi * v
+    rolling = value_noise3(np.stack((u*14, np.sin(phase)*2, np.cos(phase)*2), -1), 87)
+    lane = np.abs((u * 3 + .5) % 1 - .5)
+    wheel_paths = np.exp(-((lane - .26) / .072)**2)
+    tone = .30 + grain + .045 * (rolling - .5) - .024 * wheel_paths
+    pavement = tone[..., None] * np.array([.94, .98, 1.04])
+    # Three lanes with dashed paint, solid shoulders and amber reflective studs.
+    divider = (lane < .014) & (u > .1) & (u < .9)
+    edge = abs(abs(u - .5) - .461) < .005
+    paint = edge | (divider & ((v * 8 + .25) % 1 < .48))
+    pavement[paint] = (.91 + grain[paint, None]) * np.array([1, 1, .97])
+    studs = divider & (abs((v * 8 + .25) % 1 - .74) < .023)
+    pavement[studs] = (1, .72, .19)
+    shade = .56 + .44 * smoothstep(0, .09, np.minimum(u, 1-u))
+    out[18:668, 37:686] = np.clip(pavement * shade[..., None], 0, 1)
+
+
 def gen_barrier(theme):
     src = np.asarray(Image.open(os.path.join(DATA, "track.jpg")).convert("RGB")).astype(np.float64) / 255
     out = src.copy()
@@ -410,6 +477,7 @@ def gen_barrier(theme):
         edge = (xx % 32) < 2
         col = np.where(edge[..., None], col * 0.6, col)
     else:
+        flyover_asphalt(out)
         # Black and white chevrons (JKR flyover style) plus a cyan reflector line.
         stripe = yellow
         col = np.where(stripe[..., None], np.array([0.94, 0.95, 0.96]), np.array([0.05, 0.05, 0.06]))
@@ -421,6 +489,7 @@ def gen_barrier(theme):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
+    gen_street_lights()
     faces = load_skybox_faces()
     for theme in ("pesisir", "flyover"):
         gen_sky(theme, faces)

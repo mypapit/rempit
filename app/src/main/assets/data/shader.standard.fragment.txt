@@ -6,6 +6,7 @@ in vec2 v_texCoord0;
 in vec3 v_viewPos;
 
 uniform sampler2D diffuseTexture;
+uniform sampler2D uWindowLights;
 uniform vec4 ambientColor;
 uniform vec4 diffuseColor;
 uniform vec4 specularColor;
@@ -13,6 +14,8 @@ uniform vec4 shininessColor;
 uniform bool isNoLightEffect;
 
 uniform float uNightFactor;
+uniform vec3 uLampTint;
+uniform highp vec3 uSunView;
 uniform int uEmissiveMode;
 uniform int uBikeLivery;
 uniform float uGhost;
@@ -32,6 +35,15 @@ float starHash(vec2 p) {
 
 void main()
 {
+	if (uEmissiveMode == 7) {
+		float r2 = dot(v_texCoord0, v_texCoord0);
+		float halo = 0.92 * exp(-95.0 * r2) + 0.25 * exp(-5.5 * r2);
+		float fade = exp(-uFogDensity * length(v_viewPos) * 2.0);
+		vec3 glow = uLampTint * halo * fade;
+		outColor = vec4(glow, 0.0);
+		outEmissive = vec4(glow * 0.65, 0.0);
+		return;
+	}
 	vec4 texColor = texture(diffuseTexture, v_texCoord0);
 	vec3 origTexRgb = texColor.rgb;
 	float luma = dot(origTexRgb, vec3(0.299, 0.587, 0.114));
@@ -76,6 +88,15 @@ void main()
 		litColor = mix(texColor.rgb, nightSky, uNightFactor);
 		float dayGlow = max(0.0, luma - 0.78) * 0.25 * (1.0 - uNightFactor);
 		emissive = texColor.rgb * dayGlow + stars * uNightFactor * 0.65;
+		if (dot(uSunView, uSunView) > 0.5) {
+			highp vec3 ray = normalize(v_viewPos);
+			float radius = length(ray - uSunView);
+			float core = 1.0 - smoothstep(0.027, 0.042, radius);
+			float halo = exp(-radius * 7.5);
+			vec3 gold = vec3(1.0, 0.54, 0.18);
+			litColor = mix(litColor + gold * halo * 0.32, vec3(1.0, 0.98, 0.85), core);
+			emissive += gold * (core + halo * 0.46);
+		}
 		outColor = vec4(litColor, texColor.a);
 		outEmissive = vec4(emissive, 1.0);
 		return;
@@ -100,19 +121,33 @@ void main()
 				vec3 beamLit = texColor.rgb * headlight * (1.0 + 0.95 * retro);
 				litColor = mix(texColor.rgb, nightBase + beamLit, uNightFactor);
 				emissive = texColor.rgb * retro * (0.28 + 0.45 * spotCone * spotAtten) * uNightFactor;
+				// Each segment has a pair of lamps at its midpoint. Fade light into the lane.
+				if (v_texCoord0.y < 0.65 && uLampTint.r > 0.0) {
+					vec2 road = (v_texCoord0 - vec2(0.353125, 0.334375)) / 0.306808;
+					vec2 offset = vec2(1.10 - abs(road.x), road.y);
+					float pool = exp(-2.9 * dot(offset, offset));
+					litColor += uLampTint * texColor.rgb * pool * (0.97 + 0.32 * retro) * uNightFactor;
+					emissive += uLampTint * pool * retro * 0.23 * uNightFactor;
+				}
 			} else if (uEmissiveMode == 2) {
 				float lampBulb = smoothstep(0.45, 0.72, luma) * smoothstep(0.10, 0.35, texColor.b);
 				vec3 nightLamp = mix(texColor.rgb * vec3(0.10, 0.12, 0.18), vec3(1.0, 0.84, 0.48) * 1.35, lampBulb);
 				litColor = mix(texColor.rgb, nightLamp + texColor.rgb * headlight * 0.35, uNightFactor);
 				emissive = vec3(1.0, 0.78, 0.36) * lampBulb * 1.45 * uNightFactor;
+				if (uLampTint.r > 0.0) {
+					// The underside occupies a separate UV island from the pole and housing.
+					float lens = step(0.28, v_texCoord0.x) * step(0.40, v_texCoord0.y);
+					litColor = mix(litColor, mix(uLampTint, vec3(1.0), 0.58), lens * uNightFactor);
+					emissive = uLampTint * lens * uNightFactor;
+				}
 			} else if (uEmissiveMode == 5) {
-				vec2 winCell = fract(v_texCoord0 * vec2(96.0, 96.0));
-				float winRect = step(0.28, winCell.x) * step(winCell.x, 0.68) * step(0.32, winCell.y) * step(winCell.y, 0.68);
-				float winRand = step(0.58, starHash(floor(v_texCoord0 * vec2(96.0, 96.0))));
-				float winMask = smoothstep(0.55, 0.82, luma) * winRect * winRand;
-				vec3 nightCity = mix(texColor.rgb * vec3(0.05, 0.07, 0.14), vec3(1.0, 0.82, 0.44), winMask * 0.85);
-				litColor = mix(texColor.rgb, nightCity, uNightFactor);
-				emissive = vec3(1.0, 0.78, 0.38) * (winMask * 0.75 * uNightFactor);
+				// The light map follows each facade, including the skyline cutouts.
+				vec3 windows = texture(uWindowLights, v_texCoord0).rgb;
+				vec3 wall = texColor.rgb * vec3(0.065, 0.085, 0.16);
+				// Recover the brightness of small windows averaged together by mipmapping.
+				vec3 light = windows * (1.68 - 0.55 * max(windows.r, max(windows.g, windows.b)));
+				litColor = mix(texColor.rgb, wall + light, uNightFactor);
+				emissive = light * (1.25 * uNightFactor);
 			} else if (uEmissiveMode == 6) {
 				// Neon signboards: saturated bright pixels glow, the rest goes dark like any prop.
 				float maxN = max(texColor.r, max(texColor.g, texColor.b));
@@ -172,5 +207,6 @@ void main()
 	}
 
 	outColor = vec4(litColor, texColor.a);
-	outEmissive = vec4(emissive, 1.0);
+	// Transparent skyline texels must not erase the sky's glow behind them.
+	outEmissive = vec4(emissive, uEmissiveMode == 5 ? texColor.a : 1.0);
 }

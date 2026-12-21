@@ -12,6 +12,25 @@ import org.junit.jupiter.api.Test;
 
 class StuntComboTest {
 	@Test
+	void tinyWheeliesCannotFarmMarksOrRefreshAChain() {
+		StuntCombo c = new StuntCombo();
+		c.onStuntStart();
+		c.addPoints(1);
+		assertEquals(true, c.onWheelieLanded());
+		c.update(2f);
+		for (int i = 0; i < 10; i++) {
+			c.onStuntStart();
+			c.addPoints(.8f);
+			assertEquals(false, c.onWheelieLanded());
+		}
+		assertEquals(1, c.getChain());
+		assertEquals(1, c.getPending());
+		c.update(.51f);
+		assertEquals(1, c.getBanked());
+		assertEquals(0, c.getChain());
+	}
+
+	@Test
 	void singleStuntBanksAtOneTimes() {
 		StuntCombo c = new StuntCombo();
 		c.onStuntStart();

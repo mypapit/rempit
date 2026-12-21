@@ -45,7 +45,7 @@ public class BulletVerifyHarness {
 		bulletWorld.updateRiderTransform(rPos);
 
 		Gdx.app.log("REMPIT_BULLET",
-				"head_on_ok=" + headOnOk
+				"bike=" + motorcycle.getBikeClass().name() + " head_on_ok=" + headOnOk
 				+ " glancing_ok=" + glancingOk
 				+ " low_speed_ok=" + lowSpeedOk
 				+ " fps_determinism_ok=" + fpsDeterminismOk
@@ -74,8 +74,9 @@ public class BulletVerifyHarness {
 		motorcycle.state.pos.getTranslation(p);
 		motorcycle.state.pos.idt().trn(-33f, 0f, p.z).rotate(0f, 1f, 0f, -90f);
 		motorcycle.go();
-		motorcycle.state.engineOutput = 200f;
-		motorcycle.state.bikeVelo.set(-200f / 60f, 0f, 0f);
+		float speed = motorcycle.getBikeClass().maxEngineOutput;
+		motorcycle.state.engineOutput = speed;
+		motorcycle.state.bikeVelo.set(-speed / 60f, 0f, 0f);
 		bulletWorld.updateBikeTransform(motorcycle.state.pos);
 
 		boolean stayedInside = true;
@@ -103,9 +104,10 @@ public class BulletVerifyHarness {
 		// Place near right wall (x = +40) angled +12 deg into wall
 		motorcycle.state.pos.idt().trn(36.5f, 0f, 30f).rotate(0f, 1f, 0f, 12f);
 		motorcycle.go();
-		motorcycle.state.engineOutput = 80f;
+		float speed = Math.min(80f, motorcycle.getBikeClass().maxEngineOutput);
+		motorcycle.state.engineOutput = speed;
 		float rad = (float) Math.toRadians(12.0);
-		motorcycle.state.bikeVelo.set((float) Math.sin(rad) * 80f / 60f, 0f, (float) Math.cos(rad) * 80f / 60f);
+		motorcycle.state.bikeVelo.set((float) Math.sin(rad) * speed / 60f, 0f, (float) Math.cos(rad) * speed / 60f);
 		bulletWorld.updateBikeTransform(motorcycle.state.pos);
 
 		boolean stayedInside = true;

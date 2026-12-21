@@ -37,6 +37,15 @@ Install the debug APK on an Android device connected over ADB (`adb install -r a
 
 Harness runs never record or show a ghost.
 
+Run both collision and stunt checks for each of `KAPCAI_125`, `SPORT_250` and `SUPERBIKE_1000`. For example, use the following commands for the Kapcai. Wait for the summary before starting another run. The `-S` flag restarts the activity so it reads the new extras.
+
+```sh
+adb shell am start -S -n net.mypapit.rempit/.MainActivity --ez stunt_verify true --es bike_class KAPCAI_125
+adb logcat --pid="$(adb shell pidof net.mypapit.rempit)" -s REMPIT_STUNT REMPIT_STUNT_DETAIL
+```
+
+Repeat with `bullet_verify` and the `REMPIT_BULLET` and `REMPIT_BULLET_DETAIL` tags. Compare the reported bike, recovery and determinism results with the [handling measurements](BIKE_HANDLING_PLAN.md).
+
 ## 4. Physical Device Checklist
 
 Emulators for API 36/37 do not boot on every host, so check these items on a real Android device:
@@ -54,7 +63,7 @@ Then, on a device with the debug APK installed:
 
 1. Title menu: REMPIT! logo, RIDE! button and the Race Setup panel. Cycle Mode, Circuit and Bike with `<` `>`; the blurred backdrop track changes with the circuit. Text must not clip on 20:9 screens or around the camera cutout.
 2. Track code: CHANGE opens the code screen. Type `228309`, LOCK IN and ride. The race must load in under 1 s.
-3. Circuits: ride Classic Circuit, Highway Sprint, Touge Hairpins, Stunt Strip and GP Circuit once each. GP Circuit should feel like a race track: a main straight, then 90 degree corners, hairpins and chicanes joined by straights. Barriers, lamps and the minimap must match each layout.
+3. Circuits: ride Classic Circuit, Highway Sprint, Touge Hairpins, Stunt Strip, GP Circuit and City Circuit once each. City Circuit should have straight city blocks, gentle bends and Flyover KL scenery on Auto. GP Circuit should feel like a race track: a main straight, then 90 degree corners, hairpins and chicanes joined by straights. Barriers, lamps and the minimap must match each layout.
 4. Combo: chain a Wheelie then a Superman within 2.5 s and confirm `x2 COMBO`; crash with an open combo and confirm `BAIL! -N`.
 5. Rev bar: the gear number climbs from 1 to 6, and the segments fill and flash at the shift point.
 6. Time Attack: the clock shows `TIME`, a crash adds 3 s, the finish shows the big time, and a second run on the same code shows `PB`.
@@ -69,3 +78,25 @@ Then, on a device with the debug APK installed:
 15. Speedometer and units: the speed at top right is a large number with KM/H under it. Settings > Speed Units switches to Imperial (MPH) and back; Metric is the default. Kapcai 125 tops out near 108 km/h.
 16. Announcer voice: Superman, Wheelie and Wikang each call out their name when the stunt starts, and a second stunt in a chain calls "Combo!" with a long echo. Each line has 4 variations picked at random, never the same one twice in a row. Settings > Announcer Voice turns it off. The voices are synthetic (eSpeak NG); check that they are clear and not too loud.
 17. Re-run the harnesses in section 3, especially `stunt_verify`.
+
+## Blender models and short stunt runs
+
+Regenerate the detailed bodies, sport wheels and rider with
+`blender -b -t 2 --python-exit-code 1 -P tools/models/detail_blender.py`.
+Run this after regenerating the base Kapcai with `tools/models/gen_kapcai.py`.
+The rider uses UVs to select joints, so check helmet, shoulders and knee sliders during tricks.
+
+- Compare Stunt Show with Time Attack on each circuit. Stunt Show targets a quarter of the distance, rounded to whole road segments. The deterministic verification harness keeps its original course.
+- Check Kapcai exhaust at idle and accelerating. Expect 8 and up to 44 wisps per second respectively, halved on Low.
+- In Flyover KL, check adjacent billboards for different ads and watch one stationary for 24 seconds. Both sides should cycle through Nasi Lemak, Teh Tarik Turbo, Roti Canai 4X4 and Kaya Pay Later, with neon glow at night.
+
+## Bike selector and lighting
+
+Rebuild the transparent selector pictures after a model change with
+`blender -b -t 4 --python-exit-code 1 -P tools/models/capture_selector.py`.
+
+- Cycle all three bikes above RIDE! and check the red, green and blue models. Top speed, gain in speed per second at full throttle, and stunt multiplier should update together. Switch units in Settings and check the speed and acceleration again.
+- At night, check for cool lamps on Flyover KL and warm lamps on Bandar Lama. The halos should stay on the bulbs through turns. Compare KL’s fresh asphalt and reflectors against the old street surface.
+- On Jambatan Pesisir during Day Ride, turn toward the low sun. Check the ray burst and lens reflections while turning, including when a palm crosses the sun. Check that the flare disappears at night and when facing away.
+
+- In Night Ride, check the warm apartment windows and gold landmark in Bandar Lama, office floors and illuminated tower crowns in Flyover KL, and scattered waterfront lights in Pesisir. Switch scenery while staying in Night Ride, then switch to Day Ride. Check for lights on trees or in the sky and verify that daytime facades return. Regenerate the three light maps with `python3 tools/scenery/gen_scenery.py`.

@@ -42,6 +42,8 @@ public final class TrackProps {
 		}
 	}
 
+	private static final float[] signOffsets = new float[COPIES * 2];
+	private static int adPhase;
 	private static Prop palm, boat, flyover, sign;
 	private static final Matrix4 scaleMat = new Matrix4();
 
@@ -88,6 +90,7 @@ public final class TrackProps {
 		shader = s;
 		camera = c;
 		scenery = SceneryManager.current();
+		adPhase = (int) (com.badlogic.gdx.utils.TimeUtils.millis() / 6000L) & 3;
 	}
 
 	/** Flushes every partly filled batch. Call once at the end of a track render pass. */
@@ -122,6 +125,10 @@ public final class TrackProps {
 			// An elevated deck that follows the road on the left, and signboards on the right.
 			place(flyover, segMat, -2.3f, 0f, or);
 			if ((segIndex & 1) == 0) {
+				// One board every two segments. Keep the artwork tied to the road as batches change.
+				int tile = (segIndex / 2 + adPhase) & 3;
+				signOffsets[2 * sign.n] = (tile & 1) * 0.5f;
+				signOffsets[2 * sign.n + 1] = (tile >> 1) * 0.25f;
 				place(sign, segMat, 1.55f, jitter(h, 7) * 0.3f, or + 180f - 30f);
 			}
 			break;
@@ -149,6 +156,7 @@ public final class TrackProps {
 		for (int i = 0; i < p.n; ++i) System.arraycopy(p.mats[i].val, 0, p.flat, i * 16, 16);
 		shader.setUniformi("uEmissiveMode", p.emissiveMode);
 		shader.setUniformMatrix4fv("skeletonmat", p.flat, 0, p.n * 16);
+		if (p == sign) shader.setUniform2fv("uSignOffset[0]", signOffsets, 0, p.n * 2);
 		p.mesh.render(shader, p.n);
 		p.n = 0;
 	}

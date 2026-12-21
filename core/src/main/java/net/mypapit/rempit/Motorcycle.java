@@ -327,12 +327,13 @@ public class Motorcycle implements ITrackee {
 		float rotAngle = 0;
 		final float leanToRotFactor = 2f;
 
-		final float counterSteeringLeanInc = 90;
+		// Use actual speed fraction, including the idle crawl. Both input paths share this rate.
+		float leanRate = 90f * bikeClass.handling.steeringResponse(state.engineOutput / engineOutputMax);
 		final float counterSteeringAffectRotAngleFactor = 1 / 5f;
 		float counterSteeringMeter = getCounterSteeringMeter() * getStuntSteeringScale();
 		float counterSteeringTractionFactor = (state.frontTraction <= 0 && state.backTraction <= 0) ? 0 : 1;
 		float counterSteeringRiderStrengthFactor = 3 / 4f + rider.getStrength() * 1 / 4f;
-		float counterSteeringLean = delta * counterSteeringMeter * counterSteeringLeanInc * counterSteeringTractionFactor * counterSteeringRiderStrengthFactor;
+		float counterSteeringLean = delta * counterSteeringMeter * leanRate * counterSteeringTractionFactor * counterSteeringRiderStrengthFactor;
 		float counterSteeredLeanAngle = state.leanAngle + counterSteeringLean;
 		if (counterSteeredLeanAngle < -leanAngleMax) counterSteeredLeanAngle = -leanAngleMax;
 		if (counterSteeredLeanAngle > leanAngleMax) counterSteeredLeanAngle = leanAngleMax;
@@ -351,14 +352,13 @@ public class Motorcycle implements ITrackee {
 		state.pos.translate(massCenterShift * delta, 0, 0);
 
 		float leanPressureForceRatio = 0.8f + 0.2f * (Math.abs(state.leanAngle) / 90);
-		final float leanAnglePressure = 90;
 		final float leanAnglePressEpsilon = 10;
 		float leanMeter = getLeanMeter();
 		float leanRiderStrengthFactor = 2 / 3f + rider.getStrength() * 1 / 3f;
 		if ((state.leanAngle >= -leanAnglePressEpsilon && state.leanAngle <= leanAnglePressEpsilon) ||
 			(state.leanAngle >= 0 && leanMeter > 0) ||
 			(state.leanAngle <= 0 && leanMeter < 0))
-			state.leanAngle += delta * leanPressureForceRatio * leanAnglePressure * leanMeter * leanRiderStrengthFactor;
+			state.leanAngle += delta * leanPressureForceRatio * leanRate * leanMeter * leanRiderStrengthFactor;
 		if (state.leanAngle < -leanAngleMax) { state.leanAngle = -leanAngleMax; isOverLean = true; }
 		if (state.leanAngle > leanAngleMax) { state.leanAngle = leanAngleMax; isOverLean = true; }
 
@@ -613,7 +613,7 @@ public class Motorcycle implements ITrackee {
 
 		state.latestCounterSteeringPositionShift = massCenterShift;
 
-		state.isTouchingGround = isOverLean || state.leanAngle >= leanAngleMaxWhenRunning;
+		state.isTouchingGround = isOverLean || Math.abs(state.leanAngle) >= leanAngleMaxWhenRunning;
 	}
 
 	public void reset() {
@@ -706,8 +706,7 @@ public class Motorcycle implements ITrackee {
 
 	private float getStuntSteeringScale() {
 		if (state.stuntType == STUNT_WHEELIE) {
-			float k = Math.min(1f, Math.abs(state.stuntPitch) / StuntTuning.wheelieMaxPitch);
-			return 1f - (1f - StuntTuning.wheelieSteeringScale) * k;
+			return bikeClass.handling.wheelieSteering(state.stuntPitch);
 		}
 		if (state.stuntType == STUNT_SUPERMAN && state.stuntPhase == PHASE_ACTIVE)
 			return StuntTuning.supermanSteeringScale;
@@ -831,18 +830,20 @@ public class Motorcycle implements ITrackee {
 					state.stuntPhase = PHASE_RECOVER;
 				} else {
 					float target = StuntTuning.wheelieMaxPitch * (0.6f + 0.4f * strength);
-					state.stuntPitch = approach(state.stuntPitch, target, StuntTuning.wheeliePitchUpRate * delta);
+					state.stuntPitch = approach(state.stuntPitch, target, bikeClass.handling.wheelieLiftRate * delta);
 					rider.setStrength(Math.max(0, strength - StuntTuning.wheelieStrengthDrain * delta));
 					addStuntScore(StuntTuning.wheelieScoreRate * factor * delta * (state.stuntPitch / StuntTuning.wheelieMaxPitch));
 					if (persist) maxWheeliePitch = Math.max(maxWheeliePitch, state.stuntPitch);
 				}
 			}
 			if (state.stuntPhase == PHASE_RECOVER) {
-				state.stuntPitch = approach(state.stuntPitch, 0, StuntTuning.wheeliePitchDownRate * delta);
+				state.stuntPitch = approach(state.stuntPitch, 0, bikeClass.handling.wheelieRecoveryRate * delta);
 				if (state.stuntPitch <= 0.01f) {
 					state.stuntPitch = 0;
-					if (persist) { combo.onStuntLanded(); if (combo.getChain() >= 2) sfx.playAnnouncer(Announcer.Line.COMBO); }
-					showStuntEvent(landedText("WHEELIE"));
+					if (persist && combo.onWheelieLanded()) {
+						if (combo.getChain() >= 2) sfx.playAnnouncer(Announcer.Line.COMBO);
+						showStuntEvent(landedText("WHEELIE"));
+					}
 					endStunt();
 				}
 			}

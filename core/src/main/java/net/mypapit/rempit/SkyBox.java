@@ -14,6 +14,8 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.TextureData;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.math.Vector3;
+import net.mypapit.rempit.scenery.Scenery;
 
 public class SkyBox {
 	private static LegacyModel model;
@@ -93,7 +95,9 @@ public class SkyBox {
 				matBloomed.diffuseTexture.dispose();
 			}
 			Texture newTex = new Texture(m2, false);
-			newTex.setFilter(matBlooming.diffuseTexture.getMinFilter(), matBlooming.diffuseTexture.getMagFilter());
+			// This generated face has no mip chain. A mipmap min filter samples black on GLES.
+			Texture.TextureFilter filter = matBlooming.diffuseTexture.getMagFilter();
+			newTex.setFilter(filter, filter);
 			newTex.setWrap(matBlooming.diffuseTexture.getUWrap(), matBlooming.diffuseTexture.getVWrap());
 			matBloomed.diffuseTexture = newTex;
 			m2.dispose();
@@ -123,6 +127,12 @@ public class SkyBox {
 	}
 
 	private final Matrix4 tmpMat = new Matrix4();
+	private final Vector3 sunView = new Vector3();
+
+	/** Same direction used by gen_scenery.py for the Pesisir sky faces. */
+	public Vector3 sunDirectionView(Camera camera) {
+		return sunView.set(.55f, .17f, .83f).nor().rot(camera.view);
+	}
 
 	public void render(ShaderProgram shader, Camera camera, boolean bloomEnabled) {
 		tmpMat.set(camera.combined);
@@ -133,6 +143,8 @@ public class SkyBox {
 		tmpMat.translate(camera.position.x, camera.position.y, camera.position.z);
 		tmpMat.mul(scaleMatrix);
 		shader.setUniformMatrix("modelview", tmpMat);
+		boolean sunset = SceneryManager.current() == Scenery.PESISIR && ConfigHelper.getRideTime() == ConfigHelper.RideTime.DAY;
+		shader.setUniformf("uSunView", sunset ? sunDirectionView(camera) : Vector3.Zero);
 		shader.setUniformi("uEmissiveMode", 4);
 		if (bloomEnabled)
 			modelMeshContext.render(shader);

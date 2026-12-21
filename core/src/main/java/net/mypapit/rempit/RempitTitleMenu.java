@@ -8,7 +8,12 @@ package net.mypapit.rempit;
 
 import java.util.Locale;
 
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.scenes.scene2d.ui.Image;
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
+import com.badlogic.gdx.utils.Scaling;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.scenes.scene2d.Actor;
@@ -28,7 +33,7 @@ import net.mypapit.rempit.track.CircuitPreset;
 
 /**
  * Arcade title menu: logo and big RIDE button on the left, race setup panel on the right
- * with Mode, Circuit, Bike and Track selectors. Pure Stage2D, no 3D, so it can be
+ * with Mode, Circuit, Scenery and Track selectors. Bike captures sit above RIDE. Pure Stage2D, no 3D, so it can be
  * previewed and tested on its own. The 3D orbit backdrop is drawn by {@link RempitTitleScreen}.
  */
 public class RempitTitleMenu {
@@ -65,6 +70,9 @@ public class RempitTitleMenu {
 	private final Selector circuitSelector;
 	private final Selector scenerySelector;
 	private final Selector bikeSelector;
+	private final TextureRegionDrawable[] captures = new TextureRegionDrawable[BikeClass.values().length];
+	private final Image bikeImage = new Image();
+	private final Label handlingLabel;
 	private final StatBar speedBar;
 	private final StatBar accelBar;
 	private final StatBar marksBar;
@@ -177,6 +185,14 @@ public class RempitTitleMenu {
 			}
 		});
 
+		bikeImage.setScaling(Scaling.fit);
+		for (BikeClass bike : BikeClass.values()) {
+			Texture texture = new Texture(Gdx.files.internal("data/selector/" + bike.name().toLowerCase(Locale.ROOT) + ".png"), true);
+			texture.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
+			captures[bike.ordinal()] = new TextureRegionDrawable(new TextureRegion(texture));
+		}
+		handlingLabel = new Label("", theme.accentStyle);
+		handlingLabel.setAlignment(Align.center);
 		speedBar = new StatBar(theme.whiteRegion);
 		accelBar = new StatBar(theme.whiteRegion);
 		marksBar = new StatBar(theme.whiteRegion);
@@ -221,6 +237,10 @@ public class RempitTitleMenu {
 		});
 
 		refresh();
+	}
+
+	public void dispose() {
+		for (TextureRegionDrawable capture : captures) capture.getRegion().getTexture().dispose();
 	}
 
 	private void cycleMode(int dir) {
@@ -277,6 +297,7 @@ public class RempitTitleMenu {
 
 	public static Color colorFor(CircuitPreset c) {
 		switch (c) {
+		case CITY:
 		case HIGHWAY:
 			return RempitUiTheme.NEON_CYAN;
 		case TOUGE:
@@ -306,12 +327,12 @@ public class RempitTitleMenu {
 	private static String bikeTagline(BikeClass b) {
 		switch (b) {
 		case KAPCAI_125:
-			return "Two-stroke underbone. Light, loud, cheeky";
+			return "Quick turns · Fast recovery";
 		case SPORT_250:
-			return "Turbo twin all-rounder. Best marks";
+			return "Balanced handling · Smooth combos";
 		case SUPERBIKE_1000:
 		default:
-			return "Turbo litre rocket. Pure top speed";
+			return "Stable at speed · Brake early";
 		}
 	}
 
@@ -331,6 +352,17 @@ public class RempitTitleMenu {
 				colorFor(active));
 		bikeSelector.setValue(bike.displayName.toUpperCase(Locale.US), bikeTagline(bike), colorFor(bike));
 
+		bikeImage.setDrawable(captures[bike.ordinal()]);
+		// Low-speed response relative to the Sport, and time to lower a fully lifted wheel.
+		handlingLabel.setText(String.format(Locale.ROOT, "TURN-IN %d%%   ·   RECOVERY %.2fs",
+				Math.round(100 * bike.handling.steeringResponse(0f)),
+				StuntTuning.wheelieMaxPitch / bike.handling.wheelieRecoveryRate));
+		boolean imperial = ConfigHelper.isImperialUnits();
+		int speed = SpeedUnits.display(bike.maxEngineOutput * StuntTuning.KMH_PER_OUTPUT, imperial);
+		speedLabel.setText("TOP " + speed + " " + SpeedUnits.unit(imperial));
+		int acceleration = SpeedUnits.display(bike.accelRate * StuntTuning.KMH_PER_OUTPUT, imperial);
+		accelLabel.setText("+" + acceleration + " " + SpeedUnits.unit(imperial) + "/S");
+		marksLabel.setText(String.format(Locale.ROOT, "MARKS %.2fx", bike.scoreMultiplier));
 		Color bc = colorFor(bike);
 		speedBar.set(bike.maxEngineOutput / 200f, bc);
 		accelBar.set(bike.accelRate / 50f, bc);
@@ -355,17 +387,48 @@ public class RempitTitleMenu {
 		float usableW = width - safeLeft - safeRight - pad * 2f;
 		float leftW = usableW * 0.40f;
 		float panelW = usableW * 0.56f;
-		float btnH = Math.max(44f, height * 0.10f);
+		float usableH = height - safeTop - safeBottom - 2 * pad;
+		float btnH = usableH * 0.10f;
+		float scale = Math.min(usableH / 680f, leftW / 440f);
 
 		// Logo font is generated at 112 px; fit "REMPIT!" to the column width.
-		float logoScale = Math.max(0.4f, Math.min(1.6f, leftW / 600f));
+		float logoScale = Math.min(usableH / 900f, leftW / 600f);
 		logoLabel.setFontScale(logoScale);
-		taglineLabel.setFontScale(0.80f);
+		taglineLabel.setFontScale(0.80f * scale);
 		setupHeading.setFontScale(0.95f);
 
 		leftColumn.clearChildren();
 		leftColumn.add(logoLabel).width(leftW).padBottom(pad * 0.2f).row();
-		leftColumn.add(taglineLabel).width(leftW).padBottom(pad * 2.2f).row();
+		leftColumn.add(taglineLabel).width(leftW).padBottom(pad).row();
+
+		Table garage = new Table();
+		garage.setBackground(theme.panelDrawable);
+		float inside = leftW - pad * 3;
+		float arrow = Math.min(inside * 0.16f, usableH * 0.095f);
+		garage.pad(pad);
+		bikeSelector.value.setFontScale(1.16f * scale);
+		bikeSelector.tagline.setFontScale(.72f * scale);
+		bikeSelector.tagline.setAlignment(Align.center);
+		garage.add(bikeSelector.value).colspan(3).width(inside).row();
+		garage.add(bikeSelector.prev).size(arrow, arrow * 1.35f);
+		garage.add(bikeImage).size(inside - arrow * 2, usableH * .225f);
+		garage.add(bikeSelector.next).size(arrow, arrow * 1.35f).row();
+		garage.add(bikeSelector.tagline).colspan(3).width(inside).row();
+		handlingLabel.setFontScale(.66f * scale);
+		garage.add(handlingLabel).colspan(3).width(inside).padBottom(pad * .5f).row();
+
+		Table stats = new Table();
+		Label[] labels = { speedLabel, accelLabel, marksLabel };
+		StatBar[] bars = { speedBar, accelBar, marksBar };
+		for (Label label : labels) {
+			label.setAlignment(Align.center);
+			label.setFontScale(.65f * scale);
+			stats.add(label).width(inside / 3);
+		}
+		stats.row();
+		for (StatBar bar : bars) stats.add(bar).size(inside * .29f, usableH * .012f).padTop(pad * .4f);
+		garage.add(stats).colspan(3).width(inside);
+		leftColumn.add(garage).width(leftW).padBottom(pad).row();
 		leftColumn.add(playButton).width(leftW * 0.86f).height(btnH * 1.35f).padBottom(pad * 1.4f).row();
 		Table small = new Table();
 		float halfW = (leftW * 0.86f - pad) * 0.5f;
@@ -377,24 +440,10 @@ public class RempitTitleMenu {
 		playButton.getLabel().setFontScale(rideFontScale);
 
 		float innerW = panelW - pad * 3.2f;
-		// Four selectors (mode, circuit, scenery, bike) must fit with the stats and track row.
-		float rowH = Math.max(32f, height * 0.064f);
+		float rowH = usableH * .092f;
 		modeSelector.layout(innerW, rowH, pad);
 		circuitSelector.layout(innerW, rowH, pad);
 		scenerySelector.layout(innerW, rowH, pad);
-		bikeSelector.layout(innerW, rowH, pad);
-
-		Table stats = new Table();
-		stats.left();
-		float statLabelW = innerW * 0.30f;
-		float barW = innerW * 0.50f;
-		float barH = Math.max(6f, height * 0.013f);
-		for (Object[] row : new Object[][] { { speedLabel, speedBar }, { accelLabel, accelBar }, { marksLabel, marksBar } }) {
-			Label l = (Label) row[0];
-			l.setFontScale(0.72f);
-			stats.add(l).width(statLabelW).left().padRight(pad * 0.5f);
-			stats.add((Actor) row[1]).width(barW).height(barH).padBottom(pad * 0.35f).row();
-		}
 
 		Table trackRow = new Table();
 		Table trackText = new Table();
@@ -411,11 +460,9 @@ public class RempitTitleMenu {
 		setupPanel.clearChildren();
 		setupPanel.pad(pad * 1.0f, pad * 1.6f, pad * 1.0f, pad * 1.6f);
 		setupPanel.add(setupHeading).width(innerW).left().padBottom(pad * 0.3f).row();
-		setupPanel.add(modeSelector.table).width(innerW).padBottom(pad * 0.4f).row();
-		setupPanel.add(circuitSelector.table).width(innerW).padBottom(pad * 0.4f).row();
-		setupPanel.add(scenerySelector.table).width(innerW).padBottom(pad * 0.4f).row();
-		setupPanel.add(bikeSelector.table).width(innerW).padBottom(pad * 0.3f).row();
-		setupPanel.add(stats).width(innerW).left().padBottom(pad * 0.8f).row();
+		setupPanel.add(modeSelector.table).width(innerW).padBottom(pad * 1.35f).row();
+		setupPanel.add(circuitSelector.table).width(innerW).padBottom(pad * 1.35f).row();
+		setupPanel.add(scenerySelector.table).width(innerW).padBottom(pad * 1.35f).row();
 		setupPanel.add(trackRow).width(innerW).row();
 
 		root.clearChildren();

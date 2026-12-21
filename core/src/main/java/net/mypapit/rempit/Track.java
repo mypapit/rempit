@@ -11,6 +11,11 @@ import java.util.List;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Camera;
+import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.Mesh;
+import com.badlogic.gdx.graphics.VertexAttribute;
+import com.badlogic.gdx.graphics.VertexAttributes.Usage;
+import net.mypapit.rempit.scenery.Scenery;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Pixmap.Format;
 import com.badlogic.gdx.graphics.Texture;
@@ -34,6 +39,7 @@ public class Track {
 	private static float trackSegHeight;
 	private static float trackScaleFactor;
 	private static IMeshContext lampModelMeshContext;
+	private static IMeshContext lampHalo;
 	private static final Matrix4 lampScaleMat = new Matrix4();
 	private static LegacyModel buildingModel;
 	private static LegacyMaterial trackMaterial;
@@ -61,6 +67,14 @@ public class Track {
 		lampScaleMat.idt().scale(5, 5, 5);
 		lampModelMeshContext = MeshOptimized.globalStaticMesh.add(lampModel, 8);
 
+		// One camera-facing quad per lamp, using the same instanced transforms as the poles.
+		Mesh quad = new Mesh(true, 4, 6, VertexAttribute.Position(),
+				new VertexAttribute(Usage.Generic, 1, "a_skeleton"));
+		quad.setVertices(new float[] { -1,-1,0,1, 1,-1,0,1, 1,1,0,1, -1,1,0,1 });
+		quad.setIndices(new short[] { 0,1,2, 0,2,3 });
+		lampHalo = MeshOptimized.globalStaticMesh.add(quad, GL20.GL_TRIANGLES, lampModelMeshContext.getNCopies());
+		quad.dispose();
+
 		buildingModel = objLoader.loadObj(Gdx.files.internal("data/building.obj"), true);
 		buildingScaleMat.idt().scale(trackScaleFactor - 1, trackScaleFactor - 1, trackScaleFactor - 1);
 	}
@@ -78,6 +92,7 @@ public class Track {
 		}
 		trackModelMeshContext = null;
 		lampModelMeshContext = null;
+		lampHalo = null;
 	}
 
 	private final List<TrackSegment> trackSegments;
@@ -496,6 +511,15 @@ public class Track {
 		shader.setUniformi("uEmissiveMode", 2);
 		shader.setUniformMatrix4fv("skeletonmat", lampModelISkeMatsFlat, 0, nInst * 16);
 		lampModelMeshContext.render(shader, nInst);
+		if (SceneryManager.current() != Scenery.PESISIR && ConfigHelper.getRideTime() == ConfigHelper.RideTime.NIGHT) {
+			shader.setUniformi("uEmissiveMode", 7);
+			shader.setUniformMatrix("modelviewproj", camera.projection);
+			Gdx.gl.glDepthMask(false);
+			Gdx.gl.glBlendFunc(GL20.GL_ONE, GL20.GL_ONE);
+			lampHalo.render(shader, nInst);
+			Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+			Gdx.gl.glDepthMask(true);
+		}
 	}
 
 	private boolean wasUseTmpTPF1 = false;

@@ -4,7 +4,8 @@ This is a list of ideas for future work on Rempit! (`net.mypapit.rempit`). Each 
 
 ## Done
 
-- Circuit presets: Classic Circuit, Highway Sprint, Touge Hairpins, Stunt Strip and GP Circuit, chosen on the title screen.
+- Each motorcycle has its own [steering and wheelie response](BIKE_HANDLING_PLAN.md). The selector displays relative turn-in and recovery time.
+- Circuit presets: Classic Circuit, Highway Sprint, Touge Hairpins, Stunt Strip, GP Circuit and City Circuit, chosen on the title screen.
 - Track generation: any track code now loads in under a second; seeds that used to stall for about a minute no longer do.
 - Stunt combos: stunts chained within 2.5 s build a multiplier, and crashing with an open combo loses it.
 - Time Attack: a timed mode with a 3 s crash penalty and a personal best per track code.
@@ -26,7 +27,6 @@ This is a list of ideas for future work on Rempit! (`net.mypapit.rempit`). Each 
 - Near-miss bonus: award points for riding close to the chevron barriers at high lean without crashing.
 - Endless Stunt Highway: a mode that streams track chunks continuously, with traffic and obstacles getting denser over time.
 - Traffic and obstacles: slow cars, lorries or cones registered in `BulletRaceWorld` that the rider weaves around, with a bonus for doing it during a Superman.
-- Bike handling: give each `ConfigHelper.BikeClass` its own cornering agility, counter-steer response, wheelie pitch rate (`StuntTuning`) and braking bite, not only different speed and acceleration.
 - Paint schemes: let players pick a livery (for example yellow and black retro, matte carbon or pearl white) through the existing `uBikeLivery` shader uniform.
 
 ## 2. Art, Animation and Visual Polish
@@ -61,6 +61,6 @@ This is a list of ideas for future work on Rempit! (`net.mypapit.rempit`). Each 
 | Priority | Idea | Effort |
 | --- | --- | --- |
 | Next | Scenery phase 3: Ladang Sawit, Kampung, Tanah Tinggi | Medium |
-| Next | Per-bike handling tuning | Medium |
+| Done | Per-bike handling tuning | Medium |
 | Next | Bloom downsampling so `HIGH` runs at 60 FPS | Medium |
 | Later | Signed release build and API 29 / API 37 verification | Medium |

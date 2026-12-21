@@ -78,12 +78,18 @@ public enum Scenery {
 		return assetPrefix == null ? null : "data/scenery/" + assetPrefix + "_skyline.png";
 	}
 
+	/** Window and rooftop emission map in the same UV space as buildings.obj. */
+	public String skylineLights() {
+		return "data/scenery/" + (assetPrefix == null ? "street" : assetPrefix) + "_lights.png";
+	}
+
 	/** Scenery picked by the "Auto" choice for a circuit. */
 	public static Scenery autoFor(CircuitPreset circuit) {
 		if (circuit == null) return STREET;
 		switch (circuit) {
 		case HIGHWAY:
 			return PESISIR;
+		case CITY:
 		case CLASSIC:
 			return FLYOVER_KL;
 		case STUNT_STRIP:

@@ -31,6 +31,7 @@ public final class SceneryManager {
 	private static Texture originalTrack;
 	private static Texture originalHills;
 	private static Texture originalSkyline;
+	private static Texture windowLights;
 	private static Texture originalGround;
 	private static Scenery current = Scenery.STREET;
 	private static boolean initialized = false;
@@ -63,6 +64,7 @@ public final class SceneryManager {
 		skyMaterials.clear();
 		originalSky.clear();
 		hillsMaterial = skylineMaterial = groundMaterial = trackMaterial = null;
+		windowLights = null;
 		originalTrack = null;
 		originalHills = originalSkyline = originalGround = null;
 		current = Scenery.STREET;
@@ -93,6 +95,7 @@ public final class SceneryManager {
 		if (trackMaterial != null) {
 			trackMaterial.diffuseTexture = scenery.trackTexture() == null ? originalTrack : load(scenery.trackTexture());
 		}
+		windowLights = null;
 		current = scenery;
 		SkyBox.rebuildPreBloom();
 		Gdx.app.log("REMPIT_SCENERY", "applied " + scenery.name() + " in " + (System.currentTimeMillis() - t0) + " ms");
@@ -104,9 +107,24 @@ public final class SceneryManager {
 		return t;
 	}
 
-	/** Sets uFogColor and uFogDensity for the active scenery. */
+	/** Only night rides need a second texture for the skyline. ObjLoaderEx owns its lifetime. */
+	static void bindWindowLights(ShaderProgram shader) {
+		if (windowLights == null) {
+			windowLights = ObjLoaderEx.loadSharedTexture(Gdx.files.internal(current.skylineLights()));
+			// Keep distant floors stable even when the model filter setting is Nearest.
+			windowLights.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
+		}
+		windowLights.bind(1);
+		shader.setUniformi("uWindowLights", 1);
+	}
+
+	/** Sets fog and lamp colour for the active scenery. */
 	public static void setFogUniforms(ShaderProgram shader, boolean night) {
 		Scenery s = current;
+		// Cool LED lamps along the flyover, warm sodium lamps in the old town.
+		if (s == Scenery.FLYOVER_KL) shader.setUniformf("uLampTint", .78f, .91f, 1f);
+		else if (s == Scenery.STREET) shader.setUniformf("uLampTint", 1f, .68f, .32f);
+		else shader.setUniformf("uLampTint", 0f, 0f, 0f);
 		if (night) {
 			shader.setUniformf("uFogColor", s.nightFogR, s.nightFogG, s.nightFogB);
 			shader.setUniformf("uFogDensity", s.nightFogDensity);

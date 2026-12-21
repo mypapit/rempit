@@ -1,0 +1,26 @@
+#version 300 es
+in vec4 a_position;
+in vec2 a_texCoord0;
+uniform sampler2D u_emissive;
+uniform vec2 u_sun;
+uniform float u_aspect;
+out vec2 v_uv;
+flat out float v_visibility;
+
+// Sample the sun disc in the scene's emissive attachment. Opaque scenery replaces
+// the sky there, so the flare fades as the sun slips behind a hill or a palm.
+float visibility(vec2 offset) {
+	vec2 uv = u_sun + offset * vec2(0.012 / u_aspect, 0.012);
+	return smoothstep(0.65, 0.95, textureLod(u_emissive, uv, 0.0).r);
+}
+
+void main() {
+	v_uv = a_texCoord0;
+	vec2 edge = min(u_sun, 1.0 - u_sun);
+	float fade = smoothstep(0.0, 0.12, min(edge.x * u_aspect, edge.y));
+	float visible = visibility(vec2(0.0)) * 2.0
+		+ visibility(vec2(1,0)) + visibility(vec2(-1,0))
+		+ visibility(vec2(0,1)) + visibility(vec2(0,-1));
+	v_visibility = fade * visible / 6.0;
+	gl_Position = a_position;
+}

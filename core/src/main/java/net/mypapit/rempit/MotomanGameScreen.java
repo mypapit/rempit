@@ -18,6 +18,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
+import net.mypapit.rempit.scenery.Scenery;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.Stage;
@@ -741,6 +742,9 @@ public class MotomanGameScreen implements Screen {
 		postProcessor.beginForwardTransparentPass();
 		motorcycle.fx.render();
 		postProcessor.endSceneAndRenderToScreen(oDelta, motorcycle.getSpeedKmh());
+		if (!isNight && SceneryManager.current() == Scenery.PESISIR) {
+			postProcessor.renderSunFlare(skyBox.sunDirectionView(camera), camera.projection);
+		}
 
 		directionImg.setRotation(uiHelper.getDeviceRotation());
 		track.getTrackeeTrackMapLoc(motorcycle, tmpVec);

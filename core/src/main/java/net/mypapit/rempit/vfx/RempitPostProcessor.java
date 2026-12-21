@@ -22,6 +22,8 @@ import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 import com.badlogic.gdx.graphics.glutils.GLFrameBuffer.FrameBufferBuilder;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.BufferUtils;
 import com.badlogic.gdx.utils.Disposable;
 import com.crashinvaders.vfx.VfxManager;
@@ -105,6 +107,8 @@ public class RempitPostProcessor implements Disposable {
 	private final SpeedMotionBlurEffect speedMotionBlurEffect;
 	private final FxaaEffect fxaaEffect;
 	private final ShaderProgram blitShader;
+	private final ShaderProgram sunShader;
+	private final Vector3 projectedSun = new Vector3();
 	private final Mesh quadMesh;
 
 	private int screenWidth = 1;
@@ -113,6 +117,8 @@ public class RempitPostProcessor implements Disposable {
 	private int scaledHeight = -1;
 
 	public RempitPostProcessor() {
+		sunShader = compile(Gdx.files.internal("data/shader.sun.vertex.txt").readString(),
+				Gdx.files.internal("data/shader.sun.fragment.txt").readString(), "Pesisir flare");
 		blitShader = compile(QUAD_VERT, COPY_FRAG, "rempit blit");
 		quadMesh = new Mesh(true, 4, 4,
 				new VertexAttribute(Usage.Position, 3, "a_position"),
@@ -266,6 +272,25 @@ public class RempitPostProcessor implements Disposable {
 		}
 	}
 
+	/** Composite after motion blur, before the HUD. The light rotates with the camera. */
+	public void renderSunFlare(Vector3 sunView, Matrix4 projection) {
+		if (sunView.z >= -0.01f) return;
+		projectedSun.set(sunView).prj(projection);
+		if (Math.abs(projectedSun.x) >= 1f || Math.abs(projectedSun.y) >= 1f) return;
+		Gdx.gl.glViewport(0, 0, screenWidth, screenHeight);
+		Gdx.gl.glEnable(GL20.GL_BLEND);
+		Gdx.gl.glBlendFunc(GL20.GL_ONE, GL20.GL_ONE);
+		sunShader.begin();
+		sceneEmissiveTex.bind(0);
+		sunShader.setUniformi("u_emissive", 0);
+		sunShader.setUniformf("u_sun", projectedSun.x * .5f + .5f, projectedSun.y * .5f + .5f);
+		sunShader.setUniformf("u_aspect", screenWidth / (float) screenHeight);
+		quadMesh.render(sunShader, GL20.GL_TRIANGLE_STRIP);
+		sunShader.end();
+		Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+		Gdx.gl.glDisable(GL20.GL_BLEND);
+	}
+
 	@Override
 	public void dispose() {
 		if (sceneFbo != null) {
@@ -277,6 +302,7 @@ public class RempitPostProcessor implements Disposable {
 		bloomEffect.dispose();
 		speedMotionBlurEffect.dispose();
 		fxaaEffect.dispose();
+		sunShader.dispose();
 		blitShader.dispose();
 		quadMesh.dispose();
 	}

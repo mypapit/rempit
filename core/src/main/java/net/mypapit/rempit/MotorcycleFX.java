@@ -117,7 +117,7 @@ public class MotorcycleFX {
 	public static ExhaustProfile exhaustProfileFor(ConfigHelper.BikeClass bike) {
 		switch (bike) {
 		case KAPCAI_125:
-			return new ExhaustProfile(22f, 4f, 0.85f, 1.5f, 0.55f, 0.80f, 0.87f, 1.00f, 0.7f, 1.3f);
+			return new ExhaustProfile(44f, 8f, 0.85f, 1.5f, 0.55f, 0.80f, 0.87f, 1.00f, 0.7f, 1.3f);
 		case SPORT_250:
 			return new ExhaustProfile(8f, 0f, 0.6f, 0.8f, 0.30f, 0.85f, 0.85f, 0.88f, 0.5f, 0.9f);
 		case SUPERBIKE_1000:

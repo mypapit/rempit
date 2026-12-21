@@ -474,6 +474,7 @@ public class RempitTitleScreen implements Screen {
 		titleVfxManager.dispose();
 		titleBlurEffect.dispose();
 		titleTrack.dispose();
+		titleMenu.dispose();
 		titleScrimTex.dispose();
 		stage.dispose();
 		theme.dispose();

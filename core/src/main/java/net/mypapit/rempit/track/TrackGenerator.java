@@ -25,12 +25,8 @@ public class TrackGenerator {
 	public float segLen = 1;
 	public float segWidth = 1;
 	public float segPad = 0.5f;
-	/**
-	 * When true the layout follows a pre-planned race-circuit rhythm (main straight, then
-	 * corners such as 90 degree bends, hairpins and chicanes joined by short straights)
-	 * instead of per-segment random turns. Collisions still fall back to nearby variants.
-	 */
-	public boolean structuredLayout = false;
+	enum Layout { RANDOM, GRAND_PRIX, CITY }
+	Layout layout = Layout.RANDOM;
 	/** Planned turn angle per segment index, built at the start of each structured attempt. */
 	private float[] layoutPlan;
 
@@ -66,6 +62,9 @@ public class TrackGenerator {
 
 	private float updateTurnAngle(UpdateTurnAngleContext context, int segIndex) {
 		if (++context.retryCount > 10) return Float.NaN;
+		if (layout == Layout.CITY && !safeMode) {
+			return context.retryCount == 1 ? layoutPlan[segIndex] : 0f;
+		}
 		if (safeMode) {
 			return safeTurnAngle(context.retryCount);
 		}
@@ -139,6 +138,26 @@ public class TrackGenerator {
 		return with <= against ? planLapDir : -planLapDir;
 	}
 
+	/** Short city blocks with eased bends. Keep moving forward to avoid switchbacks. */
+	private void buildCityPlan() {
+		int segments = (int) Math.ceil(trackLen / segLen);
+		layoutPlan = new float[segments + 1];
+		planPos = 1;
+		planHeading = 0f;
+		while (planPos < segments) {
+			planAdd(planRange(6, 12), 0f);
+			int steps = planRange(4, 6);
+			if (planPos + steps > segments - 4) break;
+			float turn = planRange(2, 4) * maxTurnAngle / 4f;
+			if (random.next() < 0.5f) turn = -turn;
+			// Half-rate entry and exit soften the transition to each straight.
+			if (Math.abs(planHeading + turn * (steps - 1)) > 60f) turn = -turn;
+			planAdd(1, turn / 2f);
+			planAdd(steps - 2, turn);
+			planAdd(1, turn / 2f);
+		}
+	}
+
 	/**
 	 * Builds a conventional circuit: a main straight, then a sequence of named corner types
 	 * joined by straights, and a closing straight to the finish.
@@ -192,7 +211,7 @@ public class TrackGenerator {
 	 */
 	private float safeTurnAngle(int retryCount) {
 		if (retryCount >= 10) return 0;
-		float a = (random.next() * 2f - 1f) * 35f;
+		float a = (random.next() * 2f - 1f) * Math.min(35f, maxTurnAngle);
 		float next = safeHeading + a;
 		if (next > 60f) a = 60f - safeHeading;
 		if (next < -60f) a = -60f - safeHeading;
@@ -219,7 +238,10 @@ public class TrackGenerator {
 					updateTurnAngleCounter = 0;
 				}
 				layoutPlan = null;
-				if (structuredLayout && !safeMode) buildLayoutPlan();
+				if (!safeMode) {
+					if (layout == Layout.GRAND_PRIX) buildLayoutPlan();
+					if (layout == Layout.CITY) buildCityPlan();
+				}
 				int budget = safeMode ? Integer.MAX_VALUE : attemptIterationBudget;
 				TrackData td = generateAttempt(budget);
 				if (td != null) {

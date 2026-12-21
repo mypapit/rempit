@@ -10,6 +10,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.File;
+import java.util.Locale;
+import javax.imageio.ImageIO;
+
 import org.junit.jupiter.api.Test;
 
 import net.mypapit.rempit.ConfigHelper.BikeClass;
@@ -29,6 +33,31 @@ class BikeClassTest {
 		for (BikeClass bc : BikeClass.values()) {
 			if (bc != k) assertTrue(k.accelRate < bc.accelRate, bc.name());
 			assertTrue(bc.brakeRate > 0f, bc.name());
+		}
+	}
+
+	@Test
+	void kapcaiSmokesAtIdleAndUnderThrottle() {
+		MotorcycleFX.ExhaustProfile kapcai = MotorcycleFX.exhaustProfileFor(BikeClass.KAPCAI_125);
+		assertEquals(8f, kapcai.idleRatePerSecond);
+		assertEquals(44f, kapcai.ratePerSecond);
+		for (BikeClass bike : new BikeClass[] { BikeClass.SPORT_250, BikeClass.SUPERBIKE_1000 }) {
+			MotorcycleFX.ExhaustProfile profile = MotorcycleFX.exhaustProfileFor(bike);
+			assertEquals(0f, profile.idleRatePerSecond);
+			assertTrue(profile.ratePerSecond < kapcai.ratePerSecond);
+		}
+	}
+
+	@Test
+	void selectorHasATransparentCaptureForEachBike() throws java.io.IOException {
+		for (BikeClass bike : BikeClass.values()) {
+			File file = new File("../app/src/main/assets/data/selector", bike.name().toLowerCase(Locale.ROOT) + ".png");
+			var capture = ImageIO.read(file);
+			assertEquals(640, capture.getWidth());
+			assertEquals(352, capture.getHeight());
+			assertTrue(capture.getColorModel().hasAlpha());
+			assertEquals(0, capture.getRGB(0, 0) >>> 24);
+			assertTrue((capture.getRGB(320, 176) >>> 24) > 0);
 		}
 	}
 

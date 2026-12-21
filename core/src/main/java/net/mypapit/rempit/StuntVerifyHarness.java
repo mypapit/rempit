@@ -36,6 +36,7 @@ public class StuntVerifyHarness {
 	// Results
 	private boolean wheelieOk, wheelieSteerOk, rapidTapOk, supermanOk, supermanBelowOk = true,
 			pauseOk, wikangOk, screechOnceOk, ordinaryBrakeOk, restartFromRestOk, impactOk, restartOk;
+	private float releasePitch;
 	private float wheelieRecoverS = -1f, maxPitchStepDown = 0f, prevPitch = 0f;
 	private int screechAtStop = -1;
 	private int supermanCountBefore, wikangCountBefore, scoreBefore, interruptBefore;
@@ -150,7 +151,7 @@ public class StuntVerifyHarness {
 			inputs(true, false, t < 0.3f, false, true);
 			if (t >= 0.35f) {
 				wheelieSteerOk = running() && s.stuntType == Motorcycle.STUNT_WHEELIE;
-				prevPitch = s.stuntPitch;
+				releasePitch = prevPitch = s.stuntPitch;
 				maxPitchStepDown = 0f;
 				next();
 			}
@@ -161,7 +162,11 @@ public class StuntVerifyHarness {
 			prevPitch = s.stuntPitch;
 			if (s.stuntType == Motorcycle.STUNT_NONE && s.stuntPitch == 0f) {
 				wheelieRecoverS = t;
-				wheelieOk = bike.wheelieCount >= 1 && bike.maxWheeliePitch >= 20f && running() && t <= 1.2f;
+				float expected = releasePitch / bike.getBikeClass().handling.wheelieRecoveryRate;
+				// The harness samples once per frame, including the input-release frame.
+				wheelieOk = bike.wheelieCount >= 1 && bike.maxWheeliePitch >= 20f && running()
+						&& Math.abs(t - expected) <= .23f;
+				detail("bike=" + bike.getBikeClass() + " expected_recovery_s=" + fmt(expected));
 				detail("wheelie count=" + bike.wheelieCount + " max_pitch=" + fmt(bike.maxWheeliePitch)
 						+ " recover_s=" + fmt(wheelieRecoverS) + " max_pitch_step_down=" + fmt(maxPitchStepDown)
 						+ " steer_ok=" + wheelieSteerOk + " score=" + bike.getStuntScore());

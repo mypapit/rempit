@@ -110,12 +110,49 @@ class TrackGeneratorTest {
 	}
 
 	@Test
+	void stuntShowRunsForAQuarterOfEachCircuit() {
+		for (CircuitPreset preset : CircuitPreset.values()) {
+			for (int seed = 0; seed < 30; seed++) {
+				TrackGenerator tg = preset.createStuntGenerator(seed);
+				assertEquals(preset.createGenerator(seed).trackLen / 4f, tg.trackLen);
+				TrackData td = tg.generate();
+				assertTrackIsContiguous(td, tg.trackLen, seed);
+				assertTrue(td.trackSegments.size() <= Math.ceil(tg.trackLen / tg.segLen) + 1, preset.name());
+			}
+		}
+	}
+
+	@Test
 	void presetsProduceDifferentLayoutsForSameSeed() {
 		java.util.Set<String> prints = new java.util.HashSet<String>();
 		for (CircuitPreset preset : CircuitPreset.values()) {
 			prints.add(fingerprint(preset.createGenerator(4242).generate()));
 		}
 		assertEquals(CircuitPreset.values().length, prints.size());
+	}
+
+	@Test
+	void cityBlocksHaveGentleBendsAndStraightApproaches() {
+		for (int seed = 0; seed < 100; seed++) {
+			CircuitPreset city = CircuitPreset.CITY;
+			for (TrackGenerator tg : new TrackGenerator[] { city.createGenerator(seed),
+					city.createStuntGenerator(seed), city.createPreviewGenerator(seed) }) {
+				TrackData td = tg.generate();
+				assertFalse(tg.isLastUsedSafeMode());
+				double previous = 0;
+				int straight = 0;
+				for (TrackSegment ts : td.trackSegments) {
+					double heading = Math.toDegrees(Math.atan2(ts.x2 - ts.x1, ts.y2 - ts.y1));
+					double change = Math.abs(heading - previous);
+					assertTrue(change <= 12.01, "seed " + seed + " turn " + change);
+					assertTrue(Math.abs(heading) <= 60.01);
+					if (change < 0.1) straight++;
+					previous = heading;
+				}
+				assertTrue(straight >= td.trackSegments.size() / 2);
+				assertTrue(straight < td.trackSegments.size());
+			}
+		}
 	}
 
 	/** GP Circuit must read like a race track: long straights, few small wiggles, no safe-mode fallback. */

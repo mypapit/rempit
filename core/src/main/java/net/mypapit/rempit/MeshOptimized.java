@@ -317,20 +317,24 @@ public class MeshOptimized {
 	}
 
 	public IMeshContext add(Mesh mesh, int primitiveType) {
+		return add(mesh, primitiveType, 1);
+	}
+
+	public IMeshContext add(Mesh mesh, int primitiveType, int copies) {
 		MeshContext meshContext = new MeshContext();
 		meshContext.renderContexts = new ArrayList<RenderContext>();
 		meshContext.primitiveType = primitiveType;
-		meshContext.copies = 1;
+		meshContext.copies = copies;
 		Set<Mesh> meshes = new HashSet<Mesh>();
 		meshes.add(mesh);
-		CreateOptimizedMeshResult result = createOptimizedMesh(meshes, 1);
+		CreateOptimizedMeshResult result = createOptimizedMesh(meshes, copies);
 		int indiceOffset = getIndiceOffset();
 		shaftIndice(result.indice);
 		vertices.add(result.vertice);
 		indices.add(result.indice);
 		RenderContext rc = new RenderContext();
 		rc.offset = indiceOffset;
-		rc.count = result.indice.length;
+		rc.count = result.indice.length / copies;
 		rc.mat = null;
 		meshContext.renderContexts.add(rc);
 		return meshContext;

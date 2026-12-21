@@ -12,6 +12,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
+import java.io.IOException;
+import java.awt.image.BufferedImage;
+import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.Test;
 
@@ -27,6 +30,7 @@ class SceneryTest {
 		}
 		assertEquals(Scenery.PESISIR, Scenery.autoFor(CircuitPreset.HIGHWAY));
 		assertEquals(Scenery.FLYOVER_KL, Scenery.autoFor(CircuitPreset.CLASSIC));
+		assertEquals(Scenery.FLYOVER_KL, Scenery.autoFor(CircuitPreset.CITY));
 		assertEquals(Scenery.STREET, Scenery.autoFor(null));
 	}
 
@@ -43,6 +47,8 @@ class SceneryTest {
 
 	@Test
 	void themeAssetsExist() {
+		assertAsset("data/shader.sun.vertex.txt");
+		assertAsset("data/shader.sun.fragment.txt");
 		for (Scenery s : Scenery.values()) {
 			if (s.usesOriginalAssets()) {
 				assertNull(s.hillsTexture());
@@ -56,6 +62,29 @@ class SceneryTest {
 			assertAsset(s.skylineTexture());
 			assertAsset(s.trackTexture());
 			assertAsset(s.groundTexture);
+		}
+	}
+
+	@Test
+	void windowLightsStayOnBuildingsInEverySkylinePanel() throws IOException {
+		for (Scenery scenery : Scenery.values()) {
+			String path = scenery.usesOriginalAssets() ? "data/buildings.png" : scenery.skylineTexture();
+			BufferedImage skyline = ImageIO.read(new File(ASSETS, path));
+			BufferedImage lights = ImageIO.read(new File(ASSETS, scenery.skylineLights()));
+			assertEquals(skyline.getWidth(), lights.getWidth());
+			assertEquals(skyline.getHeight(), lights.getHeight());
+			// buildings.obj uses two columns and four rows of skyline panels.
+			int[] litPixels = new int[8];
+			for (int y = 0; y < lights.getHeight(); y++) {
+				for (int x = 0; x < lights.getWidth(); x++) {
+					if ((lights.getRGB(x, y) & 0xffffff) == 0) continue;
+					assertTrue((skyline.getRGB(x, y) >>> 24) > 0, scenery.name());
+					int row = y / 220;
+					assertTrue(row < 4, scenery.name());
+					litPixels[2 * row + x / (lights.getWidth() / 2)]++;
+				}
+			}
+			for (int count : litPixels) assertTrue(count > 0, scenery.name());
 		}
 	}
 

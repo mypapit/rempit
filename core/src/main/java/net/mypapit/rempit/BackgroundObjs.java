@@ -140,7 +140,10 @@ public class BackgroundObjs {
 		tmpMat.mul(buildingsScale);
 		shader.setUniformMatrix("modelview", tmpMat);
 		shader.setUniformi("uEmissiveMode", 5);
+		boolean night = ConfigHelper.getRideTime() == ConfigHelper.RideTime.NIGHT;
+		if (night) SceneryManager.bindWindowLights(shader);
 		buildingsModelMeshContext.render(shader);
+		if (night) shader.setUniformi("uWindowLights", 0);
 
 		if (state.airplaneShowing) {
 			tmpMat.set(camera.combined);

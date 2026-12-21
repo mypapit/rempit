@@ -20,6 +20,7 @@ public final class StuntCombo {
 
 	private float banked = 0;
 	private float pending = 0;
+	private float pendingAtStart;
 	private int chain = 0;
 	private float window = 0;
 	private boolean stuntActive = false;
@@ -31,6 +32,7 @@ public final class StuntCombo {
 	public void reset() {
 		banked = 0;
 		pending = 0;
+		pendingAtStart = 0;
 		chain = 0;
 		window = 0;
 		stuntActive = false;
@@ -40,11 +42,23 @@ public final class StuntCombo {
 	}
 
 	public void onStuntStart() {
+		pendingAtStart = pending;
 		stuntActive = true;
 	}
 
 	public void addPoints(float points) {
 		if (points > 0) pending += points;
+	}
+
+	/** A tiny lift must earn a full mark to extend a chain or refresh its timer. */
+	public boolean onWheelieLanded() {
+		if (pending - pendingAtStart < 1f) {
+			pending = pendingAtStart;
+			stuntActive = false;
+			return false;
+		}
+		onStuntLanded();
+		return true;
 	}
 
 	/** Stunt finished cleanly: extend the chain and open the window for the next trick. */

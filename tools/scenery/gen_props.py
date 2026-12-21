@@ -18,7 +18,7 @@ light is baked in: every face samples a horizontal ramp of its colour at a u tha
 comes from its normal, which gives cheap directional shading for free.
 Fictional shop names only.
 
-Needs numpy and Pillow: python3 tools/scenery/gen_props.py
+Needs numpy, Pillow and DejaVu Sans Bold: python3 tools/scenery/gen_props.py
 """
 import math
 import os
@@ -56,7 +56,9 @@ SWATCH_ROW = {name: i for i, (name, _) in enumerate(SWATCHES)}
 # Sign panels, below the ramps: (text lines, neon colour, background).
 PANELS = [
     (["NASI LEMAK", "24 JAM"], (1.0, 0.25, 0.75), (0.08, 0.02, 0.10)),
-    (["MAMAK", "TOMYAM"], (0.15, 0.95, 1.0), (0.02, 0.06, 0.10)),
+    (["TEH TARIK", "TURBO"], (0.15, 0.95, 1.0), (0.02, 0.06, 0.10)),
+    (["ROTI CANAI", "4X4"], (1.0, 0.58, 0.04), (0.11, 0.03, 0.01)),
+    (["KAYA", "PAY LATER"], (0.20, 1.0, 0.43), (0.01, 0.08, 0.05)),
 ]
 PANEL_TOP = 256
 PANEL_H = 128
@@ -243,17 +245,19 @@ def sign():
     # Board faces +x (toward the road) and -x. Panel uv rects from the atlas.
     w, h = 3.2, 1.6
     cy = 5.9
-    for side, panel in ((1, 0), (-1, 1)):
+    # Both faces use tile zero. TrackProps offsets each instance in the vertex shader.
+    for side in (1, -1):
         x = side * 0.09
-        top_v = 1.0 - (PANEL_TOP + panel * PANEL_H) / ATLAS
-        bot_v = 1.0 - (PANEL_TOP + (panel + 1) * PANEL_H) / ATLAS
+        top_v = 1.0 - (PANEL_TOP + 1) / ATLAS
+        bot_v = 1.0 - (PANEL_TOP + PANEL_H - 1) / ATLAS
         # Seen from +x the right edge is -z; seen from -x it is +z.
         zl, zr = (w / 2, -w / 2) if side > 0 else (-w / 2, w / 2)
         a = (x, cy - h / 2, zl)
         b = (x, cy - h / 2, zr)
         c = (x, cy + h / 2, zr)
         d = (x, cy + h / 2, zl)
-        uvs = ((0.0, bot_v), (0.5, bot_v), (0.5, top_v), (0.0, top_v))
+        left, right = 1 / ATLAS, 0.5 - 1 / ATLAS
+        uvs = ((left, bot_v), (right, bot_v), (right, top_v), (left, top_v))
         # Front face must point along +x for side 1 and -x for side -1.
         n = np.cross(np.subtract(b, a), np.subtract(c, a))
         if n[0] * side > 0:
@@ -274,21 +278,22 @@ def atlas():
         img[i * RAMP_H:(i + 1) * RAMP_H, :, :] = np.clip(ramp, 0, 1)[None, :, :]
     pil = Image.fromarray((img * 255).astype(np.uint8), "RGB")
     draw = ImageDraw.Draw(pil)
-    try:
-        font = ImageFont.load_default(44)
-    except TypeError:  # Pillow < 10.1
-        font = ImageFont.load_default()
     for p, (lines, neon, bg) in enumerate(PANELS):
-        y0 = PANEL_TOP + p * PANEL_H
-        box = (0, y0, ATLAS // 2 - 1, y0 + PANEL_H - 1)
+        x0 = (p % 2) * (ATLAS // 2)
+        y0 = PANEL_TOP + (p // 2) * PANEL_H
+        box = (x0, y0, x0 + ATLAS // 2 - 1, y0 + PANEL_H - 1)
         bgc = tuple(int(c * 255) for c in bg)
         nc = tuple(int(c * 255) for c in neon)
         draw.rectangle(box, fill=bgc)
         draw.rectangle((box[0] + 4, box[1] + 4, box[2] - 4, box[3] - 4), outline=nc, width=4)
         for li, text in enumerate(lines):
-            tw = draw.textlength(text, font=font)
-            ty = y0 + 14 + li * 52
-            tx = (ATLAS // 2 - tw) / 2
+            for size in range(46, 22, -1):
+                font = ImageFont.truetype("DejaVuSans-Bold.ttf", size)
+                l, t, r, b = font.getbbox(text)
+                if r - l <= 224:
+                    break
+            tx = x0 + (ATLAS // 2 - l - r) // 2
+            ty = y0 + 39 + li * 50 - (t + b) // 2
             # Soft glow under the letters, then the bright core.
             glow = tuple(int(c * 0.5) for c in nc)
             for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2)):

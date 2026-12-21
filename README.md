@@ -13,7 +13,7 @@ It is a modernized fork of the 2013 open-source game [Motoman](https://github.co
 
 ### Circuits and track codes
 
-There are five circuit layouts: Classic Circuit, Highway Sprint, Touge Hairpins, Stunt Strip and GP Circuit. Every track has a numeric code. Enter a code on the title screen to ride that exact track again. The highscores list can also load the track, circuit, mode and bike of any saved run.
+There are six circuit layouts: Classic Circuit, Highway Sprint, Touge Hairpins, Stunt Strip, GP Circuit and City Circuit. Every track has a numeric code. Enter a code on the title screen to ride that exact track again. The highscores list can also load the track, circuit, mode and bike of any saved run.
 
 ### Bikes
 

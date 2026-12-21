@@ -25,9 +25,6 @@ public final class StuntTuning {
 	public static float wheelieMaxLean = 15f;
 	public static float wheelieMinStrength = 0.25f;
 	public static float wheelieMaxPitch = 32f;
-	public static float wheeliePitchUpRate = 70f;
-	public static float wheeliePitchDownRate = 55f;
-	public static float wheelieSteeringScale = 0.5f;
 	public static float wheelieStrengthDrain = 0.10f;
 	public static float wheelieScoreRate = 40f;
 
