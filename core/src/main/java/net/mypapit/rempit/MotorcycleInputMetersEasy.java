@@ -11,8 +11,8 @@ public class MotorcycleInputMetersEasy extends MotorcycleInputMeters implements 
 	private final float useMoreCounterSteeringRatio;
 
 	public MotorcycleInputMetersEasy(MotorcycleUIHelper uiHelper, float useMoreCounterSteeringRatio,
-			boolean useLeanDeviceRot, float leanDeviceRotBegin, float leanDeviceRotEnd) {
-		super(uiHelper, useLeanDeviceRot, leanDeviceRotBegin, leanDeviceRotEnd);
+			boolean useLeanDeviceRot) {
+		super(uiHelper, useLeanDeviceRot);
 		this.useMoreCounterSteeringRatio = useMoreCounterSteeringRatio;
 	}
 

@@ -138,19 +138,34 @@ public class MotorcycleUIHelper {
 
 	private float getDeviceRotationInternal() {
 		float gLen = tmpVec.set(Gdx.input.getAccelerometerX(), Gdx.input.getAccelerometerY(), Gdx.input.getAccelerometerZ()).len();
-		if (gLen <= 0.0001f) return 0;
-		float normalizedY = Math.max(-1f, Math.min(1f, Gdx.input.getAccelerometerY() / gLen));
+		if (gLen <= 0.0001f) return Float.NaN;
+		float normalizedY = Math.max(-1f, Math.min(1f, tmpVec.y / gLen));
 		return (float) (Math.asin(normalizedY) * (180 / Math.PI));
 	}
 
-	private float lastDeviceRotation = 0;
+	private float filteredAngle, rawAngle;
+	private boolean valid;
+	private TiltCalibration tilt = TiltCalibration.DEFAULT;
 
-	public float getDeviceRotation() {
-		if (!Gdx.input.isPeripheralAvailable(Peripheral.Accelerometer)) return 0;
-		float rCurrent = getDeviceRotationInternal() * 0.1f + 0.9f * lastDeviceRotation;
-		lastDeviceRotation = rCurrent;
-		return rCurrent;
+	void setCalibration(TiltCalibration tilt) {
+		this.tilt = tilt;
+		valid = false;
 	}
+
+	/** Called once per rendered frame. Physics, camera and HUD reads must not advance the filter. */
+	void sampleTilt(float delta) {
+		rawAngle = Gdx.input.isPeripheralAvailable(Peripheral.Accelerometer) ? getDeviceRotationInternal() : Float.NaN;
+		if (!Float.isFinite(rawAngle)) {
+			valid = false;
+			return;
+		}
+		filteredAngle = valid ? filteredAngle + (rawAngle - filteredAngle) * (1f - (float)Math.exp(-10f * delta)) : rawAngle;
+		valid = true;
+	}
+
+	float rawAngle() { return rawAngle; }
+	float tiltSteering() { return valid ? tilt.steer(filteredAngle) : 0; }
+	public float getDeviceRotation() { return valid ? filteredAngle - tilt.centre : 0; }
 
 	public CharSequence formatDuration(float d) {
 		StringBuilder sb = new StringBuilder();

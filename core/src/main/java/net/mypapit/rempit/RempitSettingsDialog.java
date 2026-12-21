@@ -51,11 +51,9 @@ public class RempitSettingsDialog {
 	private final TextButton ghostButton;
 	private final Label controlsLabel;
 	private final TextButton controlsButton;
-	private final Label stickLabel;
-	private final Table stickStepper;
-	private final TextButton stickMinusButton;
-	private final TextButton stickPlusButton;
-	private final Label stickValueLabel;
+	private final RideControlSettings controlPage;
+	private boolean showControls;
+	private float cardWidth, availableHeight;
 	private final TextButton doneButton;
 
 	private final SpringState openSpring = new SpringState();
@@ -168,40 +166,16 @@ public class RempitSettingsDialog {
 			}
 		});
 
-		controlsLabel = new Label("Steering Input", theme.bodyStyle);
-		controlsButton = createOptionButton(new Runnable() {
-			@Override
-			public void run() {
-				MotorcycleControlMode[] modes = MotorcycleControlMode.values();
-				MotorcycleControlMode cur = ConfigHelper.getMotorcycleControlMode();
-				ConfigHelper.setMotorcycleControlMode(modes[(cur.ordinal() + 1) % modes.length]);
-				refreshLabels();
-				notifyChanged();
-			}
+		controlsLabel = new Label("Controls", theme.accentStyle);
+		controlPage = new RideControlSettings(theme, card, () -> {
+			showControls = false;
+			refreshLabels();
+			buildMain();
+		}, onClosed != null);
+		controlsButton = createOptionButton(() -> {
+			showControls = true;
+			controlPage.open(cardWidth, availableHeight);
 		});
-
-		stickLabel = new Label("Stick Sensitivity", theme.bodyStyle);
-		stickMinusButton = createOptionButton(new Runnable() {
-			@Override
-			public void run() {
-				ConfigHelper.setStickSensitivity(ConfigHelper.getStickSensitivity() - 1);
-				refreshLabels();
-				notifyChanged();
-			}
-		});
-		stickPlusButton = createOptionButton(new Runnable() {
-			@Override
-			public void run() {
-				ConfigHelper.setStickSensitivity(ConfigHelper.getStickSensitivity() + 1);
-				refreshLabels();
-				notifyChanged();
-			}
-		});
-		stickMinusButton.setText("-");
-		stickPlusButton.setText("+");
-		stickValueLabel = new Label("", theme.bodyStyle);
-		stickValueLabel.setAlignment(Align.center);
-		stickStepper = new Table();
 
 		doneButton = new TextButton("DONE", theme.primaryButtonStyle);
 		RempitUiTheme.attachMenuButtonSpring(doneButton);
@@ -256,14 +230,6 @@ public class RempitSettingsDialog {
 		announcerButton.setText(ConfigHelper.isAnnouncerEnabled() ? "On" : "Off");
 		unitsButton.setText(ConfigHelper.isImperialUnits() ? "Imperial (mph)" : "Metric (km/h)");
 		controlsButton.setText(controlLabel(ConfigHelper.getMotorcycleControlMode()));
-		int level = ConfigHelper.getStickSensitivity();
-		stickValueLabel.setText(level + " / " + ConfigHelper.STICK_SENSITIVITY_MAX);
-		boolean stickMode = ConfigHelper.getMotorcycleControlMode() == MotorcycleControlMode.FloatingStick;
-		float a = stickMode ? 1f : 0.45f;
-		stickLabel.getColor().a = a;
-		stickValueLabel.getColor().a = a;
-		stickMinusButton.getColor().a = level > ConfigHelper.STICK_SENSITIVITY_MIN ? a : a * 0.5f;
-		stickPlusButton.getColor().a = level < ConfigHelper.STICK_SENSITIVITY_MAX ? a : a * 0.5f;
 	}
 
 	private static String qualityLabel(EffectsQuality q) {
@@ -302,6 +268,8 @@ public class RempitSettingsDialog {
 
 	public void show() {
 		refreshLabels();
+		showControls = false;
+		buildMain();
 		open = true;
 		scrimRoot.setVisible(true);
 		scrimRoot.toFront();
@@ -328,6 +296,7 @@ public class RempitSettingsDialog {
 
 	public void update(float delta) {
 		if (!open) return;
+		if (showControls) controlPage.update(delta);
 		float s = openSpring.step(1f, delta);
 		card.setOrigin(Align.center);
 		card.setScale(s);
@@ -337,17 +306,21 @@ public class RempitSettingsDialog {
 	}
 
 	public void resize(int width, int height, float safeLeft, float safeTop, float safeRight, float safeBottom) {
-		float cardW = Math.min(width - safeLeft - safeRight - height * 0.08f, Math.max(460f, height * 1.15f));
-		float labelW = cardW * 0.44f;
-		float optW = cardW * 0.48f;
-		float rowH = Math.max(32f, height * 0.060f);
-		float pad = Math.max(6f, height * 0.012f);
+		availableHeight = height - safeTop - safeBottom;
+		cardWidth = Math.min(width - safeLeft - safeRight - height * 0.14f, Math.max(460f, height * 1.15f));
+		scrimRoot.pad(safeTop, safeLeft, safeBottom, safeRight);
+		if (showControls) controlPage.open(cardWidth, availableHeight);
+		else buildMain();
+	}
 
+	private void buildMain() {
+		float cardW = cardWidth;
+		float labelW = cardW * .44f, optW = cardW * .48f;
+		float rowH = availableHeight * .069f;
+		float pad = availableHeight * .012f;
 		headingLabel.setFontScale(1.25f);
-		scrimRoot.pad(safeTop + pad, safeLeft + pad, safeBottom + pad, safeRight + pad);
-
 		card.clearChildren();
-		card.pad(pad * 1.5f);
+		card.pad(pad * 1.5f, pad * 4, pad * 1.5f, pad * 4);
 		card.add(headingLabel).colspan(2).padBottom(pad * 1.2f).row();
 		addRow(rideTimeLabel, rideTimeButton, labelW, optW, rowH, pad);
 		addRow(qualityLabel, qualityButton, labelW, optW, rowH, pad);
@@ -358,13 +331,6 @@ public class RempitSettingsDialog {
 		addRow(unitsLabel, unitsButton, labelW, optW, rowH, pad);
 		addRow(announcerLabel, announcerButton, labelW, optW, rowH, pad);
 		addRow(controlsLabel, controlsButton, labelW, optW, rowH, pad);
-		stickStepper.clearChildren();
-		stickStepper.add(stickMinusButton).width(rowH * 1.3f).height(rowH);
-		stickStepper.add(stickValueLabel).expandX().fillX();
-		stickStepper.add(stickPlusButton).width(rowH * 1.3f).height(rowH);
-		stickLabel.setAlignment(Align.left);
-		card.add(stickLabel).width(labelW).padRight(pad).padBottom(pad * 1.2f).left();
-		card.add(stickStepper).width(optW).height(rowH).padBottom(pad * 1.2f).right().row();
 		card.add(doneButton).colspan(2).width(Math.min(cardW * 0.55f, 320f)).height(rowH * 1.15f).padTop(pad * 0.4f).row();
 		card.pack();
 	}

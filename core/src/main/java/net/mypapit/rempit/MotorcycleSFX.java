@@ -439,7 +439,7 @@ public class MotorcycleSFX {
 			backFireSize = 0.25f;
 			playOneShot(soundBackfire, 1f);
 			backfireReporter.reportBackfire(0.5f);
-			Gdx.input.vibrate(50);
+			ConfigHelper.vibrate(50);
 		}
 		lastEngineGearOrder = engineGearOrder;
 
@@ -451,7 +451,7 @@ public class MotorcycleSFX {
 				backFireSize = 0.5f;
 				playOneShot(soundBackfire, 1f);
 				backfireReporter.reportBackfire(1);
-				Gdx.input.vibrate(100);
+				ConfigHelper.vibrate(100);
 			}
 			engineAcceBackfireTime = -1;
 		}
@@ -462,7 +462,7 @@ public class MotorcycleSFX {
 			if (Math.random() < 0.025f) {
 				playOneShot(soundBackfire, Math.min(1f, backFireSize * 2));
 				backfireReporter.reportBackfire(backFireSize);
-				Gdx.input.vibrate(50);
+				ConfigHelper.vibrate(50);
 			}
 			backFireTime -= delta;
 			if (backFireTime < 0) backFireTime = 0;
@@ -493,7 +493,7 @@ public class MotorcycleSFX {
 	public void playCrashSound() {
 		updateSourcePositions();
 		playOneShot(soundCrash, 1.0f);
-		Gdx.input.vibrate(100);
+		ConfigHelper.vibrate(100);
 		long now = System.currentTimeMillis();
 		if (Announcer.crashTauntReady(now, lastCrashTauntMs)) {
 			lastCrashTauntMs = now;

@@ -535,7 +535,7 @@ public class Motorcycle implements ITrackee {
 						state.glancingContactCount++;
 						if (state.glancingSfxCooldown <= 0f) {
 							state.glancingSfxCooldown = 0.25f;
-							Gdx.input.vibrate(30);
+							ConfigHelper.vibrate(30);
 						}
 					} else {
 						if (!state.isCrashed) {

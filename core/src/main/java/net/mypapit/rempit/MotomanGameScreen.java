@@ -17,6 +17,8 @@ import com.badlogic.gdx.graphics.Texture.TextureFilter;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.math.Vector3;
 import net.mypapit.rempit.scenery.Scenery;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
@@ -138,6 +140,7 @@ public class MotomanGameScreen implements Screen {
 	private final MotorcycleUIHelper uiHelper;
 	private final Stage ui;
 	private final RempitUiTheme uiTheme;
+	private final ConfigHelper.MotorcycleControlMode rideControls;
 	private IMotorcycleControlButtonUI controlButtonUI;
 	private IMotorcycleInputMeters motorcycleInputMeters;
 	private final TextureRegionDrawable directionStraight;
@@ -191,7 +194,11 @@ public class MotomanGameScreen implements Screen {
 	private final Label speedUnitLabel;
 	private int lastShownSpeed = -1;
 	private boolean lastShownImperial = false;
-	private final Label scoreLabel;
+	private final Label scoreLabel, strengthLabel, stuntStatus, hintLabel, modeLabel;
+	private final Image mapPanel, dashPanel, resultPanel;
+	private final RideHints hints;
+	private int lastMarks = -1, lastPercentage = -1, lastClock = -1;
+	private final String scoreSuffix, personalBestText;
 	private final Label stuntEventLabel;
 	private final RempitHudGauges.TachBar tachBar;
 	private final RempitHudGauges.ComboMeter comboMeter;
@@ -243,17 +250,29 @@ public class MotomanGameScreen implements Screen {
 				? net.mypapit.rempit.ghost.GhostStore.load(raceCircuit, game.getLastRaceBike(), game.getLastRaceSeed())
 				: null;
 		this.uiHelper = new MotorcycleUIHelper();
+		rideControls = ConfigHelper.getMotorcycleControlMode();
+		uiHelper.setCalibration(ConfigHelper.usesTilt(rideControls) ? ConfigHelper.tilt() : TiltCalibration.DEFAULT);
 		this.uiTheme = new RempitUiTheme();
 		this.postProcessor = new RempitPostProcessor();
 
 		this.ui = new Stage(new ScreenViewport());
 		createMotorcycleControlUIAndMeter();
 		controlButtonUI.addToUI(ui);
+		mapPanel = panel();
+		dashPanel = panel();
+		resultPanel = panel();
+		float factor = game.getLastRaceBike().scoreMultiplier;
+		scoreSuffix = factor < 1 ? "  ·  " + factor + "x" : "";
+		personalBestText = personalBestMs > 0 ? "PB  " + RempitLeaderboardStore.formatTime(personalBestMs) : "TIME ATTACK";
+		hints = anyHarness ? null : new RideHints(rideControls);
+		strengthLabel = new Label("RIDER", uiTheme.accentStyle);
+		strengthLabel.setAlignment(Align.left);
+		ui.addActor(strengthLabel);
 		trackPercentageLabel = new Label("", uiTheme.hudStyle);
-		trackPercentageLabel.setAlignment(Align.left);
+		trackPercentageLabel.setAlignment(Align.center);
 		ui.addActor(trackPercentageLabel);
 		timeDisplayLabel = new Label("", uiTheme.hudStyle);
-		timeDisplayLabel.setAlignment(Align.right);
+		timeDisplayLabel.setAlignment(Align.center);
 		ui.addActor(timeDisplayLabel);
 		Slider.SliderStyle riderStrengthSliderStyle = new Slider.SliderStyle();
 		riderStrengthSliderStyle.background = new TextureRegionDrawable(new TextureRegion(texStrengthBarBg));
@@ -274,7 +293,8 @@ public class MotomanGameScreen implements Screen {
 		directionRightSharp = new TextureRegionDrawable(new TextureRegion(texRightSharp));
 		ui.addActor(directionImg);
 
-		pauseHudButton = new TextButton("Pause", uiTheme.buttonStyle);
+		pauseHudButton = new TextButton("II", uiTheme.buttonStyle);
+		pauseHudButton.pad(0);
 		pauseHudButton.addListener(new ClickListener() {
 			@Override
 			public void clicked(InputEvent event, float x, float y) {
@@ -304,6 +324,7 @@ public class MotomanGameScreen implements Screen {
 			public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
 				if (!gameUpdating) return false;
 				uiHelper.setStuntPressed(true);
+				ConfigHelper.vibrate(18);
 				return true;
 			}
 
@@ -313,17 +334,21 @@ public class MotomanGameScreen implements Screen {
 			}
 		});
 		ui.addActor(stuntButton);
+		stuntStatus = new Label("STUNT", uiTheme.bodyStyle);
+		stuntStatus.setAlignment(Align.center);
+		stuntStatus.setTouchable(Touchable.disabled);
+		ui.addActor(stuntStatus);
 		// Big speedometer readout: number in the hero font, unit underneath.
 		speedLabel = new Label("0", uiTheme.heroStyle);
-		speedLabel.setAlignment(Align.right);
+		speedLabel.setAlignment(Align.center);
 		speedLabel.setTouchable(Touchable.disabled);
 		ui.addActor(speedLabel);
 		speedUnitLabel = new Label(SpeedUnits.unit(false), uiTheme.hudStyle);
-		speedUnitLabel.setAlignment(Align.right);
+		speedUnitLabel.setAlignment(Align.center);
 		speedUnitLabel.setTouchable(Touchable.disabled);
 		ui.addActor(speedUnitLabel);
 		scoreLabel = new Label("", uiTheme.accentStyle);
-		scoreLabel.setAlignment(Align.right);
+		scoreLabel.setAlignment(Align.center);
 		scoreLabel.setTouchable(Touchable.disabled);
 		ui.addActor(scoreLabel);
 		stuntEventLabel = new Label("", uiTheme.titleStyle);
@@ -334,6 +359,26 @@ public class MotomanGameScreen implements Screen {
 		ui.addActor(tachBar);
 		comboMeter = new RempitHudGauges.ComboMeter(uiTheme.whiteRegion, uiTheme.heroFont);
 		ui.addActor(comboMeter);
+		modeLabel = new Label("STUNT SHOW", uiTheme.hotStyle);
+		modeLabel.setTouchable(Touchable.disabled);
+		modeLabel.setAlignment(Align.center);
+		ui.addActor(modeLabel);
+		comboMeter.setVisible(raceMode == ConfigHelper.GameMode.STUNTS);
+		Label.LabelStyle toast = new Label.LabelStyle(uiTheme.bodyStyle);
+		toast.background = new TextureRegionDrawable(uiTheme.whiteRegion).tint(new Color(.035f,.024f,.09f,.88f));
+		hintLabel = new Label("", toast);
+		hintLabel.setAlignment(Align.center);
+		hintLabel.setVisible(false);
+		hintLabel.addListener(new ClickListener() {
+			@Override public void clicked(InputEvent e, float x, float y) {
+				if (hints != null) hints.dismiss();
+				hintLabel.setVisible(false);
+			}
+		});
+		ui.addActor(hintLabel);
+		stuntEventLabel.setStyle(new Label.LabelStyle(uiTheme.titleStyle));
+		stuntEventLabel.getStyle().background = toast.background;
+		stuntStatus.setStyle(toast);
 
 		pauseOverlay = new Table();
 		pauseOverlay.setFillParent(true);
@@ -447,6 +492,8 @@ public class MotomanGameScreen implements Screen {
 		trackLocImg = new Image(new TextureRegionDrawable(new TextureRegion(texTrackLoc)));
 		ui.addActor(trackMapImg);
 		ui.addActor(trackLocImg);
+		for (Actor actor : new Actor[]{trackLocImg, trackMapImg, trackPercentageLabel, timeDisplayLabel,
+				directionImg, strengthLabel}) actor.setTouchable(Touchable.disabled);
 		ui.addActor(pauseOverlay);
 		settingsDialog.addToStage(ui);
 
@@ -503,69 +550,17 @@ public class MotomanGameScreen implements Screen {
 	}
 
 	private void createMotorcycleControlUIAndMeter() {
-		switch (ConfigHelper.getMotorcycleControlMode()) {
-		case CombinedButton: {
-			controlButtonUI = MotorcycleControlButtonUIFactory.createCounterSteeringControlUI(uiHelper);
-			motorcycleInputMeters = new MotorcycleInputMetersEasy(
-					uiHelper,
-					ConfigHelper.getCombinedLeanAndCounterSteeringBlendingFactor(), false,
-					ConfigHelper.getLeanDeviceRotBegin(),
-					ConfigHelper.getLeanDeviceRotEnd());
-		}
-		break;
-		case CombinedDeviceRot: {
-			controlButtonUI = MotorcycleControlButtonUIFactory.createThottleBrakeOnlyControlUI(uiHelper);
-			motorcycleInputMeters = new MotorcycleInputMetersEasy(
-					uiHelper,
-					ConfigHelper.getCombinedLeanAndCounterSteeringBlendingFactor(), true,
-					ConfigHelper.getLeanDeviceRotBegin(),
-					ConfigHelper.getLeanDeviceRotEnd());
-		}
-		break;
-		case CombinedJoystick: {
-			controlButtonUI = MotorcycleControlButtonUIFactory.createCounterSteeringJoystickControlUI(uiHelper);
-			motorcycleInputMeters = new MotorcycleInputMetersEasy(
-					uiHelper,
-					ConfigHelper.getCombinedLeanAndCounterSteeringBlendingFactor(), false,
-					ConfigHelper.getLeanDeviceRotBegin(),
-					ConfigHelper.getLeanDeviceRotEnd());
-		}
-		break;
-		case CSButtonLeanButton: {
-			controlButtonUI = MotorcycleControlButtonUIFactory.createCounterSteeringLeaningControlUI(uiHelper);
-			motorcycleInputMeters = new MotorcycleInputMeters(
-					uiHelper, false,
-					ConfigHelper.getLeanDeviceRotBegin(),
-					ConfigHelper.getLeanDeviceRotEnd());
-		}
-		break;
-		case CSButtonLeanDeviceRot: {
-			controlButtonUI = MotorcycleControlButtonUIFactory.createCounterSteeringControlUI(uiHelper);
-			motorcycleInputMeters = new MotorcycleInputMeters(
-					uiHelper, true,
-					ConfigHelper.getLeanDeviceRotBegin(),
-					ConfigHelper.getLeanDeviceRotEnd());
-		}
-		break;
-		case FloatingStick: {
-			controlButtonUI = MotorcycleControlButtonUIFactory.createFloatingStickControlUI(uiHelper);
-			motorcycleInputMeters = new MotorcycleInputMetersEasy(
-					uiHelper,
-					ConfigHelper.getCombinedLeanAndCounterSteeringBlendingFactor(), false,
-					ConfigHelper.getLeanDeviceRotBegin(),
-					ConfigHelper.getLeanDeviceRotEnd());
-		}
-		break;
-		case CSJoystickLeanDeviceRot: {
-			controlButtonUI = MotorcycleControlButtonUIFactory.createCounterSteeringJoystickControlUI(uiHelper);
-			motorcycleInputMeters = new MotorcycleInputMeters(
-					uiHelper, true,
-					ConfigHelper.getLeanDeviceRotBegin(),
-					ConfigHelper.getLeanDeviceRotEnd());
-		}
-		break;
+		controlButtonUI = MotorcycleControlButtonUIFactory.create(rideControls, uiHelper, uiTheme);
+		boolean tilt = ConfigHelper.usesTilt(rideControls);
+		switch (rideControls) {
+		case CSButtonLeanButton:
+		case CSButtonLeanDeviceRot:
+		case CSJoystickLeanDeviceRot:
+			motorcycleInputMeters = new MotorcycleInputMeters(uiHelper, tilt);
+			break;
 		default:
-			throw new IllegalStateException("unknown control mode");
+			motorcycleInputMeters = new MotorcycleInputMetersEasy(uiHelper,
+					ConfigHelper.getCombinedLeanAndCounterSteeringBlendingFactor(), tilt);
 		}
 	}
 
@@ -630,6 +625,7 @@ public class MotomanGameScreen implements Screen {
 		}
 
 		if (gameUpdating && !captureFrozen) {
+			uiHelper.sampleTilt(oDelta);
 			deltaBudget += oDelta;
 			final float deltaTarget = 1 / 60f;
 			while (true) {
@@ -689,7 +685,7 @@ public class MotomanGameScreen implements Screen {
 					break;
 			}
 
-			if (ConfigHelper.turnOnCameraDeviceRot())
+			if (ConfigHelper.usesTilt(rideControls))
 				camera.alignCameraWithDevice();
 			camera.update(true);
 		} else {
@@ -754,26 +750,29 @@ public class MotomanGameScreen implements Screen {
 				Gdx.graphics.getHeight() * 0.02f,
 				Gdx.graphics.getHeight() * 0.02f);
 		if (!motorcycle.state.isCrashed) motorcycleTrackFinishedPercentage = (int) Math.round(track.getTrackeeTrackPercentage(motorcycle) * 100);
-		trackPercentageLabel.setText(motorcycleTrackFinishedPercentage + "%");
+		if (lastPercentage != motorcycleTrackFinishedPercentage) {
+			lastPercentage = motorcycleTrackFinishedPercentage;
+			trackPercentageLabel.setText(lastPercentage + "%");
+		}
 		updateClockHud();
 		riderStrengthSlider.setValue(motorcycle.rider.getStrength());
-		updateStuntHud();
+		updateStuntHud(oDelta);
 		ui.draw();
 	}
 
 	private final StringBuilder clockText = new StringBuilder();
 
 	private void updateClockHud() {
+		int cs = Math.round(gameTimeUsed * 1000f) / 10;
+		if (lastClock == cs) return;
+		lastClock = cs;
+		int seconds = cs / 100 % 60;
 		clockText.setLength(0);
-		int ms = Math.round(gameTimeUsed * 1000f);
-		if (raceMode == ConfigHelper.GameMode.TIME) {
-			clockText.append("TIME ").append(RempitLeaderboardStore.formatTime(ms));
-			if (personalBestMs > 0) {
-				clockText.append("\nPB ").append(RempitLeaderboardStore.formatTime(personalBestMs));
-			}
-		} else {
-			clockText.append(RempitLeaderboardStore.formatTime(ms));
-		}
+		clockText.append(cs / 6000).append(':');
+		if (seconds < 10) clockText.append('0');
+		clockText.append(seconds).append('.');
+		if (cs % 100 < 10) clockText.append('0');
+		clockText.append(cs % 100);
 		timeDisplayLabel.setText(clockText);
 	}
 
@@ -788,7 +787,7 @@ public class MotomanGameScreen implements Screen {
 				game.getLastRaceSeed(), motorcycle.getBikeClass(), raceMode, raceCircuit, timeMs);
 	}
 
-	private void updateStuntHud() {
+	private void updateStuntHud(float dt) {
 		boolean imperial = ConfigHelper.isImperialUnits();
 		int shown = SpeedUnits.display(motorcycle.getSpeedKmh(), imperial);
 		if (shown != lastShownSpeed) {
@@ -799,28 +798,47 @@ public class MotomanGameScreen implements Screen {
 			lastShownImperial = imperial;
 			speedUnitLabel.setText(SpeedUnits.unit(imperial));
 		}
-		ConfigHelper.BikeClass bc = motorcycle.getBikeClass();
-		if (bc.scoreMultiplier < 0.99f) {
-			scoreLabel.setText("MARKS " + motorcycle.getStuntScore() + " (" + String.format(java.util.Locale.US, "%.1fx", bc.scoreMultiplier) + ")");
-		} else {
-			scoreLabel.setText("MARKS " + motorcycle.getStuntScore());
+		int marks = motorcycle.getStuntScore();
+		if (raceMode == ConfigHelper.GameMode.TIME) {
+			scoreLabel.setText(personalBestText);
+		} else if (marks != lastMarks) {
+			lastMarks = marks;
+			scoreLabel.setText("MARKS  " + marks + scoreSuffix);
+			fitScore();
 		}
+		float strength = motorcycle.rider.getStrength();
+		boolean low = strength < StuntTuning.wheelieMinStrength;
+		strengthLabel.setText(low ? "LOW" : "RIDER");
+		strengthLabel.setColor(low ? RempitUiTheme.NEON_MAGENTA : Color.WHITE);
 		float rpmIn = motorcycle.state.isStandBy || motorcycle.state.isCrashed ? 0f : motorcycle.getEngineOutputPercentage();
 		tachBar.setState(MotorcycleSFX.gearFor(rpmIn), MotorcycleSFX.revFractionFor(rpmIn));
 		comboMeter.setState(motorcycle.combo);
-		boolean superman = motorcycle.isSupermanSpeed();
+		modeLabel.setVisible(comboMeter.isVisible() && !comboMeter.isShowing());
+		boolean active = motorcycle.state.stuntType != Motorcycle.STUNT_NONE;
+		boolean superman = active ? motorcycle.state.stuntType == Motorcycle.STUNT_SUPERMAN : motorcycle.isSupermanSpeed();
 		if (superman != lastStuntSupermanMode) {
 			lastStuntSupermanMode = superman;
 			stuntButton.setStyle(superman ? stuntSupermanStyle : stuntWheelieStyle);
 		}
-		boolean available = gameUpdating && !motorcycle.state.isCrashed && !motorcycle.state.isStandBy &&
-				motorcycle.rider.getStrength() >= (superman ? StuntTuning.supermanMinStrength : StuntTuning.wheelieMinStrength);
-		stuntButton.getColor().a = available ? 1f : 0.42f;
-		if (motorcycle.stuntEventTime > 0) {
+		boolean ready = gameUpdating && !active && !motorcycle.state.isCrashed && !motorcycle.state.isStandBy
+				&& motorcycle.rider.state.attached
+				&& strength >= (superman ? StuntTuning.supermanMinStrength : StuntTuning.wheelieMinStrength)
+				&& Math.abs(motorcycle.state.leanAngle) <= (superman ? StuntTuning.supermanMaxLean : StuntTuning.wheelieMaxLean)
+				&& (superman || motorcycle.getEngineAndBrakeMeter() >= StuntTuning.wheelieMinThrottle);
+		stuntButton.getColor().a = ready || active || uiHelper.isStuntPressed() ? 1f : .56f;
+		stuntStatus.setText(active ? "ACTIVE" : ready ? "READY" : "STUNT");
+		stuntStatus.setColor(active ? RempitUiTheme.NEON_YELLOW : ready ? RempitUiTheme.NEON_CYAN : Color.WHITE);
+		boolean event = motorcycle.stuntEventTime > 0;
+		stuntEventLabel.setVisible(event);
+		if (event) {
 			stuntEventLabel.setText(motorcycle.stuntEventText);
 			stuntEventLabel.getColor().a = Math.min(1f, motorcycle.stuntEventTime / 0.4f);
-		} else {
-			stuntEventLabel.setText("");
+		}
+		if (hints != null && gameUpdating) {
+			boolean busy = event || directionImg.getDrawable() != null || motorcycle.combo.getChain() > 0;
+			String hint = hints.update(dt, motorcycle, busy, ready);
+			hintLabel.setVisible(hint != null);
+			if (hint != null) hintLabel.setText(hint);
 		}
 	}
 
@@ -837,11 +855,16 @@ public class MotomanGameScreen implements Screen {
 		postProcessor.resetTemporalHistory();
 	}
 
+	private void releaseControls() {
+		ui.cancelTouchFocus();
+		uiHelper.clearAllInputs();
+		motorcycle.stuntButtonHeld = false;
+	}
+
 	private void gamePause() {
 		if (!gameUpdating) return;
 		gameUpdating = false;
-		uiHelper.clearAllInputs();
-		motorcycle.stuntButtonHeld = false;
+		releaseControls();
 		motorcycle.sfx.gamePause();
 		bgMusic.gamePause();
 		pauseOverlay.setVisible(true);
@@ -861,6 +884,10 @@ public class MotomanGameScreen implements Screen {
 
 	private void gameResume() {
 		if (gameUpdating) return;
+		releaseControls();
+		if (hints != null) hints.reload();
+		uiHelper.setCalibration(ConfigHelper.usesTilt(rideControls) ? ConfigHelper.tilt() : TiltCalibration.DEFAULT);
+		layoutRide(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
 		gameUpdating = true;
 		deltaBudget = 0;
 		settingsDialog.hide();
@@ -894,7 +921,7 @@ public class MotomanGameScreen implements Screen {
 	}
 
 	public void restartTrack() {
-		uiHelper.clearAllInputs();
+		releaseControls();
 		motorcycle.setPersist(true);
 		rider.setPersist(true);
 		camera.setPersist(true);
@@ -993,8 +1020,7 @@ public class MotomanGameScreen implements Screen {
 			if (!isHarness && !scoreSubmitPending) {
 				scoreSubmitPending = true;
 				gameUpdating = false;
-				uiHelper.clearAllInputs();
-				motorcycle.stuntButtonHeld = false;
+				releaseControls();
 				motorcycle.sfx.gamePause();
 				bgMusic.gamePause();
 				RempitLeaderboardStore.Entry run = buildRunEntry(true);
@@ -1039,6 +1065,79 @@ public class MotomanGameScreen implements Screen {
 		}
 	}
 
+	private Image panel() {
+		Image image = new Image(uiTheme.panelDrawable);
+		image.setTouchable(Touchable.disabled);
+		image.getColor().a = .86f;
+		ui.addActor(image);
+		return image;
+	}
+
+	private static void place(Actor actor, Rectangle r) {
+		actor.setBounds(r.x, r.y, r.width, r.height);
+	}
+
+	private void fitScore() {
+		float desired = scoreLabel.getHeight() / 40f;
+		scoreLabel.setFontScale(desired);
+		float needed = scoreLabel.getPrefWidth();
+		if (needed > scoreLabel.getWidth() && scoreLabel.getWidth() > 0)
+			scoreLabel.setFontScale(desired * scoreLabel.getWidth() / needed);
+	}
+
+	private void layoutRide(int width, int height) {
+		float x = Gdx.graphics.getSafeInsetLeft(), y = Gdx.graphics.getSafeInsetBottom();
+		float w = width - x - Gdx.graphics.getSafeInsetRight(), h = height - y - Gdx.graphics.getSafeInsetTop();
+		RideLayout l = new RideLayout(x, y, w, h, Gdx.graphics.getDensity(), ConfigHelper.mirrored(), ConfigHelper.controlSize());
+		controlButtonUI.resize(l);
+		tachBar.reducedMotion = comboMeter.reducedMotion = ConfigHelper.isReducedMotion();
+		float u = Math.min(h, w*.75f);
+		float scale = u / 720;
+		place(pauseHudButton, l.pause);
+		pauseHudButton.getLabel().setFontScale(1.35f*scale);
+		place(stuntButton, l.stunt);
+		stuntStatus.setBounds(l.stunt.x, l.stunt.y - .042f*u, l.stunt.width, .041f*u);
+		stuntStatus.setFontScale(.81f*scale);
+		place(directionImg, l.turn);
+		directionImg.setOrigin(Align.center);
+		place(stuntEventLabel, l.notice);
+		stuntEventLabel.setFontScale(1.1f*scale);
+		place(hintLabel, l.notice);
+		hintLabel.setFontScale(.83f*scale);
+		place(mapPanel, l.map);
+		trackMapImg.setBounds(l.map.x+.023f*u, l.map.y+.077f*u, .196f*u, .196f*u);
+		trackPercentageLabel.setBounds(l.map.x,l.map.y+.018f*u,l.map.width,.05f*u);
+		trackPercentageLabel.setFontScale(.97f*scale);
+
+		Rectangle d = l.dash;
+		place(dashPanel, d);
+		speedLabel.setBounds(d.x+.012f*u,d.y+.108f*u,.218f*u,.11f*u);
+		speedLabel.setFontScale(.96f*scale);
+		speedUnitLabel.setBounds(d.x+.218f*u,d.y+.115f*u,.113f*u,.07f*u);
+		speedUnitLabel.setFontScale(.82f*scale);
+		tachBar.setBounds(d.x+.028f*u,d.y+.079f*u,d.width-.056f*u,.036f*u);
+		strengthLabel.setBounds(d.x+.025f*u,d.y+.016f*u,.10f*u,.052f*u);
+		strengthLabel.setFontScale(.77f*scale);
+		riderStrengthSlider.setBounds(d.x+.127f*u,d.y+.034f*u,.195f*u,.014f*u);
+
+		Rectangle r = l.results;
+		place(resultPanel,r);
+		boolean time = raceMode == ConfigHelper.GameMode.TIME;
+		timeDisplayLabel.setFontScale((time ? 1.68f : .87f)*scale);
+		scoreLabel.setFontScale((time ? .96f : 1.04f)*scale);
+		if (time) {
+			timeDisplayLabel.setBounds(r.x,r.y+.072f*u,r.width,.072f*u);
+			scoreLabel.setBounds(r.x,r.y+.018f*u,r.width,.052f*u);
+		} else {
+			scoreLabel.setBounds(r.x+.013f*u,r.y+.084f*u,r.width*.63f,.056f*u);
+			fitScore();
+			timeDisplayLabel.setBounds(r.x+r.width*.64f,r.y+.084f*u,r.width*.34f,.056f*u);
+			modeLabel.setBounds(r.x,r.y+.017f*u,r.width,.064f*u);
+			modeLabel.setFontScale(.88f * scale);
+			comboMeter.setBounds(r.x,r.y+.021f*u,r.width,.061f*u);
+		}
+	}
+
 	@Override
 	public void resize(int width, int height) {
 		float aspectRatio = (float) width / (float) height;
@@ -1051,84 +1150,11 @@ public class MotomanGameScreen implements Screen {
 		float safeBottom = Gdx.graphics.getSafeInsetBottom();
 
 		ui.getViewport().update(width, height, true);
-		controlButtonUI.resize(width, height);
-		trackMapImg.setBounds(
-				safeLeft + 0.05f * height,
-				height - safeTop - height * (0.05f + 0.3f),
-				0.3f * height,
-				0.3f * height);
+		releaseControls();
 		float fontScale = RempitUiTheme.uiScaleForHeight(height);
 		uiTheme.font.getData().setScale(fontScale);
 		uiTheme.mediumFont.getData().setScale(fontScale * 0.85f);
-
-		trackPercentageLabel.setFontScale(0.95f);
-		trackPercentageLabel.setBounds(
-				safeLeft + height * 0.05f,
-				height - safeTop - height * (0.05f + 0.3f + 0.1f),
-				width - safeLeft - safeRight,
-				0.1f * height);
-		timeDisplayLabel.setFontScale(0.95f);
-		timeDisplayLabel.setBounds(
-				safeLeft,
-				height - safeTop - height * (0.05f + 0.05f),
-				width - safeLeft - safeRight - height * 0.05f,
-				0.1f * height);
-		riderStrengthSlider.setBounds(
-				0,
-				height - safeTop - 0.015f * height,
-				width,
-				0.015f * height);
-		directionImg.setOrigin(0.5f * 0.25f * height, 0.5f * 0.25f * height);
-		directionImg.setBounds(
-				width * 0.5f - height * 0.25f * 0.5f,
-				height * 0.75f - height * 0.25f * 0.5f,
-				0.25f * height,
-				0.25f * height);
-
-		float pauseW = Math.max(108f, height * 0.19f);
-		float pauseH = Math.max(42f, height * 0.085f);
-		pauseHudButton.setBounds(
-				width - safeRight - pauseW - height * 0.04f,
-				height - safeTop - pauseH - height * 0.10f,
-				pauseW,
-				pauseH);
-
-		float stuntSize = Math.max(92f, height * 0.24f);
-		stuntButton.setBounds(
-				width - safeRight - stuntSize - height * 0.34f,
-				safeBottom + height * 0.28f,
-				stuntSize,
-				stuntSize);
-		// Speed number is about 2x the old text size; unit sits under it.
-		float hudRight = width - safeLeft - safeRight - height * 0.04f;
-		float speedTop = height - safeTop - pauseH - height * 0.10f;
-		speedLabel.setFontScale(Math.max(0.9f, height * 0.11f / 72f));
-		speedLabel.setBounds(safeLeft, speedTop - height * 0.11f, hudRight, height * 0.11f);
-		speedUnitLabel.setFontScale(0.85f);
-		speedUnitLabel.setBounds(safeLeft, speedTop - height * 0.155f, hudRight, height * 0.05f);
-		scoreLabel.setBounds(
-				safeLeft,
-				speedTop - height * 0.22f,
-				hudRight,
-				height * 0.07f);
-		float tachW = Math.max(200f, height * 0.42f);
-		float tachH = Math.max(14f, height * 0.035f);
-		tachBar.setBounds(
-				width - safeRight - height * 0.04f - tachW,
-				height - safeTop - pauseH - height * 0.10f - height * 0.30f,
-				tachW,
-				tachH);
-		comboMeter.setBounds(
-				width * 0.5f - height * 0.45f,
-				height * 0.63f,
-				height * 0.9f,
-				height * 0.08f);
-		stuntEventLabel.setFontScale(1.35f);
-		stuntEventLabel.setBounds(
-				safeLeft,
-				height * 0.52f,
-				width - safeLeft - safeRight,
-				height * 0.10f);
+		layoutRide(width, height);
 		float menuBtnW = Math.min(width * 0.48f, height * 0.78f);
 		float menuBtnH = Math.max(40f, height * 0.092f);
 		float pad = Math.max(7f, height * 0.015f);

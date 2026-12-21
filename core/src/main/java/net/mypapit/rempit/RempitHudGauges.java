@@ -30,6 +30,8 @@ public final class RempitHudGauges {
 		private float rev = 0;
 		private float shownRev = 0;
 		private int gear = 1;
+		private String gearText = "1";
+		boolean reducedMotion;
 		private float flashT = 0;
 
 		public TachBar(TextureRegion white, BitmapFont font) {
@@ -39,6 +41,7 @@ public final class RempitHudGauges {
 		}
 
 		public void setState(int gear, float revFraction) {
+			if (this.gear != gear) gearText = Integer.toString(gear);
 			this.gear = gear;
 			this.rev = Math.max(0f, Math.min(1f, revFraction));
 		}
@@ -60,7 +63,7 @@ public final class RempitHudGauges {
 			float segW = (barW - gap * (SEGMENTS - 1)) / SEGMENTS;
 			int lit = Math.round(shownRev * SEGMENTS);
 			boolean shift = shownRev >= 0.92f && gear < MotorcycleSFX.getGearCount();
-			boolean flashOn = !shift || ((int) (flashT * 12f) % 2 == 0);
+			boolean flashOn = reducedMotion || !shift || ((int) (flashT * 12f) % 2 == 0);
 
 			// gear plate
 			tmp.set(0.03f, 0.02f, 0.08f, 0.78f * parentAlpha);
@@ -93,7 +96,7 @@ public final class RempitHudGauges {
 			float oldSx = font.getData().scaleX, oldSy = font.getData().scaleY;
 			float baseLine = font.getLineHeight() / oldSy;
 			font.getData().setScale(h / baseLine * 1.15f);
-			layout.setText(font, Integer.toString(gear), shift && !flashOn ? RempitUiTheme.NEON_MAGENTA : Color.WHITE,
+			layout.setText(font, gearText, shift && !flashOn ? RempitUiTheme.NEON_MAGENTA : Color.WHITE,
 					gearBox, Align.center, false);
 			font.draw(batch, layout, x, y + h * 0.5f + layout.height * 0.5f);
 			font.getData().setScale(oldSx, oldSy);
@@ -121,7 +124,8 @@ public final class RempitHudGauges {
 		private float window = 0;
 		private float alpha = 0;
 		private float pulse = 0;
-		private int lastMultiplier = 1;
+		private String text = "";
+		boolean reducedMotion;
 
 		/** font should be the outlined hero font so the combo pops over the road. */
 		public ComboMeter(TextureRegion white, BitmapFont font) {
@@ -130,13 +134,18 @@ public final class RempitHudGauges {
 			setTouchable(Touchable.disabled);
 		}
 
+		boolean isShowing() { return alphaTarget > 0 || alpha >= .02f; }
+
 		public void setState(StuntCombo combo) {
 			boolean show = combo.getChain() > 0 || (combo.isStuntActive() && combo.getPending() > 0);
-			multiplier = combo.getMultiplier();
-			pending = combo.getPending();
+			if (multiplier < combo.getMultiplier() && !reducedMotion) pulse = 1f;
+			if (multiplier != combo.getMultiplier() || pending != combo.getPending() || text.isEmpty()) {
+				multiplier = combo.getMultiplier();
+				pending = combo.getPending();
+				text = (multiplier >= 2 ? "x" + multiplier + " COMBO  " : "COMBO  ") + "+" + pending;
+			}
 			window = combo.getWindowFraction();
-			if (multiplier > lastMultiplier) pulse = 1f;
-			lastMultiplier = multiplier;
+			if (reducedMotion) pulse = 0;
 			alphaTarget = show ? 1f : 0f;
 		}
 
@@ -157,7 +166,6 @@ public final class RempitHudGauges {
 			Color accent = multiplier >= 4 ? RempitUiTheme.NEON_MAGENTA
 					: multiplier >= 2 ? RempitUiTheme.NEON_YELLOW : RempitUiTheme.NEON_CYAN;
 
-			String text = (multiplier >= 2 ? "x" + multiplier + " COMBO  " : "COMBO  ") + "+" + pending;
 			float oldSx = font.getData().scaleX, oldSy = font.getData().scaleY;
 			float baseLine = font.getLineHeight() / oldSy;
 			float scale = h * 0.62f / baseLine * (1f + pulse * 0.25f);

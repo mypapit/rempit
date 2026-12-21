@@ -12,15 +12,11 @@ import com.badlogic.gdx.Input;
 public class MotorcycleInputMeters implements IMotorcycleInputMeters {
 	private final MotorcycleUIHelper uiHelper;
 	private final boolean useLeanDeviceRot;
-	private final float leanDeviceRotBegin;
-	private final float leanDeviceRotEnd;
 
 	public MotorcycleInputMeters(MotorcycleUIHelper uiHelper,
-			boolean useLeanDeviceRot, float leanDeviceRotBegin, float leanDeviceRotEnd) {
+			boolean useLeanDeviceRot) {
 		this.uiHelper = uiHelper;
 		this.useLeanDeviceRot = useLeanDeviceRot;
-		this.leanDeviceRotBegin = leanDeviceRotBegin;
-		this.leanDeviceRotEnd = leanDeviceRotEnd;
 	}
 
 	@Override
@@ -59,14 +55,7 @@ public class MotorcycleInputMeters implements IMotorcycleInputMeters {
 			if (uiHelper.isLeanLeftPressed()) leanMeter = -1;
 			if (uiHelper.isLeanRightPressed()) leanMeter = 1;
 		}
-		if (useLeanDeviceRot && leanMeter == 0) {
-			float reading = uiHelper.getDeviceRotation();
-			float sign = Math.signum(reading);
-			float abs = (Math.abs(reading) - leanDeviceRotBegin) / (leanDeviceRotEnd - leanDeviceRotBegin);
-			if (abs < 0) abs = 0;
-			if (abs > 1) abs = 1;
-			leanMeter = sign * abs;
-		}
+		if (useLeanDeviceRot && leanMeter == 0) return uiHelper.tiltSteering();
 		return leanMeter;
 	}
 

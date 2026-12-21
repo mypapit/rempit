@@ -4,6 +4,7 @@ This is a list of ideas for future work on Rempit! (`net.mypapit.rempit`). Each 
 
 ## Done
 
+- The [riding HUD](HUD_CONTROLS_PLAN.md) adapts to Stunt Show and Time Attack. Controls include Standard and Mirrored layouts, one size slider, steering-only stick input, tilt calibration, vibration and replayable first-ride hints.
 - Each motorcycle has its own [steering and wheelie response](BIKE_HANDLING_PLAN.md). The selector displays relative turn-in and recovery time.
 - Circuit presets: Classic Circuit, Highway Sprint, Touge Hairpins, Stunt Strip, GP Circuit and City Circuit, chosen on the title screen.
 - Track generation: any track code now loads in under a second; seeds that used to stall for about a minute no longer do.
@@ -40,13 +41,11 @@ This is a list of ideas for future work on Rempit! (`net.mypapit.rempit`). Each 
 
 - Wind and reflections: layer speed-scaled wind noise above `120 km/h`, and add short whoosh reflections when passing streetlamps, gantries or barrier walls (`MotorcycleSFX`, `RempitAudioEngine`).
 - Separate volume controls: let music (`MotomanBGMusic`) and engine sounds be adjusted independently in `RempitSettingsDialog`.
-- Haptics: replace the `Gdx.input.vibrate(ms)` calls in `MotorcycleSFX` with `VibrationEffect` waveforms (API 29+) through `PlatformAudioHook`: a light rumble on the rev limiter and wheelie touchdown, a tick on downshift backfire and a heavy jolt on a crash, with a toggle in Settings.
+- Haptics: extend the existing vibration toggle and short pulses with `VibrationEffect` waveforms (API 29+) through `PlatformAudioHook`: a light rumble on the rev limiter and wheelie touchdown, a tick on downshift backfire and a heavy jolt on a crash.
 
 ## 4. Controls, UX and Accessibility
 
-- HUD layout: let players resize and move the touch buttons (`MotorcycleControlButtonUIFactory`) to suit different screen shapes, and tune the tilt deadzone and sensitivity (`ConfigHelper.getLeanDeviceRotEnd()`) for the tilt steering modes.
 - Game controllers: map Bluetooth and USB gamepads (analog triggers and sticks, face buttons for the stunts) and keyboards on Chromebooks through `IMotorcycleInputMeters`.
-- First ride: an optional, non-blocking HUD prompt that explains the steering input and how to trigger each stunt.
 - Accessibility: colorblind-safe, high-contrast stunt badges and barrier markers.
 - Rider stats: track lifetime totals in `RempitLeaderboardStore`, such as distance ridden, longest wheelie, top speed and stunts landed.
 

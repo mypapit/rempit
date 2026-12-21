@@ -124,7 +124,8 @@ public class FloatingStick extends Actor {
 
 	private final Reading reading = new Reading();
 	private int activePointer = -1;
-	private float centerX, centerY;
+	private float centerX, centerY, originX, originY;
+	private boolean mirrored;
 	private float knobX, knobY;
 	private float restX, restY;
 	private float radius = 100f;
@@ -148,7 +149,7 @@ public class FloatingStick extends Actor {
 		sensitivity = ConfigHelper.clampStickSensitivity(level);
 		reading.steerExpo = expoFor(sensitivity);
 		radius = baseRadius * radiusScaleFor(sensitivity);
-		restX = radius * 1.25f;
+		restX = mirrored ? getWidth() - radius * 1.25f : radius * 1.25f;
 		restY = radius * 1.25f;
 		if (!isActive()) release();
 	}
@@ -159,9 +160,11 @@ public class FloatingStick extends Actor {
 			public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
 				if (activePointer != -1) return false;
 				activePointer = pointer;
-				// Keep the whole base on screen even when the thumb lands near an edge.
-				centerX = Math.max(radius, Math.min(getWidth() - radius * 0.35f, x));
-				centerY = Math.max(radius, Math.min(getHeight() - radius * 0.35f, y));
+				// The drawing may move inwards near an edge. The input origin stays under the finger.
+				originX = x;
+				originY = y;
+				centerX = Math.max(radius, Math.min(getWidth() - radius, x));
+				centerY = Math.max(radius, Math.min(getHeight() - radius, y));
 				moveKnob(x, y);
 				return true;
 			}
@@ -179,8 +182,8 @@ public class FloatingStick extends Actor {
 	}
 
 	private void moveKnob(float x, float y) {
-		float dx = x - centerX;
-		float dy = y - centerY;
+		float dx = x - originX;
+		float dy = pedals ? y - originY : 0;
 		reading.set(dx, dy, radius);
 		float len = (float) Math.hypot(dx, dy);
 		if (len > radius) {
@@ -199,7 +202,8 @@ public class FloatingStick extends Actor {
 	}
 
 	/** Lays out the touch zone and the resting hint position. Coordinates are stage units. */
-	public void layout(float zoneX, float zoneY, float zoneW, float zoneH, float stickRadius) {
+	public void layout(float zoneX, float zoneY, float zoneW, float zoneH, float stickRadius, boolean mirrored) {
+		this.mirrored = mirrored;
 		setBounds(zoneX, zoneY, zoneW, zoneH);
 		baseRadius = stickRadius;
 		activePointer = -1;

@@ -1,349 +1,141 @@
-/*
- * Rempit! - Modified fork of Motoman by Marco Wong (https://github.com/mammalwong/motoman)
- * Copyright (c) 2026 Mohammad Hafiz bin Ismail (mypapit@gmail.com)
- * Licensed under the GNU General Public License v3.0 (see LICENSE).
- */
-
+/* Rempit! - Modified fork of Motoman by Marco Wong (https://github.com/mammalwong/motoman)
+ * Copyright (c) 2026 Mohammad Hafiz bin Ismail (mypapit@gmail.com). GPL-3.0. */
 package net.mypapit.rempit;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.badlogic.gdx.scenes.scene2d.InputEvent;
-import com.badlogic.gdx.scenes.scene2d.InputListener;
-import com.badlogic.gdx.scenes.scene2d.Stage;
-import com.badlogic.gdx.scenes.scene2d.ui.ImageButton;
+import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.scenes.scene2d.*;
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.ui.Touchpad;
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable;
+import net.mypapit.rempit.ConfigHelper.MotorcycleControlMode;
 
 public class MotorcycleControlButtonUIFactory {
-	private static Texture turnLeftBtnTexture;
-	private static Texture turnRightBtnTexture;
-	private static Texture thottleBtnTexture;
-	private static Texture brakeBtnTexture;
 	private static Texture joystickBgTexture;
 
 	public static void initResource() {
-		turnLeftBtnTexture = new Texture(Gdx.files.internal("data/turnL.png"), false);
-		turnRightBtnTexture = new Texture(Gdx.files.internal("data/turnR.png"), false);
-		thottleBtnTexture = new Texture(Gdx.files.internal("data/thottle.png"), false);
-		brakeBtnTexture = new Texture(Gdx.files.internal("data/brake.png"), false);
 		joystickBgTexture = new Texture(Gdx.files.internal("data/joystickBg.png"), false);
 	}
 
 	public static void disposeResource() {
-		if (turnLeftBtnTexture != null) { turnLeftBtnTexture.dispose(); turnLeftBtnTexture = null; }
-		if (turnRightBtnTexture != null) { turnRightBtnTexture.dispose(); turnRightBtnTexture = null; }
-		if (thottleBtnTexture != null) { thottleBtnTexture.dispose(); thottleBtnTexture = null; }
-		if (brakeBtnTexture != null) { brakeBtnTexture.dispose(); brakeBtnTexture = null; }
-		if (joystickBgTexture != null) { joystickBgTexture.dispose(); joystickBgTexture = null; }
+		if (joystickBgTexture != null) joystickBgTexture.dispose();
+		joystickBgTexture = null;
 	}
 
-	private static class MotorcycleControlButtonBase implements IMotorcycleControlButtonUI {
-		private final ImageButton thottleBtn;
-		private final ImageButton brakeBtn;
-
-		public MotorcycleControlButtonBase(final MotorcycleUIHelper uiHelper) {
-			TextureRegionDrawable thottleBtnTextureDrawable = new TextureRegionDrawable(new TextureRegion(thottleBtnTexture));
-			thottleBtn = new ImageButton(thottleBtnTextureDrawable);
-			thottleBtn.addListener(new InputListener() {
-				@Override
-				public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
-					uiHelper.setThottlePressed(true);
-					return true;
-				}
-
-				@Override
-				public void touchUp(InputEvent event, float x, float y, int pointer, int button) {
-					uiHelper.setThottlePressed(false);
-				}
-			});
-			TextureRegionDrawable brakeBtnTextureDrawable = new TextureRegionDrawable(new TextureRegion(brakeBtnTexture));
-			brakeBtn = new ImageButton(brakeBtnTextureDrawable);
-			brakeBtn.addListener(new InputListener() {
-				@Override
-				public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
-					uiHelper.setBrakePressed(true);
-					return true;
-				}
-
-				@Override
-				public void touchUp(InputEvent event, float x, float y, int pointer, int button) {
-					uiHelper.setBrakePressed(false);
-				}
-			});
-		}
-
-		@Override
-		public void addToUI(Stage ui) {
-			ui.addActor(thottleBtn);
-			ui.addActor(brakeBtn);
-		}
-
-		@Override
-		public void resize(int width, int height) {
-			float safeRight = Gdx.graphics.getSafeInsetRight();
-			float safeBottom = Gdx.graphics.getSafeInsetBottom();
-			thottleBtn.setBounds(
-					width - safeRight - (0.05f + 0.25f) * height,
-					safeBottom + (0.05f + 0.25f) * height,
-					0.25f * height,
-					0.25f * height);
-			brakeBtn.setBounds(
-					width - safeRight - (0.05f + 0.25f) * height,
-					safeBottom + 0.05f * height,
-					0.25f * height,
-					0.25f * height);
-		}
-
-		@Override
-		public void update() {
-		}
+	static IMotorcycleControlButtonUI create(MotorcycleControlMode mode, MotorcycleUIHelper input, RempitUiTheme theme) {
+		return new Controls(mode, input, theme);
 	}
 
-	public static IMotorcycleControlButtonUI createThottleBrakeOnlyControlUI(MotorcycleUIHelper uiHelper) {
-		return new MotorcycleControlButtonBase(uiHelper);
-	}
+	private interface Press { void set(boolean down); }
 
-	private static class MotorcycleSingleTurningControlButton extends MotorcycleControlButtonBase {
-		private final ImageButton turnL1;
-		private final ImageButton turnR1;
+	private static class Controls implements IMotorcycleControlButtonUI {
+		private final MotorcycleUIHelper input;
+		private final RempitUiTheme theme;
+		private final TextButton gas, brake;
+		private TextButton left, right, upperLeft, upperRight;
+		private Touchpad pad;
+		private FloatingStick stick;
 
-		public MotorcycleSingleTurningControlButton(final MotorcycleUIHelper uiHelper, final boolean controlCounterSteering) {
-			super(uiHelper);
-
-			TextureRegionDrawable counterSteeringLeftBtnTextureDrawable = new TextureRegionDrawable(new TextureRegion(turnLeftBtnTexture));
-			turnL1 = new ImageButton(counterSteeringLeftBtnTextureDrawable);
-			turnL1.addListener(new InputListener() {
-				@Override
-				public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
-					if (controlCounterSteering)
-						uiHelper.setCounterSteerLeftPressed(true);
-					else
-						uiHelper.setLeanLeftPressed(true);
-					return true;
-				}
-
-				@Override
-				public void touchUp(InputEvent event, float x, float y, int pointer, int button) {
-					if (controlCounterSteering)
-						uiHelper.setCounterSteerLeftPressed(false);
-					else
-						uiHelper.setLeanLeftPressed(false);
-				}
-			});
-			TextureRegionDrawable counterSteeringRightBtnTextureDrawable = new TextureRegionDrawable(new TextureRegion(turnRightBtnTexture));
-			turnR1 = new ImageButton(counterSteeringRightBtnTextureDrawable);
-			turnR1.addListener(new InputListener() {
-				@Override
-				public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
-					if (controlCounterSteering)
-						uiHelper.setCounterSteerRightPressed(true);
-					else
-						uiHelper.setLeanRightPressed(true);
-					return true;
-				}
-
-				@Override
-				public void touchUp(InputEvent event, float x, float y, int pointer, int button) {
-					if (controlCounterSteering)
-						uiHelper.setCounterSteerRightPressed(false);
-					else
-						uiHelper.setLeanRightPressed(false);
-				}
-			});
-		}
-
-		@Override
-		public void addToUI(Stage ui) {
-			super.addToUI(ui);
-			ui.addActor(turnL1);
-			ui.addActor(turnR1);
-		}
-
-		@Override
-		public void resize(int width, int height) {
-			super.resize(width, height);
-			float safeLeft = Gdx.graphics.getSafeInsetLeft();
-			float safeBottom = Gdx.graphics.getSafeInsetBottom();
-			turnL1.setBounds(
-					safeLeft + 0.05f * height,
-					safeBottom + 0.05f * height,
-					0.25f * height,
-					0.25f * height);
-			turnR1.setBounds(
-					safeLeft + (0.05f + 0.25f) * height,
-					safeBottom + 0.05f * height,
-					0.25f * height,
-					0.25f * height);
-		}
-	}
-
-	public static IMotorcycleControlButtonUI createCounterSteeringControlUI(MotorcycleUIHelper uiHelper) {
-		return new MotorcycleSingleTurningControlButton(uiHelper, true);
-	}
-
-	private static class MotorcycleMultiTurningControlButton extends MotorcycleSingleTurningControlButton {
-		private final ImageButton turnL2;
-		private final ImageButton turnR2;
-
-		public MotorcycleMultiTurningControlButton(final MotorcycleUIHelper uiHelper) {
-			super(uiHelper, false);
-
-			TextureRegionDrawable leanLeftBtnTextureDrawable = new TextureRegionDrawable(new TextureRegion(turnLeftBtnTexture));
-			turnL2 = new ImageButton(leanLeftBtnTextureDrawable);
-			turnL2.addListener(new InputListener() {
-				@Override
-				public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
-					uiHelper.setCounterSteerLeftPressed(true);
-					return true;
-				}
-
-				@Override
-				public void touchUp(InputEvent event, float x, float y, int pointer, int button) {
-					uiHelper.setCounterSteerLeftPressed(false);
-				}
-			});
-			TextureRegionDrawable leanRightBtnTextureDrawable = new TextureRegionDrawable(new TextureRegion(turnRightBtnTexture));
-			turnR2 = new ImageButton(leanRightBtnTextureDrawable);
-			turnR2.addListener(new InputListener() {
-				@Override
-				public boolean touchDown(InputEvent event, float x, float y, int pointer, int button) {
-					uiHelper.setCounterSteerRightPressed(true);
-					return true;
-				}
-
-				@Override
-				public void touchUp(InputEvent event, float x, float y, int pointer, int button) {
-					uiHelper.setCounterSteerRightPressed(false);
-				}
-			});
-		}
-
-		@Override
-		public void addToUI(Stage ui) {
-			super.addToUI(ui);
-			ui.addActor(turnL2);
-			ui.addActor(turnR2);
-		}
-
-		@Override
-		public void resize(int width, int height) {
-			super.resize(width, height);
-			float safeLeft = Gdx.graphics.getSafeInsetLeft();
-			float safeBottom = Gdx.graphics.getSafeInsetBottom();
-			turnL2.setBounds(
-					safeLeft + 0.05f * height,
-					safeBottom + (0.05f + 0.25f) * height,
-					0.25f * height,
-					0.25f * height);
-			turnR2.setBounds(
-					safeLeft + (0.05f + 0.25f) * height,
-					safeBottom + (0.05f + 0.25f) * height,
-					0.25f * height,
-					0.25f * height);
-		}
-	}
-
-	public static IMotorcycleControlButtonUI createCounterSteeringLeaningControlUI(MotorcycleUIHelper uiHelper) {
-		return new MotorcycleMultiTurningControlButton(uiHelper);
-	}
-
-	public static class MotorcycleJoystickControlButton extends MotorcycleControlButtonBase {
-		private final Touchpad joystick;
-		private final MotorcycleUIHelper uiHelper;
-
-		public MotorcycleJoystickControlButton(MotorcycleUIHelper uiHelper) {
-			super(uiHelper);
-			this.uiHelper = uiHelper;
-
-			joystick = new Touchpad(0, new Touchpad.TouchpadStyle(
-					new TextureRegionDrawable(new TextureRegion(joystickBgTexture)), null));
-		}
-
-		@Override
-		public void addToUI(Stage ui) {
-			super.addToUI(ui);
-			ui.addActor(joystick);
-		}
-
-		@Override
-		public void resize(int width, int height) {
-			super.resize(width, height);
-			float safeLeft = Gdx.graphics.getSafeInsetLeft();
-			float safeBottom = Gdx.graphics.getSafeInsetBottom();
-			joystick.setBounds(
-					safeLeft + 0.075f * height,
-					safeBottom + 0.075f * height,
-					0.4f * height,
-					0.4f * height);
-		}
-
-		@Override
-		public void update() {
-			super.update();
-			float reading = joystick.getKnobPercentX();
-			if (reading < -1) reading = -1;
-			if (reading > 1) reading = 1;
-			uiHelper.setCounterSteeringJoystickReading(reading);
-		}
-	}
-
-	public static IMotorcycleControlButtonUI createCounterSteeringJoystickControlUI(MotorcycleUIHelper uiHelper) {
-		return new MotorcycleJoystickControlButton(uiHelper);
-	}
-
-	/**
-	 * Floating stick on the left half (appears where the thumb lands) plus the usual throttle
-	 * and brake buttons on the right. The stick's vertical axis also works as throttle/brake.
-	 */
-	public static class MotorcycleFloatingStickControl extends MotorcycleControlButtonBase {
-		private final FloatingStick stick = new FloatingStick();
-		private int appliedSensitivity = -1;
-		private final MotorcycleUIHelper uiHelper;
-
-		public MotorcycleFloatingStickControl(MotorcycleUIHelper uiHelper) {
-			super(uiHelper);
-			this.uiHelper = uiHelper;
-			stick.setSensitivity(ConfigHelper.getStickSensitivity());
-		}
-
-		@Override
-		public void addToUI(Stage ui) {
-			super.addToUI(ui);
-			ui.addActor(stick);
-		}
-
-		@Override
-		public void resize(int width, int height) {
-			super.resize(width, height);
-			float safeLeft = Gdx.graphics.getSafeInsetLeft();
-			float safeBottom = Gdx.graphics.getSafeInsetBottom();
-			// Bottom-left zone, kept below the stunt text band (0.52 h) and clear of the
-			// stunt button on the right half.
-			stick.layout(safeLeft, safeBottom, width * 0.45f - safeLeft, height * 0.50f - safeBottom,
-					height * 0.15f);
-		}
-
-		@Override
-		public void update() {
-			super.update();
-			// Pick up a sensitivity change made from the pause menu without restarting.
-			int level = ConfigHelper.getStickSensitivity();
-			if (level != appliedSensitivity) {
-				appliedSensitivity = level;
-				stick.setSensitivity(level);
+		Controls(MotorcycleControlMode mode, MotorcycleUIHelper input, RempitUiTheme theme) {
+			this.input = input;
+			this.theme = theme;
+			gas = button("GAS", input::setThottlePressed);
+			brake = button("BRAKE", input::setBrakePressed);
+			switch (mode) {
+			case CombinedDeviceRot:
+				break;
+			case FloatingStick:
+				stick = new FloatingStick();
+				break;
+			case CombinedJoystick:
+			case CSJoystickLeanDeviceRot:
+				pad = new Touchpad(0, new Touchpad.TouchpadStyle(new TextureRegionDrawable(joystickBgTexture),
+						new TextureRegionDrawable(theme.whiteRegion).tint(RempitUiTheme.NEON_CYAN)));
+				break;
+			case CSButtonLeanButton:
+				left = button("< LEAN", input::setLeanLeftPressed);
+				right = button("LEAN >", input::setLeanRightPressed);
+				upperLeft = button("< TURN", input::setCounterSteerLeftPressed);
+				upperRight = button("TURN >", input::setCounterSteerRightPressed);
+				break;
+			default:
+				left = button("<", input::setCounterSteerLeftPressed);
+				right = button(">", input::setCounterSteerRightPressed);
 			}
-			uiHelper.setCounterSteeringJoystickReading(stick.getSteer());
-			uiHelper.setStickPedals(stick.isThrottle(), stick.isBrake());
 		}
 
-		public FloatingStick getStick() {
-			return stick;
+		private TextButton button(String label, Press action) {
+			TextButton.TextButtonStyle style = new TextButton.TextButtonStyle(theme.buttonStyle);
+			style.checked = style.down;
+			style.checkedFontColor = RempitUiTheme.NEON_YELLOW;
+			TextButton button = new TextButton(label, style) {
+				@Override public void toggle() {} // Held state comes from the input counters.
+			};
+			button.pad(0);
+			button.addListener(new InputListener() {
+				@Override public boolean touchDown(InputEvent event, float x, float y, int pointer, int mouseButton) {
+					action.set(true);
+					ConfigHelper.vibrate(12);
+					return true;
+				}
+				@Override public void touchUp(InputEvent event, float x, float y, int pointer, int mouseButton) {
+					action.set(false);
+				}
+			});
+			return button;
 		}
-	}
 
-	public static IMotorcycleControlButtonUI createFloatingStickControlUI(MotorcycleUIHelper uiHelper) {
-		return new MotorcycleFloatingStickControl(uiHelper);
+		@Override public void addToUI(Stage stage) {
+			for (Actor actor : new Actor[]{gas, brake, left, right, upperLeft, upperRight, pad, stick})
+				if (actor != null) stage.addActor(actor);
+		}
+
+		private void place(TextButton button, Rectangle rect) {
+			if (button == null) return;
+			button.setBounds(rect.x, rect.y, rect.width, rect.height);
+			button.getLabel().setFontScale(rect.height * (button.getText().length() == 1 ? .48f : .205f) / 26f);
+			button.getColor().a = .84f;
+		}
+
+		@Override public void resize(RideLayout l) {
+			place(gas, l.throttle);
+			place(brake, l.brake);
+			place(left, l.left);
+			place(right, l.right);
+			place(upperLeft, l.upperLeft);
+			place(upperRight, l.upperRight);
+			if (pad != null) {
+				Rectangle r = l.joystick;
+				pad.getStyle().knob.setMinWidth(r.width * .18f);
+				pad.getStyle().knob.setMinHeight(r.width * .18f);
+				pad.setBounds(r.x, r.y, r.width, r.height);
+			}
+			if (stick != null) {
+				Rectangle z = l.zone;
+				stick.setPedalsEnabled(ConfigHelper.stickPedals());
+				stick.setSensitivity(ConfigHelper.getStickSensitivity());
+				stick.layout(z.x, z.y, z.width, z.height, l.radius, l.mirrored);
+			}
+		}
+
+		@Override public void update() {
+			if (pad != null) input.setCounterSteeringJoystickReading(pad.getKnobPercentX());
+			if (stick != null) {
+				input.setCounterSteeringJoystickReading(stick.getSteer());
+				input.setStickPedals(stick.isThrottle(), stick.isBrake());
+			}
+			boolean stopping = input.isBrakePressed() || input.isStickBrake();
+			gas.setChecked(!stopping && (input.isThottlePressed() || input.isStickThrottle()));
+			brake.setChecked(stopping);
+			if (left != null) {
+				left.setChecked(upperLeft == null ? input.isCounterSteerLeftPressed() : input.isLeanLeftPressed());
+				right.setChecked(upperRight == null ? input.isCounterSteerRightPressed() : input.isLeanRightPressed());
+			}
+			if (upperLeft != null) {
+				upperLeft.setChecked(input.isCounterSteerLeftPressed());
+				upperRight.setChecked(input.isCounterSteerRightPressed());
+			}
+		}
 	}
 }

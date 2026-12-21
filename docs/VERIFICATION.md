@@ -66,16 +66,16 @@ Then, on a device with the debug APK installed:
 3. Circuits: ride Classic Circuit, Highway Sprint, Touge Hairpins, Stunt Strip, GP Circuit and City Circuit once each. City Circuit should have straight city blocks, gentle bends and Flyover KL scenery on Auto. GP Circuit should feel like a race track: a main straight, then 90 degree corners, hairpins and chicanes joined by straights. Barriers, lamps and the minimap must match each layout.
 4. Combo: chain a Wheelie then a Superman within 2.5 s and confirm `x2 COMBO`; crash with an open combo and confirm `BAIL! -N`.
 5. Rev bar: the gear number climbs from 1 to 6, and the segments fill and flash at the shift point.
-6. Time Attack: the clock shows `TIME`, a crash adds 3 s, the finish shows the big time, and a second run on the same code shows `PB`.
+6. Time Attack: the clock is prominent above `TIME ATTACK` or the saved best, a crash adds 3 s, the finish shows the big time, and a second run on the same code shows `PB`.
 7. Highscores: older scores appear under Stunt Show / Classic Circuit. RACE on a row loads that track, circuit, mode and bike.
 8. Exhaust: Kapcai 125 leaves thick blue-white smoke, even at idle; Sport 250 and Superbike 1000 show light vapour only on hard throttle.
 9. Engine sound: Sport 250 has its own parallel-twin beat (an uneven double pulse at idle, a smooth rasp at high revs), different from the Kapcai two-stroke and the Superbike four.
 10. Turbo: on Sport 250 and Superbike 1000, hold the throttle and hear a whistle rise about 1 s behind the revs; lift off at speed and hear a `pssh` blow-off, louder on the Superbike. Kapcai 125 has no turbo sound.
-11. Floating Stick: it is the default on a fresh install, and an older saved choice is kept. Settings > Steering Input shows `Floating Stick`, and Stick Sensitivity (1 to 10, default 4) changes how far you must push to steer. In a race, touch anywhere in the bottom-left area and the stick appears under your thumb. Slide sideways to steer, push up for throttle, pull down to brake; the right-side buttons still work.
+11. Floating Stick: it is the default on a fresh install, and an older saved choice is kept. Settings > Controls > Steering input shows `Floating Stick`, and Stick Sensitivity (1 to 10, default 4) changes how far you must push to steer. In a race, touch anywhere in the bottom-left area and the stick appears under your thumb. Slide sideways to steer, push up for throttle, pull down to brake; the right-side buttons still work.
 12. Superman pose: hold the Stunt button above the Superman speed. The rider lies flat above the seat with his hands on the bars and his legs straight and together behind the tail. The chase camera eases out to the side during the stunt and back afterwards. Check this on all three bikes.
 13. Kapcai 125 model: pick Kapcai 125. The bike is a step-through underbone (leg shield, low centre tunnel, long flat seat, red with yellow stripes, gold 5-spoke rims, muffler on the right). Backfire flames come from the right-side muffler tip. Sport 250 and Superbike 1000 use the shared sport bike model.
 14. Ghost replay: play Time Attack on any circuit, bike and track code. The first finish sets the ghost. On restart, a translucent cyan bike replays your best run from pull-away to finish. A slower finish keeps the old ghost; a faster one replaces it. Settings > Ghost Bike (Time) Off hides it. Ghosts are stored in app-local storage as `ghosts/CIRCUIT_BIKE_seed.ghost`.
-15. Speedometer and units: the speed at top right is a large number with KM/H under it. Settings > Speed Units switches to Imperial (MPH) and back; Metric is the default. Kapcai 125 tops out near 108 km/h.
+15. Speedometer and units: the speed at top right is a large number with KM/H beside it. Settings > Speed Units switches to Imperial (MPH) and back; Metric is the default. Kapcai 125 tops out near 108 km/h.
 16. Announcer voice: Superman, Wheelie and Wikang each call out their name when the stunt starts, and a second stunt in a chain calls "Combo!" with a long echo. Each line has 4 variations picked at random, never the same one twice in a row. Settings > Announcer Voice turns it off. The voices are synthetic (eSpeak NG); check that they are clear and not too loud.
 17. Re-run the harnesses in section 3, especially `stunt_verify`.
 
@@ -100,3 +100,13 @@ Rebuild the transparent selector pictures after a model change with
 - On Jambatan Pesisir during Day Ride, turn toward the low sun. Check the ray burst and lens reflections while turning, including when a palm crosses the sun. Check that the flare disappears at night and when facing away.
 
 - In Night Ride, check the warm apartment windows and gold landmark in Bandar Lama, office floors and illuminated tower crowns in Flyover KL, and scattered waterfront lights in Pesisir. Switch scenery while staying in Night Ride, then switch to Day Ride. Check for lights on trees or in the sky and verify that daytime facades return. Regenerate the three light maps with `python3 tools/scenery/gen_scenery.py`.
+
+
+## Dashboard and touch controls
+
+Follow the [HUD checklist](HUD_CONTROLS_PLAN.md) for phone testing. Use Settings → Controls from both the title and pause menus. Changing steering schemes takes effect on the next ride.
+
+- Check both presets at 80%, 100% and 120%. Reset the layout and relaunch. Check that the stick, pedal and stunt targets remain separated on a cutout screen.
+- In each tilt mode, centre at a comfortable grip, test both directions, then apply and resume. Repeat while moving the phone to verify the retry prompt. Cancel must keep the previous calibration.
+- In steering-only mode, drag vertically and check that the pedals stay idle. Hold Gas and Stunt, tap Brake, then pause and release all fingers. Resume without touching any controls and check for stuck inputs.
+- Check vibration on supported hardware with the setting on and off. Dismiss a hint, relaunch and replay hints. Check both the visual and stunt harness summaries.

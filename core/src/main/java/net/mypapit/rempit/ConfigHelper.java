@@ -274,20 +274,43 @@ public class ConfigHelper {
 		p.flush();
 	}
 
+	static boolean usesTilt(MotorcycleControlMode mode) {
+		return mode == MotorcycleControlMode.CombinedDeviceRot || mode == MotorcycleControlMode.CSButtonLeanDeviceRot
+				|| mode == MotorcycleControlMode.CSJoystickLeanDeviceRot;
+	}
+
 	public static boolean turnOnCameraDeviceRot() {
-		return
-				getMotorcycleControlMode() == MotorcycleControlMode.CombinedDeviceRot ||
-				getMotorcycleControlMode() == MotorcycleControlMode.CSButtonLeanDeviceRot ||
-				getMotorcycleControlMode() == MotorcycleControlMode.CSJoystickLeanDeviceRot;
+		return usesTilt(getMotorcycleControlMode());
 	}
 
-	public static float getLeanDeviceRotBegin() {
-		return 0;
+	static TiltCalibration tilt() {
+		Preferences p = prefs();
+		return new TiltCalibration(p.getFloat("tilt_centre", 0), p.getFloat("tilt_dead", 0),
+				p.getFloat("tilt_full", 22.5f));
 	}
 
-	public static float getLeanDeviceRotEnd() {
-		return 22.5f;
+	static void saveTilt(TiltCalibration tilt) {
+		prefs().putFloat("tilt_centre", tilt.centre).putFloat("tilt_dead", tilt.dead)
+				.putFloat("tilt_full", tilt.full).flush();
 	}
+
+	static boolean mirrored() { return prefs().getBoolean("mirrored", false); }
+	static int controlSize() { return Math.max(80, Math.min(120, prefs().getInteger("control_size", 100))); }
+	static void saveLayout(boolean mirrored, int size) {
+		prefs().putBoolean("mirrored", mirrored).putInteger("control_size", size).flush();
+	}
+
+	static boolean stickPedals() { return prefs().getBoolean("stick_pedals", true); }
+	static void setStickPedals(boolean enabled) { prefs().putBoolean("stick_pedals", enabled).flush(); }
+	static boolean vibration() { return prefs().getBoolean("vibration", true); }
+	static void setVibration(boolean enabled) { prefs().putBoolean("vibration", enabled).flush(); }
+	static void vibrate(int ms) {
+		if (vibration() && Gdx.input.isPeripheralAvailable(com.badlogic.gdx.Input.Peripheral.Vibrator))
+			Gdx.input.vibrate(ms);
+	}
+
+	static int seenHints() { return prefs().getInteger("ride_hints", 0); }
+	static void setSeenHints(int mask) { prefs().putInteger("ride_hints", mask).flush(); }
 
 	public static float getCombinedLeanAndCounterSteeringBlendingFactor() {
 		return 0.75f;

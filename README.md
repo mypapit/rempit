@@ -33,7 +33,13 @@ Stunts done within 2.5 seconds of each other build a combo multiplier. Crashing 
 
 ### Controls
 
-The default steering input is the Floating Stick. Touch anywhere in the bottom-left area and a stick appears under your thumb: slide sideways to steer, push up for throttle, pull down to brake. Stick sensitivity runs from 1 to 10 in Settings. Settings also offers on-screen buttons, a fixed joystick and tilt steering.
+The Floating Stick appears under your thumb in the lower left by default. Slide sideways to steer, push up for gas or pull down to brake. Choose **Settings → Controls** to switch to steering only, change stick sensitivity, mirror the layout or adjust all control sizes together. Separate Gas and Brake buttons remain available.
+
+For tilt steering, choose a tilt mode and open **Calibrate Tilt**. Hold the phone in your normal riding position, tap **Centre**, test both directions and tap **Apply**. The dead zone controls how much movement the game ignores near centre. Full lean sets the angle needed for maximum input.
+
+Stunt Show highlights marks and combos. Time Attack shows elapsed time and your personal best when available. Tap a first-ride hint to dismiss it. You can replay hints and switch vibration off in Controls.
+
+See the [changelog](CHANGELOG.md) for the full list of changes.
 
 ### Settings
 
@@ -41,7 +47,9 @@ Ride time (day or night), effects quality (Low, Medium, High), selective bloom, 
 
 ## Screenshots
 
-All gameplay shots were captured on an Android phone in landscape at 1920x1080, using the built-in verification harnesses.
+![Stunt Show dashboard during a Kapcai wheelie](docs/screenshots/09_stunt_dash.png)
+
+The new dashboard is shown above on the Android emulator at 960×540. The earlier 1920×1080 phone captures below show the previous interface.
 
 | | |
 |---|---|
