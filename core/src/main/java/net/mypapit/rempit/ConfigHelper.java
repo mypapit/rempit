@@ -113,7 +113,8 @@ public class ConfigHelper {
 	/** What a run is scored on. */
 	public enum GameMode {
 		TIME("Time Attack", "Race the clock to the finish line"),
-		STUNTS("Stunt Show", "Chain tricks for marks, then finish");
+		STUNTS("Stunt Show", "Chain tricks for marks, then finish"),
+		OUTLAW("Outlaw", "Beat the police and two street racers");
 
 		public final String displayName;
 		public final String tagline;

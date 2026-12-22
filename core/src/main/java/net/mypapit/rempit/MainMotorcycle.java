@@ -9,9 +9,9 @@ package net.mypapit.rempit;
 import com.badlogic.gdx.Gdx;
 
 public class MainMotorcycle extends Motorcycle {
-	private static IMeshContext mainBodyModelMeshContext;
-	private static IMeshContext mainFrontWheelModelMeshContext;
-	private static IMeshContext mainRearWheelModelMeshContext;
+	static IMeshContext mainBodyModelMeshContext;
+	static IMeshContext mainFrontWheelModelMeshContext;
+	static IMeshContext mainRearWheelModelMeshContext;
 	private static IMeshContext kapcaiBodyModelMeshContext;
 	private static IMeshContext kapcaiFrontWheelModelMeshContext;
 	private static IMeshContext kapcaiRearWheelModelMeshContext;

@@ -71,6 +71,7 @@ public class RempitTitleMenu {
 	private final Selector scenerySelector;
 	private final Selector bikeSelector;
 	private final TextureRegionDrawable[] captures = new TextureRegionDrawable[BikeClass.values().length];
+	private final Texture bikeAtlas;
 	private final Image bikeImage = new Image();
 	private final Label handlingLabel;
 	private final StatBar speedBar;
@@ -186,10 +187,13 @@ public class RempitTitleMenu {
 		});
 
 		bikeImage.setScaling(Scaling.fit);
+		bikeAtlas = new Texture(Gdx.files.internal("data/selector/bikes.png"), true);
+		bikeAtlas.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
+		int rowHeight = bikeAtlas.getHeight() / captures.length;
 		for (BikeClass bike : BikeClass.values()) {
-			Texture texture = new Texture(Gdx.files.internal("data/selector/" + bike.name().toLowerCase(Locale.ROOT) + ".png"), true);
-			texture.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
-			captures[bike.ordinal()] = new TextureRegionDrawable(new TextureRegion(texture));
+			int y = bike.ordinal() * rowHeight + 4;
+			captures[bike.ordinal()] = new TextureRegionDrawable(
+					new TextureRegion(bikeAtlas, 0, y, bikeAtlas.getWidth(), rowHeight - 8));
 		}
 		handlingLabel = new Label("", theme.accentStyle);
 		handlingLabel.setAlignment(Align.center);
@@ -240,7 +244,7 @@ public class RempitTitleMenu {
 	}
 
 	public void dispose() {
-		for (TextureRegionDrawable capture : captures) capture.getRegion().getTexture().dispose();
+		bikeAtlas.dispose();
 	}
 
 	private void cycleMode(int dir) {

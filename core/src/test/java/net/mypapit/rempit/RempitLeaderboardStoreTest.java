@@ -149,4 +149,17 @@ class RempitLeaderboardStoreTest {
 		assertEquals("0:09.05", RempitLeaderboardStore.formatTime(9_050));
 		assertEquals("--:--.--", RempitLeaderboardStore.formatTime(0));
 	}
+
+	@Test
+	void outlawRanksByPlaceThenElapsedTimeWithoutWritingTimeAttackBests() {
+		for (int i : new int[]{2,1,1}) {
+			int ms = i == 2 ? 40000 : 60000;
+			RempitLeaderboardStore.addEntry(new Entry("A", i, 100, BikeClass.SPORT_250, GameMode.OUTLAW, CircuitPreset.CITY, ms));
+		}
+		RempitLeaderboardStore.addEntry(new Entry("B", 1, 100, BikeClass.SPORT_250, GameMode.OUTLAW, CircuitPreset.CITY, 50000));
+		var list = RempitLeaderboardStore.query(GameMode.OUTLAW, CircuitPreset.CITY, BikeClass.SPORT_250, 100);
+		assertEquals("B", list.get(0).name);
+		assertEquals(2, list.get(list.size()-1).marks);
+		assertEquals(0, RempitLeaderboardStore.getPersonalBestMs(CircuitPreset.CITY, BikeClass.SPORT_250, 100));
+	}
 }

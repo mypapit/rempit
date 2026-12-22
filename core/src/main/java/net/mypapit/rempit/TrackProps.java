@@ -6,159 +6,151 @@
 
 package net.mypapit.rempit;
 
+import java.io.DataInputStream;
+import java.io.IOException;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Camera;
-import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.Mesh;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.VertexAttribute;
+import com.badlogic.gdx.graphics.VertexAttributes.Usage;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
-import com.badlogic.gdx.math.Matrix4;
-import com.badlogic.gdx.math.Vector3;
-
+import com.badlogic.gdx.utils.GdxRuntimeException;
+import net.mypapit.rempit.SceneryLayout.Item;
+import net.mypapit.rempit.SceneryLayout.Kind;
 import net.mypapit.rempit.scenery.Scenery;
+import net.mypapit.rempit.track.TrackData;
 
-/**
- * Cosmetic props beside the road for each {@link Scenery}: palms and fishing boats for
- * Jambatan Pesisir, a flyover deck and neon signboards for Flyover KL. They are placed on
- * the same decorated segments as the street lamps and drawn with the same skeleton
- * instancing, so a whole batch of one prop is one draw call. Props have no physics.
- *
- * Models come from tools/scenery/gen_props.py. Model space matches data/lamp.obj:
- * +y up, road along z, +x toward the road, scaled by 5.
- */
+/** Independent of the road portal and lamp quota. All GPU resources are shared between screens. */
 public final class TrackProps {
 	private static final int COPIES = 8;
-	private static final float MODEL_SCALE = 5f;
+	private static final Batch[] batches = new Batch[Kind.values().length*3];
+	private static Texture atlas;
+	private static ShaderProgram shader;
+	private final TrackData data;
+	private final float scale;
+	private SceneryLayout layout;
+	private float time;
 
-	private static final class Prop {
-		final IMeshContext mesh;
-		final int emissiveMode;
-		final Matrix4[] mats = new Matrix4[COPIES];
-		final float[] flat = new float[COPIES * 16];
-		int n;
-
-		Prop(IMeshContext mesh, int emissiveMode) {
-			this.mesh = mesh;
-			this.emissiveMode = emissiveMode;
-			for (int i = 0; i < COPIES; ++i) mats[i] = new Matrix4();
-		}
+	TrackProps(TrackData data, float scale) {
+		this.data = data;
+		this.scale = scale;
 	}
 
-	private static final float[] signOffsets = new float[COPIES * 2];
-	private static int adPhase;
-	private static Prop palm, boat, flyover, sign;
-	private static final Matrix4 scaleMat = new Matrix4();
+	// Non-indexed static triangles avoid the shared mesh's 16-bit index budget.
+	private static final class Batch {
+		final Mesh mesh;
+		final int vertices;
+		final float[] frames = new float[COPIES*4], params = new float[COPIES*4];
+		int count;
 
-	private static ShaderProgram shader;
-	private static Camera camera;
-	private static Scenery scenery = Scenery.STREET;
+		Batch(DataInputStream input) throws IOException {
+			vertices = input.readInt();
+			float[] buffer = new float[vertices*8*COPIES];
+			for (int v = 0; v < vertices; v++) {
+				for (int j = 0; j < 7; j++) buffer[v*8+j] = input.readFloat();
+			}
+			for (int i = 1; i < COPIES; i++) {
+				int offset = vertices*8*i;
+				System.arraycopy(buffer, 0, buffer, offset, vertices*8);
+				for (int v = 0; v < vertices; v++) buffer[offset+v*8+7] = i;
+			}
+			mesh = new Mesh(true, vertices*COPIES, 0, VertexAttribute.Position(), VertexAttribute.TexCoords(0),
+					new VertexAttribute(Usage.Generic,3,"a_surface"));
+			mesh.setVertices(buffer);
+		}
 
-	private static final Matrix4 tmpMat = new Matrix4();
-	private static final Vector3 tmpVec = new Vector3();
+		void enqueue(Item item, float coverage) {
+			int i = count++ * 4;
+			frames[i] = item.x();
+			frames[i+1] = item.z();
+			frames[i+2] = (float)Math.cos(item.yaw());
+			frames[i+3] = (float)Math.sin(item.yaw());
+			params[i] = item.heightScale();
+			params[i+1] = item.lengthScale();
+			params[i+2] = item.seed() & 1023;
+			params[i+3] = coverage;
+			if (count == COPIES) flush();
+		}
 
-	private TrackProps() {
+		void flush() {
+			if (count == 0) return;
+			shader.setUniform4fv("uFrame[0]",frames,0,count*4);
+			shader.setUniform4fv("uParams[0]",params,0,count*4);
+			mesh.render(shader, GL20.GL_TRIANGLES, 0, vertices*count);
+			count = 0;
+		}
 	}
 
 	public static void initResource() {
-		scaleMat.idt().scale(MODEL_SCALE, MODEL_SCALE, MODEL_SCALE);
-		Pixmap oneBone = new Pixmap(1, 1, Pixmap.Format.RGB888);
-		oneBone.setColor(0f, 0f, 0f, 1f);
-		oneBone.fill();
-		try {
-			palm = load("data/scenery/prop_palm.obj", 0, oneBone);
-			boat = load("data/scenery/prop_boat.obj", 0, oneBone);
-			flyover = load("data/scenery/prop_flyover.obj", 0, oneBone);
-			sign = load("data/scenery/prop_sign.obj", 6, oneBone);
-		} finally {
-			oneBone.dispose();
+		String path = "data/scenery/";
+		shader = new ShaderProgram(Gdx.files.internal(path+"district.vert"),Gdx.files.internal(path+"district.frag"));
+		if (!shader.isCompiled()) throw new GdxRuntimeException(shader.getLog());
+		atlas = new Texture(Gdx.files.internal(path+"district.png"),true);
+		atlas.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
+		try (DataInputStream input = new DataInputStream(Gdx.files.internal(path+"district.bin").read(16384))) {
+			for (Kind kind : Kind.values()) {
+				if (!kind.name().equals(input.readUTF())) throw new IOException("Missing scenery mesh " + kind);
+				for (int lod = 0; lod < 3; lod++) batches[kind.ordinal()*3+lod] = new Batch(input);
+			}
+		} catch (IOException ex) {
+			throw new GdxRuntimeException(ex);
 		}
-	}
-
-	private static Prop load(String path, int emissiveMode, Pixmap skeleton) {
-		LegacyModel model = new ObjLoaderEx().loadObj(Gdx.files.internal(path), true);
-		new ObjLoaderSkeletonPatcher().patch(model, skeleton);
-		StaticModelTextureFilterConfigManager.add(model);
-		return new Prop(MeshOptimized.globalStaticMesh.add(model, COPIES), emissiveMode);
 	}
 
 	public static void disposeResource() {
-		palm = boat = flyover = sign = null;
-		shader = null;
-		camera = null;
-	}
-
-	/** Starts a track render pass. Props follow the scenery that is active right now. */
-	static void begin(ShaderProgram s, Camera c) {
-		shader = s;
-		camera = c;
-		scenery = SceneryManager.current();
-		adPhase = (int) (com.badlogic.gdx.utils.TimeUtils.millis() / 6000L) & 3;
-	}
-
-	/** Flushes every partly filled batch. Call once at the end of a track render pass. */
-	static void end() {
-		flush(palm);
-		flush(boat);
-		flush(flyover);
-		flush(sign);
-		shader = null;
-		camera = null;
-	}
-
-	/**
-	 * Places this scenery's props on one decorated segment. {@code segMat} is the segment
-	 * frame: track scale, then translate to the segment centre, then rotate by {@code or}.
-	 */
-	static void decorate(Matrix4 segMat, float or, int segIndex) {
-		if (shader == null || palm == null) return;
-		int h = hash(segIndex);
-		switch (scenery) {
-		case PESISIR:
-			// A palm on each side, nudged along the road so they do not line up like lamps.
-			place(palm, segMat, -1.45f, jitter(h, 0) * 0.35f, or + jitter(h, 1) * 35f);
-			place(palm, segMat, 1.45f, jitter(h, 2) * 0.35f, or + 180f + jitter(h, 3) * 35f);
-			if ((h & 3) == 0) {
-				float side = (h & 4) == 0 ? -1f : 1f;
-				place(boat, segMat, side * (2.6f + 1.2f * Math.abs(jitter(h, 4))), jitter(h, 5) * 0.5f,
-						or + 90f + jitter(h, 6) * 70f);
-			}
-			break;
-		case FLYOVER_KL:
-			// An elevated deck that follows the road on the left, and signboards on the right.
-			place(flyover, segMat, -2.3f, 0f, or);
-			if ((segIndex & 1) == 0) {
-				// One board every two segments. Keep the artwork tied to the road as batches change.
-				int tile = (segIndex / 2 + adPhase) & 3;
-				signOffsets[2 * sign.n] = (tile & 1) * 0.5f;
-				signOffsets[2 * sign.n + 1] = (tile >> 1) * 0.25f;
-				place(sign, segMat, 1.55f, jitter(h, 7) * 0.3f, or + 180f - 30f);
-			}
-			break;
-		case STREET:
-		default:
-			break;
+		for (int i = 0; i < batches.length; i++) {
+			if (batches[i] != null) batches[i].mesh.dispose();
+			batches[i] = null;
 		}
+		if (atlas != null) atlas.dispose();
+		if (shader != null) shader.dispose();
+		atlas = null;
+		shader = null;
 	}
 
-	private static void place(Prop p, Matrix4 segMat, float lateral, float along, float yaw) {
-		tmpMat.set(segMat).translate(lateral, 0, along);
-		tmpVec.set(0, 0, 0).mul(tmpMat);
-		Matrix4 m = p.mats[p.n];
-		m.idt();
-		m.trn(tmpVec);
-		m.rotate(0, 1, 0, yaw);
-		m.mul(scaleMat);
-		if (++p.n >= COPIES) flush(p);
+	void advance(float delta) {
+		if (!ConfigHelper.isReducedMotion()) time += Math.min(delta,.1f);
 	}
 
-	private static void flush(Prop p) {
-		if (p == null || p.n == 0 || shader == null) return;
-		shader.setUniformMatrix("modelviewproj", camera.combined);
-		shader.setUniformMatrix("modelview", camera.view);
-		for (int i = 0; i < p.n; ++i) System.arraycopy(p.mats[i].val, 0, p.flat, i * 16, 16);
-		shader.setUniformi("uEmissiveMode", p.emissiveMode);
-		shader.setUniformMatrix4fv("skeletonmat", p.flat, 0, p.n * 16);
-		if (p == sign) shader.setUniform2fv("uSignOffset[0]", signOffsets, 0, p.n * 2);
-		p.mesh.render(shader, p.n);
-		p.n = 0;
+	void render(ShaderProgram standard, Camera camera, boolean orbit) {
+		Scenery s = SceneryManager.current();
+		if (layout == null || layout.theme != s) layout = new SceneryLayout(data,s,scale);
+		SceneryQuality q = SceneryQuality.from(ConfigHelper.getEffectsQuality(), orbit);
+		boolean night = ConfigHelper.getRideTime() == ConfigHelper.RideTime.NIGHT;
+		shader.bind();
+		atlas.bind(0);
+		shader.setUniformi("uAtlas",0);
+		shader.setUniformMatrix("uCamera",camera.combined);
+		shader.setUniformf("uEye",camera.position);
+		shader.setUniformf("uStyle",time,q.motion,night ? q.lights : 0,q.shadow);
+		if (night) shader.setUniformf("uHaze",s.nightFogR,s.nightFogG,s.nightFogB,s.nightFogDensity);
+		else shader.setUniformf("uHaze",s.dayFogR,s.dayFogG,s.dayFogB,s.dayFogDensity);
+		Gdx.gl.glDisable(GL20.GL_CULL_FACE);
+		for (int i = 0; i < layout.items.size(); i++) {
+			Item p = layout.items.get(i);
+			if (!p.landmark() && !p.kind().span() && hash(p.seed())%100 >= q.density) continue;
+			float dist2 = camera.position.dst2(p.x(),0,p.z());
+			int limit = q.limit(p.landmark());
+			if (dist2 >= limit*limit) continue;
+			float half = p.kind().height*p.heightScale()*.5f;
+			if (!camera.frustum.sphereInFrustum(p.x(),half,p.z(),half+p.radius())) continue;
+			float d = (float)Math.sqrt(dist2);
+			int index = p.kind().ordinal()*3;
+			// Complementary screen-door masks keep depth writes correct during a transition.
+			if (d > 140 && d < 180) blend(index,p,SceneryQuality.smooth(d,140,180));
+			else if (d > 360 && d < 440 && limit > 400) blend(index+1,p,SceneryQuality.smooth(d,360,440));
+			else batches[index+SceneryQuality.lod(d)].enqueue(p,1-SceneryQuality.smooth(d,limit*.84f,limit));
+		}
+		for (Batch b : batches) b.flush();
+		Gdx.gl.glEnable(GL20.GL_CULL_FACE);
+		standard.bind();
+	}
+
+	private static void blend(int index, Item item, float t) {
+		batches[index].enqueue(item,1-t);
+		batches[index+1].enqueue(item,-t);
 	}
 
 	static int hash(int i) {

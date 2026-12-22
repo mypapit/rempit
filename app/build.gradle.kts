@@ -62,8 +62,8 @@ android {
         applicationId = "net.mypapit.rempit"
         minSdk = 29
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.0.3"
+        versionCode = 5
+        versionName = "1.0.5"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
@@ -75,9 +75,22 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Keep authoring inputs available for regeneration without shipping them.
+    androidResources {
+        ignoreAssetsPatterns.addAll(listOf(
+            "tile.jpg", "tile.png", "tile2.jpg", "tile3.jpg", "tile4.jpg", "tile5.jpg", "tile6.jpg",
+            "sea.png", "bike.jpg", "biketex.jpg", "bike.obj", "bike.mtl",
+            "building.obj", "building.mtl", "building.png",
+            "kapcai_125.png", "sport_250.png", "superbike_1000.png",
+            "prop_boat.obj", "prop_flyover.obj", "prop_palm.obj", "prop_sign.obj",
+            "prop.mtl", "prop_atlas.png"
+        ))
+    }
+
     packaging {
         jniLibs {
-            useLegacyPackaging = false
+            // Compress universal APKs. Android extracts the device ABI at install time.
+            useLegacyPackaging = true
         }
     }
 

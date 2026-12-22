@@ -2,8 +2,9 @@
 precision mediump float;
 
 in vec3 v_normal;
+in float wing;
 in vec2 v_texCoord0;
-in vec3 v_viewPos;
+in highp vec3 v_viewPos;
 
 uniform sampler2D diffuseTexture;
 uniform sampler2D uWindowLights;
@@ -18,6 +19,7 @@ uniform vec3 uLampTint;
 uniform highp vec3 uSunView;
 uniform int uEmissiveMode;
 uniform int uBikeLivery;
+uniform float uPatrolPulse;
 uniform float uGhost;
 uniform vec3 uHeadlightPosView;
 uniform vec3 uHeadlightDirView;
@@ -35,6 +37,20 @@ float starHash(vec2 p) {
 
 void main()
 {
+	if (uEmissiveMode == 10) {
+		float finish = v_texCoord0.x;
+		vec3 paint = finish < .5 ? vec3(.91,.96,1.0) : vec3(.02,.07,.21);
+		paint *= (.64+.29*v_normal.y) * (1.0-.64*uNightFactor);
+		vec3 beacon = vec3(0.0);
+		if (finish > 1.5) {
+			bool red = finish > 2.5;
+			beacon = (red ? vec3(1.0,.02,.03) : vec3(.02,.25,1.0))
+					* (1.0 + (red ? uPatrolPulse : -uPatrolPulse));
+		}
+		outColor = vec4(paint+beacon,1.0);
+		outEmissive = vec4(beacon,1.0);
+		return;
+	}
 	if (uEmissiveMode == 7) {
 		float r2 = dot(v_texCoord0, v_texCoord0);
 		float halo = 0.92 * exp(-95.0 * r2) + 0.25 * exp(-5.5 * r2);
@@ -66,6 +82,11 @@ void main()
 		} else if (uBikeLivery == 2) {
 			vec3 greenBody = vec3(0.07, 0.62, 0.24) * (0.72 + 0.34 * origTexRgb.b);
 			liveryRgb = mix(liveryRgb, greenBody, blueMask);
+		}
+		if (uBikeLivery >= 3) {
+			vec3 paint = uBikeLivery == 3 ? vec3(.94,.98,1.0)
+					: uBikeLivery == 4 ? vec3(1.0,.25,.02) : vec3(.68,.07,.94);
+			liveryRgb = mix(origTexRgb,paint*(.6+.4*maxC),max(blueMask,smoothstep(.38,.8,luma)));
 		}
 		texColor.rgb = liveryRgb;
 		luma = dot(texColor.rgb, vec3(0.299, 0.587, 0.114));
@@ -148,19 +169,21 @@ void main()
 				vec3 light = windows * (1.68 - 0.55 * max(windows.r, max(windows.g, windows.b)));
 				litColor = mix(texColor.rgb, wall + light, uNightFactor);
 				emissive = light * (1.25 * uNightFactor);
-			} else if (uEmissiveMode == 6) {
-				// Neon signboards: saturated bright pixels glow, the rest goes dark like any prop.
-				float maxN = max(texColor.r, max(texColor.g, texColor.b));
-				float satN = maxN - min(texColor.r, min(texColor.g, texColor.b));
-				float neon = smoothstep(0.30, 0.55, satN) * smoothstep(0.35, 0.65, maxN);
-				vec3 nightBase = texColor.rgb * vec3(0.16, 0.20, 0.32) + texColor.rgb * headlight * 0.7;
-				litColor = mix(texColor.rgb, mix(nightBase, texColor.rgb * 1.25, neon), uNightFactor);
-				emissive = texColor.rgb * neon * 1.4 * uNightFactor;
+			} else if (uEmissiveMode == 8) {
+				vec3 nav = wing < 0.0 ? vec3(1.0,0.05,0.01) : vec3(0.04,1.0,0.32);
+				emissive = nav * smoothstep(3.7,4.4,abs(wing));
+				litColor = texColor.rgb * 0.18 + emissive;
 			} else {
 				litColor = mix(texColor.rgb, texColor.rgb * vec3(0.16, 0.20, 0.32) + texColor.rgb * headlight * 0.7, uNightFactor);
 			}
 		} else {
-			if (uEmissiveMode == 2 && luma > 0.80) {
+			if (uEmissiveMode == 9) {
+				// Ripples modulate a broad reflection along the mirrored sunset direction.
+				float sheen = pow(max(0.0,dot(-V,uSunView)),38.0);
+				vec3 glint = vec3(1.0,0.62,0.28)*sheen*smoothstep(0.19,0.65,luma);
+				litColor += glint * 0.72;
+				emissive = glint * 0.32;
+			} else if (uEmissiveMode == 2 && luma > 0.80) {
 				emissive = texColor.rgb * 0.20;
 			}
 		}

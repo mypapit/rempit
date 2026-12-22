@@ -284,7 +284,7 @@ public class MotomanGame extends Game {
 		// Harness runs keep the original look so device checks stay comparable.
 		lastRaceScenery = deterministicHarness ? net.mypapit.rempit.scenery.Scenery.STREET : ConfigHelper.getActiveScenery();
 		lastRaceMode = deterministicHarness ? ConfigHelper.GameMode.STUNTS : ConfigHelper.getGameMode();
-		return !deterministicHarness && lastRaceMode == ConfigHelper.GameMode.STUNTS
+		return !deterministicHarness && lastRaceMode != ConfigHelper.GameMode.TIME
 				? circuit.createStuntGenerator(seed) : circuit.createGenerator(seed);
 	}
 

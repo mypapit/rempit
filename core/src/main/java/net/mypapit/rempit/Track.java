@@ -41,9 +41,7 @@ public class Track {
 	private static IMeshContext lampModelMeshContext;
 	private static IMeshContext lampHalo;
 	private static final Matrix4 lampScaleMat = new Matrix4();
-	private static LegacyModel buildingModel;
 	private static LegacyMaterial trackMaterial;
-	private static final Matrix4 buildingScaleMat = new Matrix4();
 
 	public static void initResource() {
 		ObjLoaderEx objLoader = new ObjLoaderEx();
@@ -75,8 +73,6 @@ public class Track {
 		lampHalo = MeshOptimized.globalStaticMesh.add(quad, GL20.GL_TRIANGLES, lampModelMeshContext.getNCopies());
 		quad.dispose();
 
-		buildingModel = objLoader.loadObj(Gdx.files.internal("data/building.obj"), true);
-		buildingScaleMat.idt().scale(trackScaleFactor - 1, trackScaleFactor - 1, trackScaleFactor - 1);
 	}
 
 	/** Road and barrier material (one texture atlas, data/track.jpg). */
@@ -86,10 +82,6 @@ public class Track {
 
 	public static void disposeResource() {
 		trackMaterial = null;
-		if (buildingModel != null) {
-			buildingModel.dispose();
-			buildingModel = null;
-		}
 		trackModelMeshContext = null;
 		lampModelMeshContext = null;
 		lampHalo = null;
@@ -116,6 +108,7 @@ public class Track {
 	public Track(TrackData trackData, int decorationQuota) {
 		this.trackSegments = trackData.trackSegments;
 		this.decorationQuota = decorationQuota;
+		props = new TrackProps(trackData, trackScaleFactor);
 
 		trackModelISkeMats = new Matrix4[trackModelMeshContext.getNCopies() * 2];
 		for (int i = 0; i < trackModelISkeMats.length; ++i) trackModelISkeMats[i] = new Matrix4();
@@ -287,7 +280,7 @@ public class Track {
 
 	private final Vector3 tmpVec = new Vector3();
 	private final Matrix4 tmpMat = new Matrix4();
-	private final Matrix4 propSegMat = new Matrix4();
+	final TrackProps props;
 
 	private void renderTS(TrackSegment ts, boolean decorate,
 			int trackSkeMatsOffset,
@@ -341,10 +334,6 @@ public class Track {
 			lampSkeMat1.trn(tmpVec);
 			lampSkeMat1.rotate(0, 1, 0, or);
 			lampSkeMat1.mul(lampScaleMat);
-
-			Object idx = ts.attributes.get("idx");
-			propSegMat.idt().mul(trackScaleMat).translate(ox, 0, oy).rotate(0, 1, 0, or);
-			TrackProps.decorate(propSegMat, or, idx instanceof Integer ? (Integer) idx : 0);
 		}
 	}
 
@@ -572,7 +561,6 @@ public class Track {
 	public void render(ShaderProgram shader, MotomanCamera camera) {
 		int nTrackInst = 0;
 		int nLampInst = 0;
-		TrackProps.begin(shader, camera);
 
 		TrackSegment nearestTS = getTrackeeTrackSegment(camera);
 
@@ -668,14 +656,13 @@ public class Track {
 			renderTrackModelI(shader, camera, nTrackInst);
 		if (nLampInst != 0)
 			renderLampModelI(shader, camera, nLampInst);
-		TrackProps.end();
+		props.render(shader, camera, false);
 	}
 
 	/** Renders all frustum-visible segments without portal clipping for wide orbiting cameras. */
 	public void renderOrbitScene(ShaderProgram shader, Camera camera) {
 		int nTrackInst = 0;
 		int nLampInst = 0;
-		TrackProps.begin(shader, camera);
 		for (int i = 0; i < trackSegments.size(); i++) {
 			TrackSegment ts = trackSegments.get(i);
 			if (!isTrackSegmentInsideCamera(ts, camera.frustum)) {
@@ -698,7 +685,7 @@ public class Track {
 		if (nLampInst != 0) {
 			renderLampModelI(shader, camera, nLampInst);
 		}
-		TrackProps.end();
+		props.render(shader, camera, true);
 	}
 
 	private final Vector3 tmpVec5 = new Vector3();

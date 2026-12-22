@@ -36,3 +36,11 @@
 
 ### 6. Native Libraries (`CopyAndroidNativesTask`)
 - `app/build.gradle.kts` resolves the libGDX, FreeType, Bullet and `gdx-miniaudio` native JARs into a `natives` configuration. `CopyAndroidNativesTask` (`@InputFiles`, `@OutputDirectory`, injected `FileSystemOperations` and `ArchiveOperations`) extracts the `.so` binaries, and `variant.sources.jniLibs?.addGeneratedSourceDirectory(...)` wires them into the build so it stays compatible with the Gradle 9.6.0 Configuration Cache.
+
+### 7. Scenery rendering
+
+Each `Track` owns a `TrackProps` clock and a lazily built `SceneryLayout`. The layout uses the existing track seed and segment geometry, never the track generator's random stream. Placement tests cover the width at both ends of every road segment, the five extra segments at each end and multiple points along each viaduct. No prop is registered with Bullet.
+
+The race and orbit passes submit visible world anchors separately from track portals and the lamp quota. `SceneryQuality` controls density, roadside range, animation amplitude, night brightness and contact opacity. The orbit pass caps the range at 400 units for roadside props and 1,000 for landmarks. The painted horizon rings surround the world-space geometry and follow the camera horizontally.
+
+The shared, non-indexed batches contain eight copies per mesh. The vertex shader reads one transform and one parameter vector per copy. Complementary pixel masks crossfade near 160 and 400 units. The last 16% of each visibility range fades to the background. The district atlas stores emissive intensity in alpha, except for the contact shadow tile, where alpha controls opacity. The shader writes both scene colour and attenuated bloom.

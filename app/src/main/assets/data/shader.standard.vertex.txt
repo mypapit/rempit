@@ -12,11 +12,12 @@ uniform mat4 modelviewproj;
 uniform mat4 modelview;
 uniform mat4 skeletonmat[32];
 uniform mediump int uEmissiveMode;
-uniform vec2 uSignOffset[8];
+out float wing;
 
 void main()
 {
 	v_texCoord0 = a_texCoord0;
+	wing = a_position.x;
 
 	int skeleton = int(a_skeleton);
 	if (skeleton == 0) {
@@ -26,10 +27,6 @@ void main()
 		gl_Position = modelviewproj * a_position;
 	} else {
 		skeleton -= 1;
-		// The top half of the prop atlas holds the pole and frame shading ramps.
-		if (uEmissiveMode == 6 && a_texCoord0.y >= 0.5) {
-			v_texCoord0 += uSignOffset[skeleton];
-		}
 		mat4 skemodelview = modelview * skeletonmat[skeleton];
 		if (uEmissiveMode == 7) {
 			// Local centre of the underside of lamp.obj. Expand in eye space.

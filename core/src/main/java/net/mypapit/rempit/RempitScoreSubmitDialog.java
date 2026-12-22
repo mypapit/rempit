@@ -133,7 +133,7 @@ public class RempitScoreSubmitDialog {
 		this.pending = run;
 
 		headingLabel.setText((heading != null ? heading : "Save Highscore").toUpperCase(java.util.Locale.US));
-		String score = run.mode == ConfigHelper.GameMode.TIME
+		String score = run.mode != ConfigHelper.GameMode.STUNTS
 				? (run.timeMs > 0 ? RempitLeaderboardStore.formatTime(run.timeMs) : "DNF")
 				: run.marks + " MARKS";
 		scoreLabel.setText(score);

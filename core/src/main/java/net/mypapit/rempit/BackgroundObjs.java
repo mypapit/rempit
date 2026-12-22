@@ -31,13 +31,15 @@ public class BackgroundObjs {
 		StaticModelTextureFilterConfigManager.add(hillsModel);
 		hillsMaterial = hillsModel.getSubMeshes()[0].material;
 		hillsModelMeshContext = MeshOptimized.globalStaticMesh.add(hillsModel);
-		hillsScale.idt().scale(5, 2, 5);
+		// The painted backdrop surrounds the world-anchored meshes. Keep both rings
+		// inside the 1500-unit far plane, at their original angular proportions.
+		hillsScale.idt().scale(110, 44, 110);
 
 		LegacyModel buildingsModel = objLoader.loadObj(Gdx.files.internal("data/buildings.obj"), true);
 		StaticModelTextureFilterConfigManager.add(buildingsModel);
 		skylineMaterial = buildingsModel.getSubMeshes()[0].material;
 		buildingsModelMeshContext = MeshOptimized.globalStaticMesh.add(buildingsModel);
-		buildingsScale.idt().scale(3.5f, 1, 3.5f);
+		buildingsScale.idt().scale(94, 26, 94);
 
 		LegacyModel airplaneModel = objLoader.loadObj(Gdx.files.internal("data/airplane.obj"), true);
 		StaticModelTextureFilterConfigManager.add(airplaneModel);
@@ -78,6 +80,8 @@ public class BackgroundObjs {
 	public UpdateState statePersist = new UpdateState();
 	public UpdateState stateTmp = new UpdateState();
 	public UpdateState state = statePersist;
+
+	private final java.util.Random flyby = new java.util.Random(228309);
 
 	public BackgroundObjs() {
 		state.airplaneShowing = false;
@@ -121,22 +125,22 @@ public class BackgroundObjs {
 
 	public void render(ShaderProgram shader, Camera camera) {
 		tmpMat.set(camera.combined);
-		tmpMat.translate(camera.position.x, camera.position.y, camera.position.z);
+		tmpMat.translate(camera.position.x, 0, camera.position.z);
 		tmpMat.mul(hillsScale);
 		shader.setUniformMatrix("modelviewproj", tmpMat);
 		tmpMat.set(camera.view);
-		tmpMat.translate(camera.position.x, camera.position.y, camera.position.z);
+		tmpMat.translate(camera.position.x, 0, camera.position.z);
 		tmpMat.mul(hillsScale);
 		shader.setUniformMatrix("modelview", tmpMat);
 		shader.setUniformi("uEmissiveMode", 0);
 		hillsModelMeshContext.render(shader);
 
 		tmpMat.set(camera.combined);
-		tmpMat.translate(camera.position.x, camera.position.y, camera.position.z);
+		tmpMat.translate(camera.position.x, 0, camera.position.z);
 		tmpMat.mul(buildingsScale);
 		shader.setUniformMatrix("modelviewproj", tmpMat);
 		tmpMat.set(camera.view);
-		tmpMat.translate(camera.position.x, camera.position.y, camera.position.z);
+		tmpMat.translate(camera.position.x, 0, camera.position.z);
 		tmpMat.mul(buildingsScale);
 		shader.setUniformMatrix("modelview", tmpMat);
 		shader.setUniformi("uEmissiveMode", 5);
@@ -156,13 +160,13 @@ public class BackgroundObjs {
 			tmpMat.mul(state.airplanePos);
 			tmpMat.mul(airplaneScale);
 			shader.setUniformMatrix("modelview", tmpMat);
-			shader.setUniformi("uEmissiveMode", 0);
+			shader.setUniformi("uEmissiveMode", 8);
 			airplaneModelMeshContext.render(shader);
 		}
 	}
 
 	private float getAirplaneRestSpan() {
-		return (float) (15 + Math.random() * 15);
+		return 15 + flyby.nextFloat() * 15;
 	}
 
 	public void setPersist(boolean b) {
@@ -179,6 +183,7 @@ public class BackgroundObjs {
 	}
 
 	public void update(float delta) {
+		if (ConfigHelper.isReducedMotion()) return;
 		if (state.airplaneShowing) {
 			float trans = delta * 3;
 			state.airplanePos.translate(0, 0, trans);
@@ -196,10 +201,10 @@ public class BackgroundObjs {
 				state.airplaneShowing = true;
 				state.airplaneTotalTrans = 0;
 				state.airplanePos.idt();
-				state.airplanePos.rotate(0, 1, 0, (float) (360 * Math.random()));
+				state.airplanePos.rotate(0, 1, 0, (float) (360 * flyby.nextFloat()));
 				state.airplanePos.translate(
-						(float) (30 + Math.random() * 20) * (Math.random() > 0.5 ? 1 : -1),
-						(float) (10 + Math.random() * 4),
+						(float) (30 + flyby.nextFloat() * 20) * (flyby.nextFloat() > 0.5 ? 1 : -1),
+						(float) (10 + flyby.nextFloat() * 4),
 						-50);
 			}
 		}

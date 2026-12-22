@@ -11,7 +11,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
-import java.util.Locale;
 import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.Test;
@@ -50,14 +49,14 @@ class BikeClassTest {
 
 	@Test
 	void selectorHasATransparentCaptureForEachBike() throws java.io.IOException {
+		var atlas = ImageIO.read(new File("../app/src/main/assets/data/selector/bikes.png"));
+		assertEquals(480, atlas.getWidth());
+		assertEquals(272 * BikeClass.values().length, atlas.getHeight());
 		for (BikeClass bike : BikeClass.values()) {
-			File file = new File("../app/src/main/assets/data/selector", bike.name().toLowerCase(Locale.ROOT) + ".png");
-			var capture = ImageIO.read(file);
-			assertEquals(640, capture.getWidth());
-			assertEquals(352, capture.getHeight());
+			var capture = atlas.getSubimage(0, bike.ordinal() * 272 + 4, 480, 264);
 			assertTrue(capture.getColorModel().hasAlpha());
 			assertEquals(0, capture.getRGB(0, 0) >>> 24);
-			assertTrue((capture.getRGB(320, 176) >>> 24) > 0);
+			assertTrue((capture.getRGB(240, 132) >>> 24) > 0);
 		}
 	}
 

@@ -203,6 +203,10 @@ public class MotomanGameScreen implements Screen {
 	private final RempitHudGauges.TachBar tachBar;
 	private final RempitHudGauges.ComboMeter comboMeter;
 	private final ConfigHelper.GameMode raceMode;
+	private final OutlawRace outlaw;
+	private final PatrolKit patrolKit;
+	private final Label[] rivalTags = new Label[3];
+	private static final String[] POSITIONS = {"", "1ST", "2ND", "3RD", "4TH"};
 	private final net.mypapit.rempit.track.CircuitPreset raceCircuit;
 	private final int personalBestMs;
 	/** Time Attack ghost: best saved run for this track, circuit and bike (null if none). */
@@ -469,6 +473,9 @@ public class MotomanGameScreen implements Screen {
 
 		skyBox = new SkyBox();
 		track = new Track(trackData, ConfigHelper.getTrackDecorationQuota());
+		outlaw = raceMode == ConfigHelper.GameMode.OUTLAW
+				? new OutlawRace(trackData.trackSegments, Track.getTrackScaleFactor(), game.getLastRaceBike()) : null;
+		patrolKit = outlaw == null ? null : new PatrolKit();
 		bulletWorld = new BulletRaceWorld(track);
 		rider = new Rider(track);
 		rider.setBulletWorld(bulletWorld);
@@ -494,6 +501,18 @@ public class MotomanGameScreen implements Screen {
 		ui.addActor(trackLocImg);
 		for (Actor actor : new Actor[]{trackLocImg, trackMapImg, trackPercentageLabel, timeDisplayLabel,
 				directionImg, strengthLabel}) actor.setTouchable(Touchable.disabled);
+		if (outlaw != null) {
+			String[] names = {"POLIS", "JEBAT", "KILAT"};
+			Color[] colors = {Color.CYAN, Color.ORANGE, Color.VIOLET};
+			for (int i = 0; i < rivalTags.length; i++) {
+				Label tag = rivalTags[i] = new Label(names[i], toast);
+				tag.setAlignment(Align.center);
+				tag.setColor(colors[i]);
+				tag.setTouchable(Touchable.disabled);
+				ui.addActor(tag);
+			}
+			modeLabel.setText("OUTLAW");
+		}
 		ui.addActor(pauseOverlay);
 		settingsDialog.addToStage(ui);
 
@@ -540,6 +559,7 @@ public class MotomanGameScreen implements Screen {
 		uiTheme.dispose();
 		postProcessor.dispose();
 		skyBox.dispose();
+		if (patrolKit != null) patrolKit.dispose();
 		bulletWorld.dispose();
 		track.dispose();
 		motorcycle.dispose();
@@ -693,6 +713,7 @@ public class MotomanGameScreen implements Screen {
 		}
 		game.getAudioEngine().updateListener(camera);
 		backgroundObjs.updateAudio(camera, gameUpdating);
+		track.props.advance(gameUpdating && !captureFrozen ? oDelta : 0);
 
 		postProcessor.beginScene();
 		Gdx.gl20.glDisable(GL20.GL_BLEND);
@@ -729,6 +750,7 @@ public class MotomanGameScreen implements Screen {
 		standardShader.setUniformi("uEmissiveMode", 3);
 		rider.render(standardShader, camera);
 		motorcycle.render(standardShader, camera);
+		if (outlaw != null) renderRivals();
 		renderGhost();
 		standardShader.setUniformi("uEmissiveMode", 0);
 		standardShader.setUniformi("isNoLightEffect", 1);
@@ -782,6 +804,7 @@ public class MotomanGameScreen implements Screen {
 		if (finished && raceMode == ConfigHelper.GameMode.STUNTS) {
 			marks += RempitLeaderboardStore.getFinishBonus(motorcycle.getBikeClass());
 		}
+		if (outlaw != null) marks = outlaw.place;
 		int timeMs = finished ? Math.round(gameTimeUsed * 1000f) : 0;
 		return new RempitLeaderboardStore.Entry(RempitLeaderboardStore.getLastPlayerName(), marks,
 				game.getLastRaceSeed(), motorcycle.getBikeClass(), raceMode, raceCircuit, timeMs);
@@ -799,7 +822,13 @@ public class MotomanGameScreen implements Screen {
 			speedUnitLabel.setText(SpeedUnits.unit(imperial));
 		}
 		int marks = motorcycle.getStuntScore();
-		if (raceMode == ConfigHelper.GameMode.TIME) {
+		if (outlaw != null) {
+			if (lastMarks != outlaw.place) {
+				lastMarks = outlaw.place;
+				scoreLabel.setText(POSITIONS[outlaw.place] + "  /  4");
+				fitScore();
+			}
+		} else if (raceMode == ConfigHelper.GameMode.TIME) {
 			scoreLabel.setText(personalBestText);
 		} else if (marks != lastMarks) {
 			lastMarks = marks;
@@ -813,7 +842,7 @@ public class MotomanGameScreen implements Screen {
 		float rpmIn = motorcycle.state.isStandBy || motorcycle.state.isCrashed ? 0f : motorcycle.getEngineOutputPercentage();
 		tachBar.setState(MotorcycleSFX.gearFor(rpmIn), MotorcycleSFX.revFractionFor(rpmIn));
 		comboMeter.setState(motorcycle.combo);
-		modeLabel.setVisible(comboMeter.isVisible() && !comboMeter.isShowing());
+		modeLabel.setVisible(outlaw != null || comboMeter.isVisible() && !comboMeter.isShowing());
 		boolean active = motorcycle.state.stuntType != Motorcycle.STUNT_NONE;
 		boolean superman = active ? motorcycle.state.stuntType == Motorcycle.STUNT_SUPERMAN : motorcycle.isSupermanSpeed();
 		if (superman != lastStuntSupermanMode) {
@@ -909,6 +938,33 @@ public class MotomanGameScreen implements Screen {
 		return savedGhost != null && raceMode == ConfigHelper.GameMode.TIME && ConfigHelper.isGhostEnabled();
 	}
 
+	private void renderRivals() {
+		standardShader.setUniformf("uPatrolPulse", ConfigHelper.isReducedMotion() ? 0f : .8f*(float)Math.sin(raceClock*9));
+		for (int i = 0; i < outlaw.grid.length; i++) {
+			OutlawRace.Rival r = outlaw.grid[i];
+			Label tag = rivalTags[i];
+			tag.setVisible(false);
+			float distance = camera.position.dst(r.x,2,r.z);
+			if (distance > 420 || !camera.frustum.sphereInFrustum(r.x,2,r.z,5)) continue;
+			motorcycle.renderRival(standardShader, camera, r, i == 0 ? patrolKit : null);
+			if (distance > 145 || distance < 8 || !gameUpdating) continue;
+			camera.project(tmpVec.set(r.x,6,r.z));
+			if (tmpVec.z < 0 || tmpVec.z > 1 || tmpVec.y > ui.getHeight()*.79f) continue;
+			float h = ui.getHeight()*.04f;
+			tag.setFontScale(h*.72f/uiTheme.font.getLineHeight());
+			// Offset overlapping tags away from the police marker.
+			for (int j = 0; j < i; j++) {
+				Label other = rivalTags[j];
+				if (!other.isVisible() || Math.abs(other.getY()-tmpVec.y) > h) continue;
+				float center = other.getX()+other.getWidth()*.5f;
+				if (Math.abs(center-tmpVec.x) < h*3.1f)
+					tmpVec.x = center + Math.copySign(h*3.1f, tmpVec.x-center);
+			}
+			tag.setBounds(tmpVec.x-h*1.45f,tmpVec.y,h*2.9f,h);
+			tag.setVisible(true);
+		}
+	}
+
 	private void renderGhost() {
 		if (!isGhostActive() || !raceClockRunning) return;
 		float t = raceClock + (gameUpdating ? Math.min(deltaBudget, 1 / 60f) : 0f);
@@ -943,6 +999,7 @@ public class MotomanGameScreen implements Screen {
 		raceClock = 0f;
 		raceSteps = 0;
 		raceClockRunning = false;
+		if (outlaw != null) outlaw.reset();
 		ghostRecorder.stop();
 		motorcycleCrashed = false;
 		motorcycleStandBy = false;
@@ -999,6 +1056,7 @@ public class MotomanGameScreen implements Screen {
 			!motorcycleStandBy &&
 			!motorcycleFinished &&
 			track.isInTrackEnd(motorcycle)) {
+			if (outlaw != null) outlaw.finish();
 			motorcycleFinished = true;
 			raceClockRunning = false;
 			if (ghostRecorder.isRecording()) {
@@ -1014,7 +1072,7 @@ public class MotomanGameScreen implements Screen {
 		if (motorcycleFinished && motorcycleFinishedTimeRemaining <= 0) {
 			motorcycleFinished = false;
 			gameFinished = true;
-			gameWined = true;
+			gameWined = outlaw == null || outlaw.place == 1;
 			boolean isHarness = baselineHarness != null || bulletVerifyHarness != null
 					|| stuntVerifyHarness != null || visualVerifyHarness != null || audioVerifyHarness != null;
 			if (!isHarness && !scoreSubmitPending) {
@@ -1025,6 +1083,7 @@ public class MotomanGameScreen implements Screen {
 				bgMusic.gamePause();
 				RempitLeaderboardStore.Entry run = buildRunEntry(true);
 				String heading = "Race Complete!";
+				if (outlaw != null) heading = gameWined ? "Outlaw Victory!" : "Outlaw  /  " + POSITIONS[outlaw.place];
 				if (raceMode == ConfigHelper.GameMode.TIME && (personalBestMs <= 0 || run.timeMs < personalBestMs)) {
 					heading = personalBestMs <= 0 ? "Track Record Set!" : "New Personal Best!";
 				}
@@ -1056,12 +1115,19 @@ public class MotomanGameScreen implements Screen {
 		if (!motorcycleFinished &&
 			!motorcycleStandBy &&
 			!motorcycleCrashed) {
-			gameTimeUsed += delta;
+			if (outlaw == null) gameTimeUsed += delta;
 		}
 		if (raceClockRunning) {
 			raceSteps++;
 			raceClock = raceSteps * delta; // fixed 1/60 s persist steps, no float drift
-			ghostRecorder.update(raceClock, motorcycle.applyBodyTransform(ghostBodyTmp));
+			if (outlaw != null) {
+				gameTimeUsed = raceClock;
+				int index = (Integer) motorcycle.getLastTrackSegment().attributes.get("idx");
+				motorcycle.state.pos.getTranslation(tmpVec);
+				outlaw.step(delta,index,tmpVec.x,tmpVec.z);
+			} else {
+				ghostRecorder.update(raceClock, motorcycle.applyBodyTransform(ghostBodyTmp));
+			}
 		}
 	}
 

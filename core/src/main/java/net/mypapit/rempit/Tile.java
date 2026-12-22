@@ -52,6 +52,7 @@ public class Tile {
 		model = null;
 	}
 
+	private final com.badlogic.gdx.math.Vector3 reflection = new com.badlogic.gdx.math.Vector3();
 	private final Matrix4[] modelISkeMats;
 	private final float[] modelISkeMatsFlat;
 
@@ -72,6 +73,11 @@ public class Tile {
 	}
 
 	public void render(ShaderProgram shader, Camera camera) {
+		if (SceneryManager.current() == net.mypapit.rempit.scenery.Scenery.PESISIR
+				&& ConfigHelper.getRideTime() == ConfigHelper.RideTime.DAY) {
+			shader.setUniformi("uEmissiveMode", 9);
+			shader.setUniformf("uSunView", reflection.set(.55f,-.17f,.83f).nor().rot(camera.view));
+		}
 		int startX = (int) Math.round(camera.position.x / tileLen);
 		int startZ = (int) Math.round(camera.position.z / tileLen);
 

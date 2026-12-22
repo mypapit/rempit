@@ -442,7 +442,11 @@ public class Rider implements ITrackee {
 	private final Matrix4 tmpMat2 = new Matrix4();
 
 	public void render(ShaderProgram shader, Camera camera) {
-		Pose pose = state.pose;
+		renderPose(shader, camera, null);
+	}
+
+	void renderPose(ShaderProgram shader, Camera camera, Matrix4 rival) {
+		Pose pose = rival == null ? state.pose : centerThottlingPose;
 
 		dynHip.set(pose.matHip).trn(offHip);
 		tmpMat.idt().trn(-posHip.x, -posHip.y, -posHip.z).mul(dynHip);
@@ -505,9 +509,9 @@ public class Rider implements ITrackee {
 
 		shader.setUniformMatrix4fv("skeletonmat", modelSkeMatsFlat, 0, 12 * 16);
 
-		if (state.attached) {
-			motorcycle.applyBodyTransform(tmpMat2);
-			tmpMat2.mul(motorcycle.ridePos);
+		if (rival != null || state.attached) {
+			if (rival != null) tmpMat2.set(rival).translate(0,2.55f,-1);
+			else motorcycle.applyBodyTransform(tmpMat2).mul(motorcycle.ridePos);
 			tmpMat2.mul(pos);
 			tmpMat2.mul(scaleMat);
 

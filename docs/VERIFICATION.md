@@ -15,13 +15,13 @@ The first build should print `Configuration cache entry stored.` and the second 
 
 ## 2. 16 KB ELF Page-Size Alignment
 
-Check that all 12 packaged native `.so` libraries (`arm64-v8a`, `armeabi-v7a`, `x86_64`) meet Android's 16 KB alignment:
+Universal APKs compress the native libraries for all three ABIs. Android extracts the selected ABI at install time. Check APK alignment with
 
 ```sh
 $ANDROID_HOME/build-tools/37.0.0/zipalign -c -P 16 -v 4 app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Expect `Verification successful`, with `(OK)` on `libgdx.so`, `libgdx-freetype.so`, `libgdx-bullet.so` and `libgdx-miniaudio.so` for all 3 ABIs.
+Expect `Verification successful`. Compressed entries do not require ZIP page alignment. Separately check that every ELF LOAD segment has alignment of at least 0x4000 using `readelf -lW` on the extracted libraries.
 
 ## 3. ADB Test Harnesses
 
@@ -93,7 +93,7 @@ The rider uses UVs to select joints, so check helmet, shoulders and knee sliders
 ## Bike selector and lighting
 
 Rebuild the transparent selector pictures after a model change with
-`blender -b -t 4 --python-exit-code 1 -P tools/models/capture_selector.py`.
+`blender -b -t 4 --python-exit-code 1 -P tools/models/capture_selector.py`, then run `bash tools/models/pack_textures.sh` with ImageMagick installed. Only the combined atlas ships in the APK. Its row order matches `BikeClass`.
 
 - Cycle all three bikes above RIDE! and check the red, green and blue models. Top speed, gain in speed per second at full throttle, and stunt multiplier should update together. Switch units in Settings and check the speed and acceleration again.
 - At night, check for cool lamps on Flyover KL and warm lamps on Bandar Lama. The halos should stay on the bulbs through turns. Compare KL’s fresh asphalt and reflectors against the old street surface.
@@ -110,3 +110,16 @@ Follow the [HUD checklist](HUD_CONTROLS_PLAN.md) for phone testing. Use Settings
 - In each tilt mode, centre at a comfortable grip, test both directions, then apply and resume. Repeat while moving the phone to verify the retry prompt. Cancel must keep the previous calibration.
 - In steering-only mode, drag vertically and check that the pedals stay idle. Hold Gas and Stunt, tap Brake, then pause and release all fingers. Resume without touching any controls and check for stuck inputs.
 - Check vibration on supported hardware with the setting on and off. Dismiss a hint, relaunch and replay hints. Check both the visual and stunt harness summaries.
+
+## Scenery assets and regression checks
+
+Run `python3 -B tools/scenery/gen_props.py` if the original sign artwork changes. Then run
+`BLENDER=/path/to/blender python3 -B tools/scenery/gen_lod.py` with Blender 4.3, NumPy, Pillow and DejaVu Sans Bold installed. The generator uses Blender in background mode for faceted trees and islands. It writes `district.bin` and `district.png` in the scenery asset directory. Keep the model order in sync with `SceneryLayout.Kind`.
+
+Run `./gradlew :core:test --tests '*SceneryLayoutTest'` to check mesh envelopes, LOD thresholds, quality budgets and the six full circuits at seed 999939. For visual checks use the same track code, bike, mode, camera, preset and time of day on both builds. Inspect the exit signs, shopfronts and bridge lights through the 140–180 and 360–440 unit transition zones. Pause while an ad is visible for at least six seconds, then repeat with Reduced Motion enabled. Compare title orbit, horizon, water reflections and night bloom for each location.
+
+For frame timing use the unmodified baseline harness on both APKs. It forces Classic and Bandar Lama. Keep the resolution, VFX switches and device thermal state matched. Record the median and p95 from logcat. The Medium target is 60 FPS with at most a 5% increase in median frame time on the reference phone. Software emulator timings are for regression checks only.
+
+## Outlaw
+
+Select Outlaw in Race Setup. Check the POLIS light bar and panniers, the orange and violet racers, and the starting position of 4th. Pass a rival and verify the HUD position changes. Pause and resume, restart to reset the grid, and crash to check that opponents keep racing. Reduced Motion should keep the police lights steady. Finish and save a result, then check that Highscores ranks Outlaw by place and then by time. RACE should restore the bike, mode, circuit and seed. Confirm that the Time Attack PB and ghost are unchanged.

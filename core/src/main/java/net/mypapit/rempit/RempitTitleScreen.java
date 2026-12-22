@@ -349,6 +349,7 @@ public class RempitTitleScreen implements Screen {
 		Gdx.gl20.glClear(GL20.GL_DEPTH_BUFFER_BIT);
 		shader.setUniformi("uEmissiveMode", 0);
 		titleTile.render(shader, orbitCamera);
+		titleTrack.props.advance(delta);
 		titleTrack.renderOrbitScene(shader, orbitCamera);
 		shader.setUniformi("uEmissiveMode", 0);
 		Gdx.gl20.glDisable(GL20.GL_BLEND);

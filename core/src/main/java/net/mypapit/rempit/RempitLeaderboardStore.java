@@ -103,6 +103,7 @@ public final class RempitLeaderboardStore {
 
 	public static final class Entry {
 		public final String name;
+		/** Stunt marks, or finishing position (1–4) in Outlaw. */
 		public final int marks;
 		public final int seed;
 		public final BikeClass bike;
@@ -184,7 +185,7 @@ public final class RempitLeaderboardStore {
 			if (e.mode != mode || e.circuit != circuit) continue;
 			if (bike != null && e.bike != bike) continue;
 			if (seed != null && e.seed != seed.intValue()) continue;
-			if (mode == GameMode.TIME && e.timeMs <= 0) continue;
+			if (mode != GameMode.STUNTS && e.timeMs <= 0) continue;
 			out.add(e);
 		}
 		sort(out, mode);
@@ -200,7 +201,7 @@ public final class RempitLeaderboardStore {
 		if (newEntry.mode == GameMode.TIME && newEntry.timeMs > 0) {
 			recordPersonalBest(newEntry);
 		}
-		if (newEntry.mode == GameMode.TIME && newEntry.timeMs <= 0) {
+		if (newEntry.mode != GameMode.STUNTS && newEntry.timeMs <= 0) {
 			return -1;
 		}
 		List<Entry> all = getEntries();
@@ -243,6 +244,10 @@ public final class RempitLeaderboardStore {
 		Collections.sort(list, new Comparator<Entry>() {
 			@Override
 			public int compare(Entry a, Entry b) {
+				if (mode == GameMode.OUTLAW) {
+					int place = Integer.compare(a.marks, b.marks);
+					return place != 0 ? place : Integer.compare(a.timeMs, b.timeMs);
+				}
 				if (mode == GameMode.TIME) {
 					int c = Integer.compare(a.timeMs, b.timeMs);
 					if (c != 0) return c;

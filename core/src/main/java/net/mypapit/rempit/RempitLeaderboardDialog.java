@@ -231,10 +231,11 @@ public class RempitLeaderboardDialog {
 		float rowPad = Math.max(3f, lastHeight * 0.006f);
 		float raceH = Math.max(26f, lastHeight * 0.052f);
 		boolean time = filterMode == GameMode.TIME;
+		boolean outlaw = filterMode == GameMode.OUTLAW;
 
 		addHeaderCell("#", wRank, Align.center, rowPad);
 		addHeaderCell("RIDER", wName, Align.left, rowPad);
-		addHeaderCell(time ? "TIME" : "MARKS", wScore, Align.right, rowPad);
+		addHeaderCell(outlaw ? "POS / TIME" : time ? "TIME" : "MARKS", wScore, Align.right, rowPad);
 		addHeaderCell("TRACK", wTrack, Align.center, rowPad);
 		addHeaderCell("BIKE", wBike, Align.left, rowPad);
 		addHeaderCell("", wRace, Align.center, rowPad);
@@ -242,7 +243,7 @@ public class RempitLeaderboardDialog {
 
 		List<Entry> entries = RempitLeaderboardStore.query(filterMode, filterCircuit, filterBike, null);
 		if (entries.isEmpty()) {
-			Label empty = new Label(time
+			Label empty = new Label(outlaw ? "Finish an Outlaw race to set the first record!" : time
 					? "No times yet. Finish a Time Attack run to set the first record!"
 					: "No marks yet. Pull some stunts and set the first record!", theme.accentStyle);
 			empty.setAlignment(Align.center);
@@ -259,7 +260,7 @@ public class RempitLeaderboardDialog {
 			Label.LabelStyle style = highlight ? theme.titleStyle : (rank == 1 ? theme.hotStyle : theme.bodyStyle);
 			addValueCell(Integer.toString(rank), wRank, Align.center, rowPad, style);
 			addValueCell(e.name, wName, Align.left, rowPad, style);
-			addValueCell(time ? RempitLeaderboardStore.formatTime(e.timeMs) : Integer.toString(e.marks), wScore, Align.right,
+			addValueCell(outlaw ? e.marks + " / " + RempitLeaderboardStore.formatTime(e.timeMs) : time ? RempitLeaderboardStore.formatTime(e.timeMs) : Integer.toString(e.marks), wScore, Align.right,
 					rowPad, style);
 			addValueCell(RempitSeedCodes.name(e.seed) + "  " + RempitSeedCodes.format(e.seed), wTrack, Align.center, rowPad,
 					theme.mutedStyle);

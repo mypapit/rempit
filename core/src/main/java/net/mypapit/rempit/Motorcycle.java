@@ -216,6 +216,22 @@ public class Motorcycle implements ITrackee {
 		return out;
 	}
 
+	void renderRival(ShaderProgram shader, Camera camera, OutlawRace.Rival rival, PatrolKit kit) {
+		tmpMat3.setToTranslation(rival.x, 0, rival.z).rotate(0,1,0,rival.yaw);
+		renderModel(shader, camera, shadowModelMeshContext, tmpMat.set(tmpMat3).translate(0,.012f,0));
+		tmpMat3.rotate(0,0,1,rival.lean);
+		shader.setUniformi("uBikeLivery", rival.livery);
+		renderModel(shader, camera, MainMotorcycle.mainBodyModelMeshContext, tmpMat.set(tmpMat3).translate(0,.95f,0));
+		float spin = rival.distance * com.badlogic.gdx.math.MathUtils.radiansToDegrees;
+		renderModel(shader, camera, MainMotorcycle.mainFrontWheelModelMeshContext,
+				tmpMat.set(tmpMat3).translate(0,.95f,2.35f).rotate(1,0,0,spin));
+		renderModel(shader, camera, MainMotorcycle.mainRearWheelModelMeshContext,
+				tmpMat.set(tmpMat3).translate(0,1,-2.4f).rotate(1,0,0,spin));
+		rider.renderPose(shader, camera, tmpMat3);
+		if (kit != null) kit.render(shader, camera, tmpMat3);
+		shader.setUniformi("uBikeLivery", 0);
+	}
+
 	public void render(ShaderProgram shader, Camera camera) {
 		applyBodyTransform(tmpMat3);
 
