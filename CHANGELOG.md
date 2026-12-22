@@ -32,6 +32,12 @@
 - Made ground contact symmetric at maximum lean. Wheelies earning less than one mark no longer add fractional credit or refresh a combo.
 - Preserved braking rates, speed limits, scoring multipliers, track codes, personal bests and ghost format.
 
+### Engine sounds
+
+- Rebuilt the Kapcai 125, Sport 250 and Superbike 1000 engines with exhaust resonance and overdrive. They play about 9 dB louder at the chase camera and carry more of the 500 Hz to 4 kHz range that phone speakers reproduce.
+- Engines now react to the throttle: a separate high-rev loop takes over near redline, upshifts cut and crack, and lifting off drops to a burble with pops.
+- Each bike has its own backfire. All loops come from `tools/audio/synth_engines.py`.
+
 ### Circuits, scenery and lighting
 
 - Added City Circuit with city blocks, gentle bends and Flyover KL as its automatic scenery.
