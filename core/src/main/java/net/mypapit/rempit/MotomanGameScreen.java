@@ -206,6 +206,9 @@ public class MotomanGameScreen implements Screen {
 	private final OutlawRace outlaw;
 	private final PatrolKit patrolKit;
 	private final Label[] rivalTags = new Label[3];
+	private final Image[] rivalDots = new Image[3];
+	private static final Color[] RIVAL_COLORS = {Color.CYAN, new Color(1f,.42f,.12f,1f), Color.VIOLET};
+	private float patrolClock = 0f;
 	private static final String[] POSITIONS = {"", "1ST", "2ND", "3RD", "4TH"};
 	private final net.mypapit.rempit.track.CircuitPreset raceCircuit;
 	private final int personalBestMs;
@@ -483,6 +486,7 @@ public class MotomanGameScreen implements Screen {
 		motorcycle.setBulletWorld(bulletWorld);
 		motorcycle.rider = rider;
 		rider.motorcycle = motorcycle;
+		motorcycle.showMarks = outlaw == null;
 		motorcycle.sfx.initAudio(game.getAudioEngine());
 		tile = new Tile();
 		backgroundObjs = new BackgroundObjs();
@@ -498,16 +502,23 @@ public class MotomanGameScreen implements Screen {
 		trackMapImg = new Image(new TextureRegionDrawable(new TextureRegion(track.getTrackMap())));
 		trackLocImg = new Image(new TextureRegionDrawable(new TextureRegion(texTrackLoc)));
 		ui.addActor(trackMapImg);
+		if (outlaw != null) {
+			for (int i = 0; i < rivalDots.length; i++) {
+				Image dot = rivalDots[i] = new Image(new TextureRegionDrawable(new TextureRegion(texTrackLoc)));
+				dot.setColor(RIVAL_COLORS[i]);
+				dot.setTouchable(Touchable.disabled);
+				ui.addActor(dot);
+			}
+		}
 		ui.addActor(trackLocImg);
 		for (Actor actor : new Actor[]{trackLocImg, trackMapImg, trackPercentageLabel, timeDisplayLabel,
 				directionImg, strengthLabel}) actor.setTouchable(Touchable.disabled);
 		if (outlaw != null) {
 			String[] names = {"POLIS", "JEBAT", "KILAT"};
-			Color[] colors = {Color.CYAN, Color.ORANGE, Color.VIOLET};
 			for (int i = 0; i < rivalTags.length; i++) {
 				Label tag = rivalTags[i] = new Label(names[i], toast);
 				tag.setAlignment(Align.center);
-				tag.setColor(colors[i]);
+				tag.setColor(RIVAL_COLORS[i]);
 				tag.setTouchable(Touchable.disabled);
 				ui.addActor(tag);
 			}
@@ -646,6 +657,7 @@ public class MotomanGameScreen implements Screen {
 
 		if (gameUpdating && !captureFrozen) {
 			uiHelper.sampleTilt(oDelta);
+			patrolClock += oDelta;
 			deltaBudget += oDelta;
 			final float deltaTarget = 1 / 60f;
 			while (true) {
@@ -766,11 +778,13 @@ public class MotomanGameScreen implements Screen {
 
 		directionImg.setRotation(uiHelper.getDeviceRotation());
 		track.getTrackeeTrackMapLoc(motorcycle, tmpVec);
-		trackLocImg.setBounds(
-				(trackMapImg.getX() + (tmpVec.x * trackMapImg.getWidth() / track.getTrackMap().getWidth())) - (Gdx.graphics.getHeight() * 0.02f * 0.5f),
-				(trackMapImg.getY() + trackMapImg.getHeight() - (tmpVec.z * trackMapImg.getHeight() / track.getTrackMap().getHeight())) - (Gdx.graphics.getHeight() * 0.02f * 0.5f),
-				Gdx.graphics.getHeight() * 0.02f,
-				Gdx.graphics.getHeight() * 0.02f);
+		placeMapDot(trackLocImg);
+		if (outlaw != null) {
+			for (int i = 0; i < rivalDots.length; i++) {
+				track.getTrackMapLoc(outlaw.grid[i].x, outlaw.grid[i].z, tmpVec);
+				placeMapDot(rivalDots[i]);
+			}
+		}
 		if (!motorcycle.state.isCrashed) motorcycleTrackFinishedPercentage = (int) Math.round(track.getTrackeeTrackPercentage(motorcycle) * 100);
 		if (lastPercentage != motorcycleTrackFinishedPercentage) {
 			lastPercentage = motorcycleTrackFinishedPercentage;
@@ -780,6 +794,15 @@ public class MotomanGameScreen implements Screen {
 		riderStrengthSlider.setValue(motorcycle.rider.getStrength());
 		updateStuntHud(oDelta);
 		ui.draw();
+	}
+
+	/** Centres a dot on the minimap position in tmpVec. */
+	private void placeMapDot(Image dot) {
+		float size = Gdx.graphics.getHeight() * 0.02f;
+		dot.setBounds(
+				trackMapImg.getX() + tmpVec.x * trackMapImg.getWidth() / track.getTrackMap().getWidth() - size * 0.5f,
+				trackMapImg.getY() + trackMapImg.getHeight() - tmpVec.z * trackMapImg.getHeight() / track.getTrackMap().getHeight() - size * 0.5f,
+				size, size);
 	}
 
 	private final StringBuilder clockText = new StringBuilder();
@@ -939,7 +962,9 @@ public class MotomanGameScreen implements Screen {
 	}
 
 	private void renderRivals() {
-		standardShader.setUniformf("uPatrolPulse", ConfigHelper.isReducedMotion() ? 0f : .8f*(float)Math.sin(raceClock*9));
+		// The player's bike is drawn between fixed steps, so draw the rivals at the same instant.
+		outlaw.present(deltaBudget);
+		standardShader.setUniformf("uPatrolPulse", ConfigHelper.isReducedMotion() ? 0f : .8f*(float)Math.sin(patrolClock*9));
 		for (int i = 0; i < outlaw.grid.length; i++) {
 			OutlawRace.Rival r = outlaw.grid[i];
 			Label tag = rivalTags[i];
@@ -950,7 +975,7 @@ public class MotomanGameScreen implements Screen {
 			if (distance > 145 || distance < 8 || !gameUpdating) continue;
 			camera.project(tmpVec.set(r.x,6,r.z));
 			if (tmpVec.z < 0 || tmpVec.z > 1 || tmpVec.y > ui.getHeight()*.79f) continue;
-			float h = ui.getHeight()*.04f;
+			float h = ui.getHeight()*.056f;
 			tag.setFontScale(h*.72f/uiTheme.font.getLineHeight());
 			// Offset overlapping tags away from the police marker.
 			for (int j = 0; j < i; j++) {
@@ -1066,6 +1091,10 @@ public class MotomanGameScreen implements Screen {
 				}
 			}
 			motorcycle.bankCombo();
+			if (outlaw != null) {
+				motorcycle.stuntEventText = outlaw.place == 1 ? "YOU WIN!" : "FINISHED " + POSITIONS[outlaw.place];
+				motorcycle.stuntEventTime = 2;
+			}
 			motorcycleFinishedTimeRemaining = 2;
 			motorcycle.standBy();
 		}
@@ -1122,13 +1151,19 @@ public class MotomanGameScreen implements Screen {
 			raceClock = raceSteps * delta; // fixed 1/60 s persist steps, no float drift
 			if (outlaw != null) {
 				gameTimeUsed = raceClock;
-				int index = (Integer) motorcycle.getLastTrackSegment().attributes.get("idx");
-				motorcycle.state.pos.getTranslation(tmpVec);
-				outlaw.step(delta,index,tmpVec.x,tmpVec.z);
+				stepRivals(delta);
 			} else {
 				ghostRecorder.update(raceClock, motorcycle.applyBodyTransform(ghostBodyTmp));
 			}
+		} else if (outlaw != null && motorcycleFinished) {
+			stepRivals(delta);
 		}
+	}
+
+	private void stepRivals(float delta) {
+		int index = (Integer) motorcycle.getLastTrackSegment().attributes.get("idx");
+		motorcycle.state.pos.getTranslation(tmpVec);
+		outlaw.step(delta,index,tmpVec.x,tmpVec.z);
 	}
 
 	private Image panel() {

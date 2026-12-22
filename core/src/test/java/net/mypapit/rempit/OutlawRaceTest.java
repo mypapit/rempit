@@ -18,6 +18,7 @@ class OutlawRaceTest {
 					race.step(1f/60,0,0,40);
 					if (race.grid[0].finished && race.grid[1].finished && race.grid[2].finished) break;
 				}
+				race.present(0);
 				for (var rival : race.grid) {
 					assertTrue(rival.finished);
 					assertTrue(Float.isFinite(rival.yaw));
@@ -42,5 +43,63 @@ class OutlawRaceTest {
 		race.grid[1].finished = true;
 		race.finish();
 		assertEquals(2,race.place);
+	}
+
+	private static OutlawRace cityRace() {
+		return new OutlawRace(CircuitPreset.CITY.createStuntGenerator(123456).generate().trackSegments,40,BikeClass.SPORT_250);
+	}
+
+	private static float moved(OutlawRace.Rival r, float x, float z) {
+		return (float)Math.hypot(r.x-x,r.z-z);
+	}
+
+	@Test void rivalsAreDrawnBetweenFixedSteps() {
+		var race = cityRace();
+		for (int i = 0; i < 180; i++) race.step(1f/60,0,0,40);
+		var police = race.grid[0];
+		race.present(0);
+		float x = police.x, z = police.z;
+		race.present(1f/120);
+		float half = moved(police,x,z);
+		assertTrue(half > 0);
+		race.present(1f/60);
+		assertEquals(2*half,moved(police,x,z),half*.05f);
+	}
+
+	@Test void rivalsKeepRidingAfterThePlayerFinishes() {
+		var race = cityRace();
+		for (int i = 0; i < 180; i++) race.step(1f/60,0,0,40);
+		race.finish();
+		int place = race.place;
+		float distance = race.grid[0].distance;
+		for (int i = 0; i < 60; i++) race.step(1f/60,0,0,40);
+		assertTrue(race.grid[0].distance > distance+20);
+		assertEquals(place,race.place);
+	}
+
+	@Test void rivalsRollToAStopBeyondTheLine() {
+		var race = cityRace();
+		var police = race.grid[0];
+		int frame = 0;
+		while (!police.finished && frame++ < 60*360) race.step(1f/60,0,0,40);
+		assertTrue(police.finished);
+		float line = police.distance;
+		assertTrue(police.speed > 0);
+		for (int i = 0; i < 60*20; i++) race.step(1f/60,0,0,40);
+		assertEquals(0,police.speed);
+		// Six 80-unit road segments are drawn from the line onwards.
+		assertTrue(police.distance > line+100 && police.distance < line+480);
+	}
+
+	@Test void rivalMovesOverForAPlayerInItsLaneAndReturns() {
+		var race = cityRace();
+		var police = race.grid[0];
+		// The police bike starts just ahead. Stand in its lane.
+		race.present(0);
+		float x = police.x, z = police.z;
+		for (int i = 0; i < 45; i++) race.step(1f/60,0,x,z);
+		assertEquals(5,Math.abs(police.shift),.01f);
+		for (int i = 0; i < 60*4; i++) race.step(1f/60,0,x,z);
+		assertEquals(0,police.shift);
 	}
 }

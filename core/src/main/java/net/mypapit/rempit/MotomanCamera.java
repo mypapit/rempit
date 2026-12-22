@@ -81,10 +81,10 @@ public class MotomanCamera extends PerspectiveCamera implements ITrackee {
 				state = statePersist;
 			}
 		} else {
-			if (state != stateTmp) {
-				statePersist.copyTo(stateTmp);
-				state = stateTmp;
-			}
+			// Always restart from the last fixed step. Above 60 fps some frames have no fixed
+			// step, and advancing the previous preview again would overshoot.
+			statePersist.copyTo(stateTmp);
+			state = stateTmp;
 		}
 	}
 

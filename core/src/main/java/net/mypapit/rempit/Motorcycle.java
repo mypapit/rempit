@@ -77,6 +77,8 @@ public class Motorcycle implements ITrackee {
 	public float maxWheeliePitch = 0;
 	public float maxWikangPitch = 0;
 	public String stuntEventText = "";
+	/** False in Outlaw, where marks do not count towards the result. */
+	boolean showMarks = true;
 	public float stuntEventTime = 0;
 
 	public class UpdateState {
@@ -303,10 +305,10 @@ public class Motorcycle implements ITrackee {
 				state = statePersist;
 			}
 		} else {
-			if (state != stateTmp) {
-				statePersist.copyTo(stateTmp);
-				state = stateTmp;
-			}
+			// Always restart from the last fixed step. Above 60 fps some frames have no fixed
+			// step, and advancing the previous preview again would overshoot.
+			statePersist.copyTo(stateTmp);
+			state = stateTmp;
 		}
 	}
 
@@ -678,9 +680,9 @@ public class Motorcycle implements ITrackee {
 	/** Crash or bail: unbanked combo points are lost. */
 	private void bailCombo(boolean wasStunt) {
 		float lost = combo.onBail();
-		if (lost >= 1f) {
+		if (lost >= 1f && showMarks) {
 			showStuntEvent("BAIL! -" + (int) lost);
-		} else if (wasStunt) {
+		} else if (lost >= 1f || wasStunt) {
 			showStuntEvent("BAIL!");
 		}
 	}
@@ -689,7 +691,7 @@ public class Motorcycle implements ITrackee {
 	public void bankCombo() {
 		int mult = combo.getMultiplier();
 		float bonus = combo.bank();
-		if (bonus >= 1f) showStuntEvent("COMBO x" + mult + " +" + (int) bonus);
+		if (bonus >= 1f && showMarks) showStuntEvent("COMBO x" + mult + " +" + (int) bonus);
 	}
 
 	public void resetStuntScore() {
@@ -746,6 +748,7 @@ public class Motorcycle implements ITrackee {
 	}
 
 	private String landedText(String name) {
+		if (!showMarks) return name;
 		String text = name + " +" + (getStuntScore() - stuntScoreAtStart);
 		int chain = combo.getChain();
 		return chain >= 2 ? text + "  x" + combo.getMultiplier() : text;
@@ -800,7 +803,7 @@ public class Motorcycle implements ITrackee {
 		if (persist && state.stuntType == STUNT_NONE) {
 			int mult = combo.getMultiplier();
 			float bonus = combo.update(delta);
-			if (bonus >= 1f) showStuntEvent("COMBO x" + mult + " +" + (int) bonus);
+			if (bonus >= 1f && showMarks) showStuntEvent("COMBO x" + mult + " +" + (int) bonus);
 		}
 
 		float strength = rider.getStrength();

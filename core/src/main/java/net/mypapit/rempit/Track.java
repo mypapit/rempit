@@ -266,11 +266,11 @@ public class Track {
 
 	public void getTrackeeTrackMapLoc(ITrackee trackee, Vector3 trackMapPos) {
 		trackee.getTrackeePos(tmpVec7);
-		float tX = (tmpVec7.x - trackMapMinX) / trackMapDim;
-		float tY = (tmpVec7.z - trackMapMinY) / trackMapDim;
-		trackMapPos.x = tX;
-		trackMapPos.y = 0;
-		trackMapPos.z = tY;
+		getTrackMapLoc(tmpVec7.x, tmpVec7.z, trackMapPos);
+	}
+
+	void getTrackMapLoc(float x, float z, Vector3 trackMapPos) {
+		trackMapPos.set((x - trackMapMinX) / trackMapDim, 0, (z - trackMapMinY) / trackMapDim);
 	}
 
 	public float getTrackeeTrackPercentage(ITrackee trackee) {

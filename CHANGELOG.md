@@ -14,6 +14,15 @@
 - Fixed unintended steering and braking on first touch near the edge of the stick area. Releasing a second finger leaves the original action intact. Pausing, restarting and resizing clear touch focus and held actions. Braking retains priority over throttle.
 - Shared a filtered tilt sample between steering, camera and HUD. Cached formatted gauge values and removed per-frame clock string formatting.
 
+### Outlaw
+
+- Fixed rivals stuttering on screens above 60 Hz. They are now drawn at the same instant as the player's bike.
+- Fixed uneven bike and camera movement above 60 Hz in every mode.
+- Rivals keep riding when you finish and roll to a stop beyond the line. They used to freeze in place.
+- Rivals move over when you share their lane, instead of riding through you.
+- Added rival dots to the minimap, larger rival name tags and a finishing position message. The police lights also flash on the starting grid.
+- Stunt messages no longer show marks in Outlaw, where they do not count.
+
 ### Motorcycles and stunts
 
 - Detailed the motorcycle bodies, sport wheels and rider in Blender. Added reproducible scripts and rendered previews for all three bikes in the enlarged selector.
