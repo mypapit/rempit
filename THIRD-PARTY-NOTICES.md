@@ -23,8 +23,7 @@ Unless noted, every sound below was synthesized offline for Rempit! as a 22050 H
 - Upstream code and assets: Rempit! is forked from Motoman (2013, `mammalwong/motoman`) under GNU GPL-3.0 (`LICENSE`). The inherited 3D track and bike models, textures and base audio stay under GPL-3.0.
 - Wikang tyre screech: `app/src/main/assets/data/tyreScreechSound.wav` (`39,734` bytes).
 - Spatial and UI sounds: `airplanePassSound.wav`, `uiClickSound.wav`, `stuntCueSound.wav`.
-- Two-stroke Kapcai 125 engine: `kapcaiIdleSound.wav` (`105,884` B), `kapcaiExhaustSound.wav` (`70,604` B), `kapcaiCrankSound.wav` (`52,964` B), `kapcaiBackfireSound.wav` (`12,392` B).
-- Parallel-twin Sport 250 engine: `sport250IdleSound.wav`, `sport250ExhaustSound.wav`, `sport250CrankSound.wav`, made by `tools/audio/synth_sport250_twin.py` with a 180 degree crank firing pattern.
+- Engines: `kapcai*Sound.wav` (two-stroke single), `sport250*Sound.wav` (180 degree parallel twin) and `superbike*Sound.wav` (inline four), each with `Idle`, `Exhaust`, `High`, `Overrun`, `Crank` and `Backfire` files at 32000 Hz, made by `tools/audio/synth_engines.py`.
 - Turbo: `turboWhineSound.wav` (compressor whine loop) and `turboBlowOffSound.wav` (blow-off valve release), made by `tools/audio/synth_turbo.py`.
 - Announcer voice: `announcer_*.wav`, made by `tools/audio/synth_announcer.py` with the eSpeak NG speech synthesizer (GPL-3.0) through the `espeakng-loader` package, then given echo and compression with numpy. The synthesizer runs only at build time; the game ships the generated audio. A recorded voice can replace these files if the licensing of synthesized speech is a concern.
 - Launcher icons and store graphics: `app/src/main/res/mipmap-*`, `app/src/main/res/drawable*/ic_launcher_*`, `store-assets/play-icon-512x512.png` and `store-assets/feature-graphic-1024x500.png` are original artwork for Rempit! (GPL-3.0). The store graphics use the bundled Roboto fonts (Apache-2.0).

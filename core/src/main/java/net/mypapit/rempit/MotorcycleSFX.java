@@ -17,6 +17,16 @@ public class MotorcycleSFX {
 		public void reportBackfire(float size);
 	}
 
+	/** Must match HIGH_RATIO and OVERRUN_RATIO in tools/audio/synth_engines.py. */
+	static final float HIGH_RATIO = 2f;
+	static final float OVERRUN_RATIO = 1.5f;
+	/**
+	 * Distance at which the engine plays at full level. The chase camera sits about 13 units back,
+	 * so the 3 units used for small sounds would cut the engine to a quarter of its volume.
+	 */
+	private static final float ENGINE_MIN_DISTANCE = 7f;
+	private static final float SHIFT_CUT_SECONDS = 0.07f;
+
 	private static float gearBoxBase;
 	private static float[] gearBoxRangesCombined;
 
@@ -48,6 +58,10 @@ public class MotorcycleSFX {
 	private RempitAudioEngine audioEngine;
 	private MASound soundIdle;
 	private MASound soundExhaust;
+	/** On-throttle loop for high revs, recorded at HIGH_RATIO times the reference rpm. */
+	private MASound soundHigh;
+	/** Closed-throttle loop with pops, recorded at OVERRUN_RATIO times the reference rpm. */
+	private MASound soundOverrun;
 	private MASound soundCrankShaft;
 	private MASound soundBackfire;
 	private MASound soundKneeDragging;
@@ -60,8 +74,11 @@ public class MotorcycleSFX {
 	private final Announcer announcer = new Announcer();
 	private long lastCrashTauntMs = -1;
 	private boolean twoStrokeProfile = false;
-	/** Sport 250 parallel-twin loops (tools/audio/synth_sport250_twin.py). */
 	private boolean twinProfile = false;
+	/** Smoothed throttle load: 1 = on the gas, 0 = overrun. */
+	private float engineLoad = 0f;
+	/** Time left in the ignition cut of an upshift. */
+	private float shiftCutTime = 0f;
 	/** Turbo spool whine loop and blow-off one-shot (tools/audio/synth_turbo.py). */
 	private MASound soundTurboWhine;
 	private MASound soundTurboBlowOff;
@@ -90,20 +107,16 @@ public class MotorcycleSFX {
 		twoStrokeProfile = motorcycle.getBikeClass() == ConfigHelper.BikeClass.KAPCAI_125;
 		twinProfile = motorcycle.getBikeClass() == ConfigHelper.BikeClass.SPORT_250;
 
-		soundIdle = createLoop(audioEngine,
-				twoStrokeProfile ? "data/kapcaiIdleSound.wav"
-						: twinProfile ? "data/sport250IdleSound.wav" : "data/engineSoundIdle.wav", 3f, 85f, 1.0f);
+		String bike = "data/" + engineSoundPrefix(motorcycle.getBikeClass());
+		soundIdle = createLoop(audioEngine, bike + "IdleSound.wav", ENGINE_MIN_DISTANCE, 85f, 1.0f);
 		soundDryClutch = createLoop(audioEngine, "data/dryClutchSound.wav", 3f, 85f, 1.0f);
-		soundExhaust = createLoop(audioEngine,
-				twoStrokeProfile ? "data/kapcaiExhaustSound.wav"
-						: twinProfile ? "data/sport250ExhaustSound.wav" : "data/engineSoundC.wav", 3f, 95f, 1.0f);
-		soundCrankShaft = createLoop(audioEngine,
-				twoStrokeProfile ? "data/kapcaiCrankSound.wav"
-						: twinProfile ? "data/sport250CrankSound.wav" : "data/engineSound2B.wav", 3f, 85f, 1.0f);
+		soundExhaust = createLoop(audioEngine, bike + "ExhaustSound.wav", ENGINE_MIN_DISTANCE, 95f, 1.0f);
+		soundHigh = createLoop(audioEngine, bike + "HighSound.wav", ENGINE_MIN_DISTANCE, 95f, 1.0f);
+		soundOverrun = createLoop(audioEngine, bike + "OverrunSound.wav", ENGINE_MIN_DISTANCE, 95f, 1.0f);
+		soundCrankShaft = createLoop(audioEngine, bike + "CrankSound.wav", ENGINE_MIN_DISTANCE, 85f, 1.0f);
 		soundBrakeDisc = createLoop(audioEngine, "data/brakeDiscSound.wav", 3f, 85f, 1.0f);
 
-		soundBackfire = audioEngine.createWorldSound(
-				twoStrokeProfile ? "data/kapcaiBackfireSound.wav" : "data/backfireSound.wav", false, 4f, 110f, 1.0f);
+		soundBackfire = audioEngine.createWorldSound(bike + "BackfireSound.wav", false, 6f, 110f, 1.0f);
 		soundKneeDragging = audioEngine.createWorldSound("data/kneeDraggingSound.wav", false, 3f, 75f, 1.0f);
 		soundKneeDragging2 = audioEngine.createWorldSound("data/kneeDraggingSound2.wav", true, 3f, 75f, 1.0f);
 		soundCrash = audioEngine.createWorldSound("data/crashSound.wav", false, 5f, 120f, 0.9f);
@@ -115,16 +128,71 @@ public class MotorcycleSFX {
 		turboGain = turboGainFor(motorcycle.getBikeClass());
 		if (turboGain > 0f) {
 			soundTurboWhine = createLoop(audioEngine, "data/turboWhineSound.wav", 3f, 80f, 1.0f);
-			soundTurboBlowOff = audioEngine.createWorldSound("data/turboBlowOffSound.wav", false, 3f, 90f, 1.0f);
+			soundTurboBlowOff = audioEngine.createWorldSound("data/turboBlowOffSound.wav", false, 5f, 90f, 1.0f);
 		}
 
 		updateSourcePositions();
 		playLoopSilent(soundIdle);
 		playLoopSilent(soundDryClutch);
 		playLoopSilent(soundExhaust);
+		playLoopSilent(soundHigh);
+		playLoopSilent(soundOverrun);
 		playLoopSilent(soundCrankShaft);
 		playLoopSilent(soundBrakeDisc);
 		playLoopSilent(soundTurboWhine);
+	}
+
+	/** Asset name prefix of the bike's engine loops, made by tools/audio/synth_engines.py. */
+	public static String engineSoundPrefix(ConfigHelper.BikeClass bike) {
+		switch (bike) {
+		case KAPCAI_125:
+			return "kapcai";
+		case SPORT_250:
+			return "sport250";
+		case SUPERBIKE_1000:
+		default:
+			return "superbike";
+		}
+	}
+
+	/** Share of the high-rev loop, 0..1, for an engine pitch before the bike's pitch scale. */
+	public static float highBlend(float pitch) {
+		float x = Math.max(0f, Math.min(1f, (pitch - 1.1f) / 0.8f));
+		return x * x * (3f - 2f * x);
+	}
+
+	/** Throttle load after one frame: opens in about 50 ms, closes in about 120 ms. */
+	public static float nextEngineLoad(float load, boolean throttle, float delta) {
+		float step = (throttle ? 20f : 8f) * delta;
+		return throttle ? Math.min(1f, load + step) : Math.max(0f, load - step);
+	}
+
+	/**
+	 * Mixes the low, high and overrun loops with equal-power crossfades, so the engine keeps
+	 * its loudness through the revs and drops back to a burble when the throttle closes.
+	 */
+	private void playEngine(float pitch, float pitchScale) {
+		float high = highBlend(pitch / pitchScale) * (float) (Math.PI / 2);
+		float on = (float) Math.sqrt(engineLoad) * (shiftCutTime > 0f ? 0.25f : 1f);
+		float off = (float) Math.sqrt(1f - engineLoad);
+		setLoop(soundExhaust, on * (float) Math.cos(high), pitch);
+		setLoop(soundHigh, on * (float) Math.sin(high), pitch / HIGH_RATIO);
+		setLoop(soundOverrun, off * 0.8f, pitch / OVERRUN_RATIO);
+		setLoop(soundCrankShaft, 0.25f + 0.35f * engineLoad, pitch);
+		lastExhaustPitch = pitch;
+	}
+
+	private void muteEngine() {
+		if (soundExhaust != null) soundExhaust.setVolume(0f);
+		if (soundHigh != null) soundHigh.setVolume(0f);
+		if (soundOverrun != null) soundOverrun.setVolume(0f);
+		if (soundCrankShaft != null) soundCrankShaft.setVolume(0f);
+	}
+
+	private static void setLoop(MASound s, float volume, float pitch) {
+		if (s == null) return;
+		s.setVolume(volume);
+		s.setPitch(pitch);
 	}
 
 	/** Turbo loudness per bike. The two-stroke Kapcai has none. */
@@ -204,6 +272,8 @@ public class MotorcycleSFX {
 
 		tmpExhaustPos.set(motorcycle.backfirePos).mul(motorcycle.state.lean).mul(motorcycle.state.pos);
 		if (soundExhaust != null) soundExhaust.setPosition(tmpExhaustPos.x, tmpExhaustPos.y, tmpExhaustPos.z);
+		if (soundHigh != null) soundHigh.setPosition(tmpExhaustPos.x, tmpExhaustPos.y, tmpExhaustPos.z);
+		if (soundOverrun != null) soundOverrun.setPosition(tmpExhaustPos.x, tmpExhaustPos.y, tmpExhaustPos.z);
 		if (soundBackfire != null) soundBackfire.setPosition(tmpExhaustPos.x, tmpExhaustPos.y, tmpExhaustPos.z);
 
 		tmpWheelPos.set(0f, 0.35f, 1.8f).mul(motorcycle.state.pos);
@@ -276,6 +346,8 @@ public class MotorcycleSFX {
 	public void gameResume() {
 		if (soundIdle != null && !soundIdle.isPlaying()) soundIdle.play();
 		if (soundExhaust != null && !soundExhaust.isPlaying()) soundExhaust.play();
+		if (soundHigh != null && !soundHigh.isPlaying()) soundHigh.play();
+		if (soundOverrun != null && !soundOverrun.isPlaying()) soundOverrun.play();
 		if (soundCrankShaft != null && !soundCrankShaft.isPlaying()) soundCrankShaft.play();
 		if (soundDryClutch != null && !soundDryClutch.isPlaying()) soundDryClutch.play();
 		if (soundBrakeDisc != null && !soundBrakeDisc.isPlaying()) soundBrakeDisc.play();
@@ -284,8 +356,9 @@ public class MotorcycleSFX {
 
 	private void muteMainSFX() {
 		if (soundIdle != null) soundIdle.setVolume(0f);
-		if (soundExhaust != null) soundExhaust.setVolume(0f);
-		if (soundCrankShaft != null) soundCrankShaft.setVolume(0f);
+		muteEngine();
+		engineLoad = 0f;
+		shiftCutTime = 0f;
 		if (soundDryClutch != null) soundDryClutch.setVolume(0f);
 		if (soundBrakeDisc != null) soundBrakeDisc.setVolume(0f);
 		if (soundTurboWhine != null) soundTurboWhine.setVolume(0f);
@@ -354,6 +427,14 @@ public class MotorcycleSFX {
 		if (halfClutchPitch > 1) halfClutchPitch = 1;
 		if (halfClutchPitch < 0) halfClutchPitch = 0;
 
+		boolean throttle = engineOutputRaw > 0;
+		engineLoad = nextEngineLoad(engineLoad, throttle, delta);
+		if (shiftCutTime > 0f) shiftCutTime -= delta;
+		if (engineGearOrder > lastEngineGearOrder && throttle && !motorcycle.state.isStandBy) {
+			shiftCutTime = SHIFT_CUT_SECONDS;
+			playOneShot(soundBackfire, twoStrokeProfile ? 0.25f : 0.5f);
+		}
+
 		float idleClutchVol = twoStrokeProfile ? 0.20f : 1.0f;
 		float pitchScale = motorcycle.getBikeClass().enginePitchScale;
 		if (motorcycle.state.isStandBy) {
@@ -366,36 +447,27 @@ public class MotorcycleSFX {
 			if (halfClutchPitch > 0) {
 				float p = Math.min(2.4f, (1 + halfClutchPitch * halfClutchPitchMax) * pitchScale);
 				soundIdle.setVolume(0f);
-				soundExhaust.setVolume(1f);
-				soundExhaust.setPitch(p);
-				lastExhaustPitch = p;
-				soundCrankShaft.setVolume(twoStrokeProfile ? 0.75f : 1f);
-				soundCrankShaft.setPitch(p);
+				playEngine(p, pitchScale);
 				soundDryClutch.setVolume(0f);
 				soundBrakeDisc.setVolume(0f);
 			} else {
 				soundIdle.setVolume(1f);
-				soundExhaust.setVolume(0f);
+				muteEngine();
 				lastExhaustPitch = 0.5f;
-				soundCrankShaft.setVolume(0f);
 				soundDryClutch.setVolume(idleClutchVol);
 				soundDryClutch.setPitch(twoStrokeProfile ? 1.25f : 1f);
 				soundBrakeDisc.setVolume(0f);
 			}
 		} else {
-			boolean customCrankShaftVolume;
-			if (engineOutput == 0 && timeSinceStandBy >= 1) {
+			boolean idling = engineOutput == 0 && timeSinceStandBy >= 1;
+			if (idling) {
 				soundIdle.setVolume(1f);
-				soundExhaust.setVolume(0f);
 				soundDryClutch.setVolume(idleClutchVol);
 				soundDryClutch.setPitch(1.5f);
-				customCrankShaftVolume = false;
 			} else {
 				soundIdle.setVolume(0f);
-				soundExhaust.setVolume(1f);
 				soundDryClutch.setVolume(0f);
 				soundDryClutch.setPitch(1f);
-				customCrankShaftVolume = true;
 			}
 
 			if (engineOutput == 0)
@@ -414,16 +486,12 @@ public class MotorcycleSFX {
 					(1 + halfClutchPitch * halfClutchPitchMax) * pitchScale);
 			if (engineSoundPitch < 0.5f) engineSoundPitch = 0.5f;
 			if (engineSoundPitch > 2.4f) engineSoundPitch = 2.4f;
-			soundExhaust.setPitch(engineSoundPitch);
-			lastExhaustPitch = engineSoundPitch;
-
-			soundCrankShaft.setPitch(engineSoundPitch);
-			if (!customCrankShaftVolume)
-				soundCrankShaft.setVolume(0f);
-			else if (engineOutput > lastEngineOutput)
-				soundCrankShaft.setVolume(twoStrokeProfile ? 0.75f : 1f);
-			else
-				soundCrankShaft.setVolume(twoStrokeProfile ? 0.35f : 0.5f);
+			if (idling) {
+				muteEngine();
+				lastExhaustPitch = engineSoundPitch;
+			} else {
+				playEngine(engineSoundPitch, pitchScale);
+			}
 
 			if (lastEngineOutput > engineOutput && Math.abs(motorcycle.state.leanAngle) <= 30)
 				soundBrakeDisc.setVolume(Math.min(1f, Math.max(0f, engineOutput)));
@@ -533,6 +601,8 @@ public class MotorcycleSFX {
 		lastMotorcycleStandBy = false;
 		turboBoost = 0f;
 		turboLastThrottle = false;
+		engineLoad = 0f;
+		shiftCutTime = 0f;
 
 		if (soundTurboWhine != null) soundTurboWhine.setVolume(0f);
 		if (soundTurboBlowOff != null) soundTurboBlowOff.stop();
@@ -550,6 +620,8 @@ public class MotorcycleSFX {
 		if (audioEngine == null) return;
 		audioEngine.disposeSound(soundIdle); soundIdle = null;
 		audioEngine.disposeSound(soundExhaust); soundExhaust = null;
+		audioEngine.disposeSound(soundHigh); soundHigh = null;
+		audioEngine.disposeSound(soundOverrun); soundOverrun = null;
 		audioEngine.disposeSound(soundCrankShaft); soundCrankShaft = null;
 		audioEngine.disposeSound(soundDryClutch); soundDryClutch = null;
 		audioEngine.disposeSound(soundBrakeDisc); soundBrakeDisc = null;
