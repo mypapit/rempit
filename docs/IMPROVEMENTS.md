@@ -12,7 +12,7 @@ This is a list of ideas for future work on Rempit! (`net.mypapit.rempit`). Each 
 - Time Attack: a timed mode with a 3 s crash penalty and a personal best per track code.
 - Ghost replay: in Time Attack, a translucent bike replays your best run on the same circuit, bike and track code.
 - Kapcai 125 model: a dedicated step-through underbone model with its own livery, exhaust smoke and right-side backfire.
-- Sport 250 sound: a synthesized parallel-twin engine, plus turbo whine and blow-off on the Sport 250 and Superbike 1000.
+- Engine sounds: throttle-dependent low, high-rev and overrun loops for every bike (`tools/audio/synth_engines.py`), plus turbo whine and blow-off on the Sport 250 and Superbike 1000.
 - Rev bar: a gear and rev indicator next to the speed readout.
 - Highscores: each row has a RACE button that loads the same track, circuit, mode and bike.
 - Floating Stick: a thumb stick that appears where you touch, now the default steering, with sensitivity from 1 to 10.
