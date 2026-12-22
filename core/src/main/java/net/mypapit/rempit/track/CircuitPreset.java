@@ -16,7 +16,7 @@ public enum CircuitPreset {
 	HIGHWAY("Highway Sprint", "Long straights, fast sweepers", 640, 0.70f, 42f, 40f),
 	TOUGE("Touge Hairpins", "Tight switchbacks, brake hard", 420, 0.06f, 90f, 88f),
 	STUNT_STRIP("Stunt Strip", "Short and open, built for tricks", 260, 0.55f, 55f, 50f),
-	GRAND_PRIX("GP Circuit", "Proper race track: straights, hairpins, chicanes", 520, 0.30f, 90f, 75f, TrackGenerator.Layout.GRAND_PRIX),
+	GRAND_PRIX("GP Circuit", "Straights, hairpins and chicanes", 520, 0.30f, 90f, 75f, TrackGenerator.Layout.GRAND_PRIX),
 	CITY("City Circuit", "City blocks and gentle bends", 480, 0.5f, 12f, 12f, TrackGenerator.Layout.CITY);
 
 	public final String displayName;

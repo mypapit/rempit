@@ -2,6 +2,14 @@
 
 ## Unreleased — 21 December 2026
 
+### Menus
+
+- Enlarged menu text on phones. Sizes now follow the screen instead of a fixed pixel count, so 1080p and 1440p phones no longer shrink the labels. The smallest menu text is 12 units on a 360-unit-high screen, up from about 6 on a 1080p phone.
+- Rebuilt the title, Settings, Controls, Calibrate Tilt, Track Code, Save Highscore and Pause layouts with touch targets at least 40 units wide and 44 high.
+- Settings and Controls use two columns. Day/Night Ride moved into Race Setup, and the title tagline was removed to make room.
+- Highscores filters use `<` `>` selectors. The list scrolls and shows all saved results instead of the first eight.
+- Menus use sharper fonts at high resolutions.
+
 ### Riding display and controls
 
 - Grouped speed, units, gear, revs and rider strength in a compact neon dash. Added a low-strength warning and separated the minimap, turn cue, stunt messages and pause target.

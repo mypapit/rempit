@@ -67,15 +67,15 @@ public class RempitScoreSubmitDialog {
 		card.setBackground(theme.panelHotDrawable);
 		card.setTransform(true);
 
-		headingLabel = new Label("SAVE HIGHSCORE", theme.hotStyle);
+		headingLabel = new Label("SAVE HIGHSCORE", theme.menuHotStyle);
 		headingLabel.setAlignment(Align.center);
 
 		scoreLabel = new Label("", theme.heroStyle);
 		scoreLabel.setAlignment(Align.center);
-		summaryLabel = new Label("", theme.accentStyle);
+		summaryLabel = new Label("", theme.menuAccentStyle);
 		summaryLabel.setAlignment(Align.center);
 
-		nameLabel = new Label("RIDER NAME", theme.mutedStyle);
+		nameLabel = new Label("RIDER NAME", theme.menuMutedStyle);
 		nameTextField = new TextField("", theme.textFieldStyle);
 		nameTextField.setMessageText("Rider");
 		nameTextField.setMaxLength(14);
@@ -180,31 +180,36 @@ public class RempitScoreSubmitDialog {
 	}
 
 	public void resize(int width, int height, float safeLeft, float safeTop, float safeRight, float safeBottom) {
-		float cardW = Math.min(width - safeLeft - safeRight - height * 0.08f, Math.max(480f, height * 1.15f));
-		float labelW = cardW * 0.36f;
-		float optW = cardW * 0.56f;
-		float rowH = Math.max(40f, height * 0.09f);
-		float pad = Math.max(8f, height * 0.016f);
+		float u = theme.resizeMenus(width - safeLeft - safeRight, height - safeTop - safeBottom);
+		// Text fields cache the font height, so apply the new scale.
+		nameTextField.setStyle(theme.textFieldStyle);
+		float cardW = 480f * u;
+		float labelW = cardW * 0.32f;
+		float rowH = 48f * u;
+		float pad = 8f * u;
+		float halfW = (cardW - pad) * 0.5f;
 
-		headingLabel.setFontScale(1.05f);
-		scoreLabel.setFontScale(Math.max(40f, height * 0.11f) / theme.heroFont.getLineHeight());
-		summaryLabel.setFontScale(0.8f);
-		summaryLabel.setAlignment(Align.center);
-		scrimRoot.pad(safeTop + pad, safeLeft + pad, safeBottom + pad, safeRight + pad);
+		theme.size(headingLabel, 20f);
+		scoreLabel.setFontScale(50f * u / (theme.heroFont.getLineHeight() / theme.heroFont.getScaleY()));
+		theme.size(summaryLabel, 15f);
+		theme.size(nameLabel, 15f);
+		theme.fit(skipButton, 17f, halfW);
+		theme.fit(saveButton, 18f, halfW);
+		scrimRoot.pad(safeTop, safeLeft, safeBottom, safeRight);
 
 		card.clearChildren();
-		card.pad(pad * 1.5f);
-		card.add(headingLabel).colspan(2).padBottom(pad * 0.2f).row();
-		card.add(scoreLabel).colspan(2).padBottom(pad * 0.2f).row();
-		card.add(summaryLabel).colspan(2).padBottom(pad * 1.2f).row();
+		card.pad(12f * u, 16f * u, 12f * u, 16f * u);
+		card.add(headingLabel).colspan(2).row();
+		card.add(scoreLabel).colspan(2).row();
+		card.add(summaryLabel).colspan(2).padBottom(pad * 1.4f).row();
 
-		nameLabel.setAlignment(Align.left);
-		card.add(nameLabel).width(labelW).padRight(pad).padBottom(pad * 1.3f).left();
-		card.add(nameTextField).width(optW).height(rowH * 1.08f).padBottom(pad * 1.3f).right().row();
+		Table nameRow = new Table();
+		nameRow.add(nameLabel).width(labelW);
+		nameRow.add(nameTextField).width(cardW - labelW).height(rowH);
+		card.add(nameRow).colspan(2).padBottom(pad * 1.4f).row();
 
-		float halfW = (cardW - pad * 0.5f) * 0.48f;
-		card.add(skipButton).width(halfW).height(rowH * 1.1f).padRight(pad).left();
-		card.add(saveButton).width(halfW).height(rowH * 1.1f).right().row();
+		card.add(skipButton).width(halfW).height(rowH).padRight(pad);
+		card.add(saveButton).width(halfW).height(rowH).row();
 		card.pack();
 	}
 }

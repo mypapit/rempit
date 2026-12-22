@@ -15,6 +15,7 @@ import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.Touchable;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
+import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane;
 import com.badlogic.gdx.scenes.scene2d.ui.Table;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener;
@@ -27,7 +28,7 @@ import net.mypapit.rempit.RempitUiTheme.SpringState;
 import net.mypapit.rempit.track.CircuitPreset;
 
 /**
- * Arcade highscore board. Tabs filter by mode, circuit and bike; every row has a RACE
+ * Arcade highscore board. Selectors filter by mode, circuit and bike; rows scroll and each has a RACE
  * button that loads that exact track, circuit, mode and bike.
  */
 public class RempitLeaderboardDialog {
@@ -42,8 +43,12 @@ public class RempitLeaderboardDialog {
 	private final Table scrimRoot;
 	private final Table card;
 	private final Label headingLabel;
-	private final Table filterTable;
+	private final RempitTitleMenu.Selector modeFilter;
+	private final RempitTitleMenu.Selector circuitFilter;
+	private final RempitTitleMenu.Selector bikeFilter;
+	private final Table headerTable;
 	private final Table rowsTable;
+	private final ScrollPane rowsPane;
 	private final TextButton doneButton;
 
 	private final SpringState openSpring = new SpringState();
@@ -77,11 +82,29 @@ public class RempitLeaderboardDialog {
 		card.setBackground(theme.panelDrawable);
 		card.setTransform(true);
 
-		headingLabel = new Label("HIGHSCORES", theme.hotStyle);
+		headingLabel = new Label("HIGHSCORES", theme.menuHotStyle);
 		headingLabel.setAlignment(Align.center);
 
-		filterTable = new Table();
+		modeFilter = filter("MODE", dir -> {
+			GameMode[] all = GameMode.values();
+			filterMode = all[Math.floorMod(filterMode.ordinal() + dir, all.length)];
+		});
+		circuitFilter = filter("CIRCUIT", dir -> {
+			CircuitPreset[] all = CircuitPreset.values();
+			filterCircuit = all[Math.floorMod(filterCircuit.ordinal() + dir, all.length)];
+		});
+		bikeFilter = filter("BIKE", dir -> {
+			// All bikes, then each bike in enum order.
+			BikeClass[] all = BikeClass.values();
+			int next = Math.floorMod((filterBike == null ? 0 : filterBike.ordinal() + 1) + dir, all.length + 1);
+			filterBike = next == 0 ? null : all[next - 1];
+		});
+		headerTable = new Table();
 		rowsTable = new Table();
+		rowsTable.top();
+		rowsPane = new ScrollPane(rowsTable);
+		rowsPane.setScrollingDisabled(true, false);
+		rowsPane.setOverscroll(false, false);
 
 		doneButton = new TextButton("BACK", theme.buttonStyle);
 		RempitUiTheme.attachMenuButtonSpring(doneButton);
@@ -118,7 +141,7 @@ public class RempitLeaderboardDialog {
 		filterMode = ConfigHelper.getGameMode();
 		filterCircuit = ConfigHelper.getCircuit();
 		filterBike = highlightRank > 0 ? ConfigHelper.getBikeClass() : null;
-		resize(lastWidth, lastHeight, lastSafeLeft, lastSafeTop, lastSafeRight, lastSafeBottom);
+		rebuild();
 		open = true;
 		scrimRoot.setVisible(true);
 		scrimRoot.toFront();
@@ -152,121 +175,62 @@ public class RempitLeaderboardDialog {
 		c.a = ConfigHelper.isReducedMotion() ? 1f : a;
 	}
 
-	private float cardWidth() {
-		return Math.min(lastWidth - lastSafeLeft - lastSafeRight - lastHeight * 0.06f, Math.max(560f, lastHeight * 1.9f));
+	private interface Cycle {
+		void by(int dir);
 	}
 
-	private TextButton chip(String text, boolean selected, final Runnable action) {
-		TextButton b = new TextButton(text, selected ? theme.chipSelectedStyle : theme.chipButtonStyle);
-		b.getLabel().setFontScale(0.70f);
-		b.addListener(new ClickListener() {
-			@Override
-			public void clicked(InputEvent event, float x, float y) {
-				click();
-				highlightedRank = -1;
-				action.run();
-				rebuild();
-			}
-		});
-		return b;
+	private RempitTitleMenu.Selector filter(String caption, Cycle cycle) {
+		return new RempitTitleMenu.Selector(theme, caption, () -> changeFilter(cycle, -1), () -> changeFilter(cycle, 1));
 	}
 
-	private void rebuildFilters() {
-		filterTable.clearChildren();
-		float cardW = cardWidth();
-		float pad = Math.max(5f, lastHeight * 0.010f);
-		float chipH = Math.max(30f, lastHeight * 0.062f);
-
-		Table modes = new Table();
-		for (final GameMode m : GameMode.values()) {
-			modes.add(chip(m.displayName.toUpperCase(Locale.US), m == filterMode, new Runnable() {
-				@Override
-				public void run() {
-					filterMode = m;
-				}
-			})).width(cardW * 0.24f).height(chipH).padRight(pad);
-		}
-		filterTable.add(modes).padBottom(pad).row();
-
-		Table circuits = new Table();
-		final int circuitCount = CircuitPreset.values().length;
-		final float circuitChipW = Math.min(cardW * 0.225f, (cardW * 0.97f - pad * circuitCount) / circuitCount);
-		for (final CircuitPreset c : CircuitPreset.values()) {
-			circuits.add(chip(c.displayName.toUpperCase(Locale.US), c == filterCircuit, new Runnable() {
-				@Override
-				public void run() {
-					filterCircuit = c;
-				}
-			})).width(circuitChipW).height(chipH).padRight(pad);
-		}
-		filterTable.add(circuits).padBottom(pad).row();
-
-		Table bikes = new Table();
-		bikes.add(chip("ALL BIKES", filterBike == null, new Runnable() {
-			@Override
-			public void run() {
-				filterBike = null;
-			}
-		})).width(cardW * 0.18f).height(chipH).padRight(pad);
-		for (final BikeClass b : BikeClass.values()) {
-			bikes.add(chip(b.displayName.toUpperCase(Locale.US), b == filterBike, new Runnable() {
-				@Override
-				public void run() {
-					filterBike = b;
-				}
-			})).width(cardW * 0.22f).height(chipH).padRight(pad);
-		}
-		filterTable.add(bikes);
+	private void changeFilter(Cycle cycle, int dir) {
+		click();
+		highlightedRank = -1;
+		cycle.by(dir);
+		rebuild();
 	}
 
-	private void rebuildRows() {
+	private void rebuildRows(float u, float cardW) {
+		headerTable.clearChildren();
 		rowsTable.clearChildren();
-		float cardW = cardWidth();
-		float wRank = cardW * 0.06f;
-		float wName = cardW * 0.20f;
-		float wScore = cardW * 0.15f;
-		float wTrack = cardW * 0.30f;
-		float wBike = cardW * 0.15f;
-		float wRace = cardW * 0.11f;
-		float rowPad = Math.max(3f, lastHeight * 0.006f);
-		float raceH = Math.max(26f, lastHeight * 0.052f);
+		float[] widths = { 0.05f, 0.21f, 0.19f, 0.24f, 0.18f, 0.13f };
+		for (int i = 0; i < widths.length; i++) widths[i] *= cardW;
 		boolean time = filterMode == GameMode.TIME;
 		boolean outlaw = filterMode == GameMode.OUTLAW;
 
-		addHeaderCell("#", wRank, Align.center, rowPad);
-		addHeaderCell("RIDER", wName, Align.left, rowPad);
-		addHeaderCell(outlaw ? "POS / TIME" : time ? "TIME" : "MARKS", wScore, Align.right, rowPad);
-		addHeaderCell("TRACK", wTrack, Align.center, rowPad);
-		addHeaderCell("BIKE", wBike, Align.left, rowPad);
-		addHeaderCell("", wRace, Align.center, rowPad);
-		rowsTable.row();
+		String[] headers = { "#", "RIDER", outlaw ? "POS / TIME" : time ? "TIME" : "MARKS", "TRACK", "BIKE", "" };
+		for (int i = 0; i < headers.length; i++) {
+			cell(headerTable, headers[i], widths[i], 13f, theme.menuAccentStyle);
+		}
 
 		List<Entry> entries = RempitLeaderboardStore.query(filterMode, filterCircuit, filterBike, null);
 		if (entries.isEmpty()) {
 			Label empty = new Label(outlaw ? "Finish an Outlaw race to set the first record!" : time
 					? "No times yet. Finish a Time Attack run to set the first record!"
-					: "No marks yet. Pull some stunts and set the first record!", theme.accentStyle);
+					: "No marks yet. Pull some stunts and set the first record!", theme.menuAccentStyle);
 			empty.setAlignment(Align.center);
-			empty.setFontScale(0.8f);
-			rowsTable.add(empty).colspan(6).padTop(rowPad * 6f).padBottom(rowPad * 6f).row();
+			empty.setWrap(true);
+			theme.size(empty, 16f);
+			rowsTable.add(empty).width(cardW * 0.8f).padTop(50f * u);
 			return;
 		}
 
-		int limit = Math.min(8, entries.size());
-		for (int i = 0; i < limit; i++) {
+		float rowH = RempitUiTheme.TOUCH * u;
+		for (int i = 0; i < entries.size(); i++) {
 			int rank = i + 1;
 			final Entry e = entries.get(i);
 			boolean highlight = rank == highlightedRank;
-			Label.LabelStyle style = highlight ? theme.titleStyle : (rank == 1 ? theme.hotStyle : theme.bodyStyle);
-			addValueCell(Integer.toString(rank), wRank, Align.center, rowPad, style);
-			addValueCell(e.name, wName, Align.left, rowPad, style);
-			addValueCell(outlaw ? e.marks + " / " + RempitLeaderboardStore.formatTime(e.timeMs) : time ? RempitLeaderboardStore.formatTime(e.timeMs) : Integer.toString(e.marks), wScore, Align.right,
-					rowPad, style);
-			addValueCell(RempitSeedCodes.name(e.seed) + "  " + RempitSeedCodes.format(e.seed), wTrack, Align.center, rowPad,
-					theme.mutedStyle);
-			addValueCell(e.bike.displayName, wBike, Align.left, rowPad, theme.mutedStyle);
+			Label.LabelStyle style = highlight ? theme.menuTitleStyle : (rank == 1 ? theme.menuHotStyle : theme.menuBodyStyle);
+			String score = outlaw ? e.marks + " / " + RempitLeaderboardStore.formatTime(e.timeMs)
+					: time ? RempitLeaderboardStore.formatTime(e.timeMs) : Integer.toString(e.marks);
+			cell(rowsTable, Integer.toString(rank), widths[0], 15f, style);
+			cell(rowsTable, e.name, widths[1], 15f, style);
+			cell(rowsTable, score, widths[2], 15f, style);
+			cell(rowsTable, RempitSeedCodes.name(e.seed) + "\n" + RempitSeedCodes.format(e.seed), widths[3], 13f,
+					theme.menuMutedStyle);
+			cell(rowsTable, e.bike.displayName, widths[4], 13f, theme.menuMutedStyle);
 			TextButton race = new TextButton("RACE", theme.chipButtonStyle);
-			race.getLabel().setFontScale(0.66f);
+			theme.fit(race, 15f, widths[5]);
 			race.addListener(new ClickListener() {
 				@Override
 				public void clicked(InputEvent event, float x, float y) {
@@ -277,24 +241,16 @@ public class RempitLeaderboardDialog {
 					}
 				}
 			});
-			rowsTable.add(race).width(wRace).height(raceH).padBottom(rowPad);
-			rowsTable.row();
+			rowsTable.add(race).width(widths[5]).height(rowH).padBottom(4f * u).row();
 		}
 	}
 
-	private void addHeaderCell(String text, float width, int align, float padBottom) {
-		Label lbl = new Label(text, theme.accentStyle);
-		lbl.setAlignment(align);
-		lbl.setFontScale(0.72f);
-		rowsTable.add(lbl).width(width).padBottom(padBottom * 1.6f);
-	}
-
-	private void addValueCell(String text, float width, int align, float padBottom, Label.LabelStyle style) {
-		Label lbl = new Label(text, style);
-		lbl.setAlignment(align);
-		lbl.setFontScale(0.78f);
-		lbl.setEllipsis(true);
-		rowsTable.add(lbl).width(width).padBottom(padBottom);
+	private void cell(Table table, String text, float width, float size, Label.LabelStyle style) {
+		Label label = new Label(text, style);
+		label.setAlignment(Align.left);
+		theme.fit(label, size, width * 0.95f);
+		label.setEllipsis(true);
+		table.add(label).width(width);
 	}
 
 	private void rebuild() {
@@ -309,22 +265,45 @@ public class RempitLeaderboardDialog {
 		this.lastSafeRight = safeRight;
 		this.lastSafeBottom = safeBottom;
 
-		float cardW = cardWidth();
-		float btnH = Math.max(38f, height * 0.08f);
-		float pad = Math.max(6f, height * 0.013f);
+		float u = theme.resizeMenus(width - safeLeft - safeRight, height - safeTop - safeBottom);
+		float cardW = 600f * u;
+		float touch = RempitUiTheme.TOUCH * u;
+		float pad = 6f * u;
+		scrimRoot.pad(safeTop, safeLeft, safeBottom, safeRight);
 
-		headingLabel.setFontScale(1.05f);
-		scrimRoot.pad(safeTop + pad, safeLeft + pad, safeBottom + pad, safeRight + pad);
+		modeFilter.setValue(filterMode.displayName.toUpperCase(Locale.US), "", RempitTitleMenu.colorFor(filterMode));
+		circuitFilter.setValue(filterCircuit.displayName.toUpperCase(Locale.US), "",
+				RempitTitleMenu.colorFor(filterCircuit));
+		bikeFilter.setValue(filterBike == null ? "ALL BIKES" : filterBike.displayName.toUpperCase(Locale.US), "",
+				filterBike == null ? Color.WHITE : RempitTitleMenu.colorFor(filterBike));
+		Table filters = new Table();
+		float filterW = (cardW - 2f * pad) / 3f;
+		RempitTitleMenu.Selector[] selectors = { modeFilter, circuitFilter, bikeFilter };
+		for (int i = 0; i < selectors.length; i++) {
+			selectors[i].layoutCompact(theme, filterW, touch, 42f * u);
+			filters.add(selectors[i].table).width(filterW).padRight(i < selectors.length - 1 ? pad : 0f);
+		}
 
-		rebuildFilters();
-		rebuildRows();
+		rebuildRows(u, cardW);
+
+		theme.size(headingLabel, 20f);
+		theme.fit(doneButton, 16f, 120f * u);
+		Table top = new Table();
+		top.add(headingLabel).expandX().left();
+		top.add(doneButton).width(120f * u).height(touch);
 
 		card.clearChildren();
-		card.pad(pad * 1.2f, pad * 1.6f, pad * 1.2f, pad * 1.6f);
-		card.add(headingLabel).padBottom(pad * 0.6f).row();
-		card.add(filterTable).padBottom(pad).row();
-		card.add(rowsTable).width(cardW).top().padBottom(pad).row();
-		card.add(doneButton).width(Math.min(cardW * 0.3f, 260f)).height(btnH).row();
+		card.pad(9f * u, 12f * u + RempitUiTheme.PANEL_GLOW, 9f * u, 12f * u + RempitUiTheme.PANEL_GLOW);
+		card.add(top).width(cardW).padBottom(pad).row();
+		card.add(filters).width(cardW).padBottom(pad).row();
+		card.add(headerTable).width(cardW).padBottom(2f * u).row();
+		card.add(rowsPane).width(cardW).height(Math.min(height - safeTop - safeBottom - 144f * u, 480f * u)).row();
 		card.pack();
+
+		card.validate();
+		rowsPane.validate();
+		float rowStep = touch + 4f * u;
+		rowsPane.setScrollY(highlightedRank > 0 ? Math.max(0f, (highlightedRank - 2) * rowStep) : 0f);
+		rowsPane.updateVisualScroll();
 	}
 }

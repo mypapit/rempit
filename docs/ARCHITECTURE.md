@@ -9,7 +9,7 @@
 
 ### 1. Game Entry, Screens and Configuration
 - `MotomanGame`: the libGDX `Game` entry point. It loads settings (`ConfigHelper`), sets up post-processing (`RempitPostProcessor`) and `RempitAudioEngine`, and switches between the loading, title and race screens.
-- `RempitTitleScreen` and `RempitSettingsDialog`: Material 3 dark theme (`RempitUiTheme`) using `Roboto-Bold.ttf` and `Roboto-Medium.ttf`, rounded NinePatch surfaces and spring motion. Reduced Motion turns off the UI bounce and motion blur.
+- `RempitTitleScreen` and `RempitSettingsDialog`: Material 3 dark theme (`RempitUiTheme`) using `Roboto-Bold.ttf` and `Roboto-Medium.ttf`, rounded NinePatch surfaces and spring motion. Reduced Motion turns off the UI bounce and motion blur. Menus are laid out in units on a 640 x 360 canvas inside the safe area: call `RempitUiTheme.resizeMenus` on resize, then `size` or `fit` for text. Calling `setFontScale` directly on a menu label gives a fixed pixel size that shrinks on high-resolution phones. The riding HUD keeps its own fonts and `hudButtonStyle`.
 - `MotomanLoadingScreen` and `MotomanGameScreen`: asset loading, the HUD (`MotorcycleUIHelper`), the race loop, pause/resume/restart state (`persist`) and test harness execution.
 - `SpeedUnits` converts the speedometer between metric (km/h, the default) and imperial (mph).
 
