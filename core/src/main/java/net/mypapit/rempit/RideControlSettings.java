@@ -18,7 +18,10 @@ final class RideControlSettings {
 	private final Runnable close;
 	private final MotorcycleUIHelper sensor = new MotorcycleUIHelper();
 	private final boolean inRace;
-	private float width, row, gap;
+	private float width, unit, row, gap;
+	/** Column that the next option is added to. */
+	private Table column;
+	private float columnWidth;
 	private boolean calibrating;
 	private TiltCalibration draft;
 	private TiltCalibration.Capture capture;
@@ -33,10 +36,11 @@ final class RideControlSettings {
 		this.inRace = inRace;
 	}
 
-	void open(float width, float height) {
+	void open(float width) {
 		this.width = width;
-		row = height * .079f;
-		gap = height * .011f;
+		unit = width / 600f;
+		row = 46f * unit;
+		gap = 6f * unit;
 		calibrating = false;
 		capture = null;
 		controls();
@@ -44,6 +48,7 @@ final class RideControlSettings {
 
 	private TextButton button(String title, Runnable action) {
 		TextButton b = new TextButton(title, theme.chipButtonStyle);
+		theme.size(b.getLabel(), 15f);
 		b.pad(0);
 		b.addListener(new ClickListener() {
 			@Override public void clicked(InputEvent event, float x, float y) { action.run(); }
@@ -53,17 +58,33 @@ final class RideControlSettings {
 
 	private void heading(String title) {
 		card.clearChildren();
-		card.pad(gap * 2, gap * 5, gap * 2, gap * 5);
-		card.add(new Label(title, theme.hotStyle)).colspan(2).height(row).row();
+		card.pad(10f * unit, 12f * unit + RempitUiTheme.PANEL_GLOW, 10f * unit, 12f * unit + RempitUiTheme.PANEL_GLOW);
+		Label label = new Label(title, theme.menuHotStyle);
+		theme.size(label, 20f);
+		card.add(label).padBottom(gap).row();
+	}
+
+	private Label label(String text, Label.LabelStyle style) {
+		Label label = new Label(text, style);
+		theme.size(label, 15f);
+		return label;
+	}
+
+	private void column(float width) {
+		column = new Table();
+		columnWidth = width;
 	}
 
 	private void option(Label label, Actor actor) {
-		card.add(label).width(width * .43f).left().height(row).padBottom(gap);
-		card.add(actor).width(width * .54f).height(row).padBottom(gap).row();
+		float labelW = columnWidth * .48f;
+		theme.fit(label, 15f, labelW - gap);
+		if (actor instanceof TextButton) theme.fit((TextButton)actor, 15f, columnWidth - labelW);
+		column.add(label).width(labelW).height(row).padBottom(gap);
+		column.add(actor).width(columnWidth - labelW).height(row).padBottom(gap).row();
 	}
 
 	private void option(String label, String title, Runnable action) {
-		option(new Label(label, theme.bodyStyle), button(title, action));
+		option(new Label(label, theme.menuBodyStyle), button(title, action));
 	}
 
 	private Slider slider(float min, float max, float step, float initial) {
@@ -85,6 +106,9 @@ final class RideControlSettings {
 		calibrating = false;
 		capture = null;
 		heading("CONTROLS");
+		float columnGap = 14f * unit;
+		column((width - columnGap) * .5f);
+		Table steering = column;
 		MotorcycleControlMode mode = ConfigHelper.getMotorcycleControlMode();
 		option(inRace ? "Input (next ride)" : "Steering input", RempitSettingsDialog.controlLabel(mode), () -> {
 			MotorcycleControlMode[] modes = MotorcycleControlMode.values();
@@ -111,33 +135,37 @@ final class RideControlSettings {
 			Table stepper = new Table();
 			int value = ConfigHelper.getStickSensitivity();
 			stepper.add(button("-", () -> { ConfigHelper.setStickSensitivity(value - 1); controls(); })).size(row);
-			stepper.add(new Label(value + " / 10", theme.bodyStyle)).expandX();
+			stepper.add(label(value + " / 10", theme.menuBodyStyle)).expandX();
 			stepper.add(button("+", () -> { ConfigHelper.setStickSensitivity(value + 1); controls(); })).size(row);
-			option(new Label("Stick sensitivity", theme.bodyStyle), stepper);
+			option(new Label("Stick sensitivity", theme.menuBodyStyle), stepper);
 		}
 		if (emptyRows > 0) {
 			String tip = ConfigHelper.usesTilt(mode) ? "Centre the phone in your riding position"
 					: mode == MotorcycleControlMode.CSButtonLeanButton ? "Top arrows turn, lower arrows lean"
 					: mode == MotorcycleControlMode.CombinedJoystick ? "Move the joystick sideways to steer" : "Hold the left or right arrow to steer";
-			card.add(new Label(tip, theme.mutedStyle)).colspan(2).height(emptyRows*(row+gap)).row();
+			Label tipLabel = label(tip, theme.menuMutedStyle);
+			tipLabel.setWrap(true);
+			column.add(tipLabel).colspan(2).width(columnWidth).height(emptyRows*(row+gap)).row();
 		}
 		option("Layout", ConfigHelper.mirrored() ? "Mirrored" : "Standard", () -> {
 			ConfigHelper.saveLayout(!ConfigHelper.mirrored(), ConfigHelper.controlSize());
 			controls();
 		});
+		column(columnWidth);
+		Table layout = column;
 		Preview preview = new Preview(mode);
 		Slider size = slider(80, 120, 5, ConfigHelper.controlSize());
-		Label sizeLabel = new Label("Control size  " + ConfigHelper.controlSize() + "%", theme.bodyStyle);
+		Label sizeLabel = new Label("Size  " + ConfigHelper.controlSize() + "%", theme.menuBodyStyle);
 		size.addListener(new ChangeListener() {
 			@Override public void changed(ChangeEvent event, Actor actor) {
 				int percent = (int)size.getValue();
-				sizeLabel.setText("Control size  " + percent + "%");
+				sizeLabel.setText("Size  " + percent + "%");
 				preview.setSizePercent(percent);
 				if (!size.isDragging()) ConfigHelper.saveLayout(ConfigHelper.mirrored(), percent);
 			}
 		});
 		option(sizeLabel, size);
-		option(new Label("Preview", theme.mutedStyle), preview);
+		option(new Label("Preview", theme.menuMutedStyle), preview);
 		option("Vibration", ConfigHelper.vibration() ? "On" : "Off", () -> {
 			ConfigHelper.setVibration(!ConfigHelper.vibration());
 			ConfigHelper.vibrate(25);
@@ -147,8 +175,18 @@ final class RideControlSettings {
 			ConfigHelper.setSeenHints(0);
 			controls();
 		});
-		card.add(button("Reset layout", () -> { ConfigHelper.saveLayout(false, 100); controls(); })).size(width*.41f, row);
-		card.add(button("Done", close)).size(width*.52f, row);
+		Table columns = new Table();
+		columns.add(steering).padRight(columnGap);
+		columns.add(layout);
+		card.add(columns).row();
+		Table actions = new Table();
+		actions.add(button("Reset layout", () -> { ConfigHelper.saveLayout(false, 100); controls(); })).size(columnWidth, row).padRight(columnGap);
+		TextButton done = button("DONE", close);
+		done.setStyle(theme.primaryButtonStyle);
+		done.pad(0);
+		theme.size(done.getLabel(), 18f);
+		actions.add(done).size(columnWidth, row);
+		card.add(actions);
 		card.pack();
 	}
 
@@ -160,16 +198,19 @@ final class RideControlSettings {
 
 	private void buildCalibration() {
 		heading("CALIBRATE TILT");
-		status = new Label("Hold the phone comfortably and tap Centre", theme.bodyStyle);
-		reading = new Label("", theme.accentStyle);
+		column(width);
+		status = label("Hold the phone comfortably and tap Centre", theme.menuBodyStyle);
+		reading = label("", theme.menuAccentStyle);
 		lastReading = Integer.MIN_VALUE;
-		card.add(status).colspan(2).height(row).row();
-		card.add(button("Centre", () -> {
+		card.add(status).padBottom(gap).row();
+		Table centre = new Table();
+		centre.add(button("Centre", () -> {
 			capture = new TiltCalibration.Capture();
 			status.setText("Hold steady...");
 			apply.setDisabled(true);
-		})).size(width*.4f, row);
-		card.add(reading).size(width*.54f, row).row();
+		})).size(width*.4f, row).padRight(width*.06f);
+		centre.add(reading).size(width*.54f, row);
+		card.add(centre).padBottom(gap).row();
 		card.add(new Actor() {
 			@Override public void draw(Batch batch, float alpha) {
 				float x = getX(), y = getY(), w = getWidth(), h = getHeight();
@@ -186,23 +227,27 @@ final class RideControlSettings {
 				batch.draw(theme.whiteRegion,mid+half*position-h*.06f,y+h*.1f,h*.12f,h*.8f);
 				batch.setColor(1,1,1,1);
 			}
-		}).colspan(2).size(width,row*1.3f).row();
+		}).size(width,row).padBottom(gap).row();
 		angleSlider(true);
 		angleSlider(false);
-		card.add(button("Reset", () -> {
+		card.add(column).row();
+		Table actions = new Table();
+		float buttonW = (width - gap * 2f) / 3f;
+		actions.add(button("Reset", () -> {
 			capture = null;
 			draft = TiltCalibration.DEFAULT;
 			buildCalibration();
 			status.setText("Default angles restored. Apply to save.");
-		})).size(width*.4f,row);
-		card.add(button("Cancel", this::controls)).size(width*.52f,row).row();
+		})).size(buttonW,row).padRight(gap);
+		actions.add(button("Cancel", this::controls)).size(buttonW,row).padRight(gap);
 		apply = button("Apply", () -> {
 			if (capture == null && !apply.isDisabled()) {
 				ConfigHelper.saveTilt(draft);
 				controls();
 			}
 		});
-		card.add(apply).colspan(2).size(width*.7f,row).padTop(gap).row();
+		actions.add(apply).size(buttonW,row);
+		card.add(actions);
 		sensor.setCalibration(draft);
 		card.pack();
 	}
@@ -210,7 +255,7 @@ final class RideControlSettings {
 	private void angleSlider(boolean dead) {
 		String title = dead ? "Dead zone  " : "Full lean  ";
 		Slider s = slider(dead ? 0 : 12.5f, dead ? 10 : 45, dead ? .5f : 2.5f, dead ? draft.dead : draft.full);
-		Label label = new Label(title + s.getValue() + "°", theme.bodyStyle);
+		Label label = new Label(title + s.getValue() + "°", theme.menuBodyStyle);
 		s.addListener(new ChangeListener() {
 			@Override public void changed(ChangeEvent event, Actor actor) {
 				label.setText(title + s.getValue() + "°");

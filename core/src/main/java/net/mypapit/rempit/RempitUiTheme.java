@@ -13,6 +13,7 @@ import com.badlogic.gdx.graphics.Pixmap.Format;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.Texture.TextureFilter;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.NinePatch;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator.FreeTypeFontParameter;
@@ -21,7 +22,9 @@ import com.badlogic.gdx.scenes.scene2d.Actor;
 import com.badlogic.gdx.scenes.scene2d.InputEvent;
 import com.badlogic.gdx.scenes.scene2d.InputListener;
 import com.badlogic.gdx.scenes.scene2d.ui.Button;
+import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.scenes.scene2d.ui.Label.LabelStyle;
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton;
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton.TextButtonStyle;
 import com.badlogic.gdx.scenes.scene2d.ui.TextField.TextFieldStyle;
 import com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable;
@@ -40,8 +43,12 @@ public class RempitUiTheme {
 	public static final Color NEON_LIME = new Color(0.55f, 1.00f, 0.30f, 1f);
 	public static final Color NEON_ORANGE = new Color(1.00f, 0.55f, 0.12f, 1f);
 
+	/** Riding HUD fonts, sized by the race screen. Menus use {@link #menuFont} and {@link #menuMediumFont}. */
 	public final BitmapFont font;
 	public final BitmapFont mediumFont;
+	/** Menu fonts, rasterised large enough to stay sharp at phone resolutions. */
+	public final BitmapFont menuFont;
+	public final BitmapFont menuMediumFont;
 	/** Large outlined display font for the logo and big numbers. */
 	public final BitmapFont logoFont;
 	/** White outlined display font for hero buttons and big result numbers. */
@@ -85,6 +92,15 @@ public class RempitUiTheme {
 	public final LabelStyle accentStyle;
 	public final LabelStyle hudStyle;
 
+	public final LabelStyle menuTitleStyle;
+	public final LabelStyle menuHotStyle;
+	public final LabelStyle menuBodyStyle;
+	public final LabelStyle menuAccentStyle;
+	public final LabelStyle menuMutedStyle;
+
+	/** Pause button on the riding HUD. */
+	public final TextButtonStyle hudButtonStyle;
+
 	public final TextButtonStyle primaryButtonStyle;
 	/** Hero button using the outlined logo font (RIDE!). */
 	public final TextButtonStyle primaryBigButtonStyle;
@@ -96,6 +112,8 @@ public class RempitUiTheme {
 	public RempitUiTheme() {
 		font = generateRoboto("fonts/Roboto-Bold.ttf", 28, 0f, null, null, Color.WHITE);
 		mediumFont = generateRoboto("fonts/Roboto-Medium.ttf", 26, 0f, null, null, Color.WHITE);
+		menuFont = generateRoboto("fonts/Roboto-Bold.ttf", MENU_FONT_PX, 0f, null, null, Color.WHITE);
+		menuMediumFont = generateRoboto("fonts/Roboto-Medium.ttf", MENU_FONT_PX, 0f, null, null, Color.WHITE);
 		logoFont = generateRoboto("fonts/Roboto-Bold.ttf", 112, 5f, new Color(1.00f, 0.12f, 0.62f, 1f),
 				"ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!?.:-+x# ", NEON_YELLOW);
 		heroFont = generateRoboto("fonts/Roboto-Bold.ttf", 72, 3.5f, new Color(0.30f, 0.02f, 0.28f, 1f),
@@ -152,6 +170,12 @@ public class RempitUiTheme {
 		mutedStyle = new LabelStyle(mediumFont, new Color(0.62f, 0.60f, 0.82f, 1f));
 		hudStyle = new LabelStyle(mediumFont, NEON_YELLOW);
 
+		menuTitleStyle = new LabelStyle(menuFont, titleStyle.fontColor);
+		menuHotStyle = new LabelStyle(menuFont, hotStyle.fontColor);
+		menuBodyStyle = new LabelStyle(menuMediumFont, bodyStyle.fontColor);
+		menuAccentStyle = new LabelStyle(menuMediumFont, accentStyle.fontColor);
+		menuMutedStyle = new LabelStyle(menuMediumFont, new Color(0.74f, 0.72f, 0.92f, 1f));
+
 		primaryBigButtonStyle.font = heroFont;
 		primaryBigButtonStyle.fontColor = Color.WHITE;
 		primaryBigButtonStyle.downFontColor = Color.WHITE;
@@ -160,7 +184,7 @@ public class RempitUiTheme {
 		primaryBigButtonStyle.over = primaryUpDrawable;
 
 		primaryButtonStyle = new TextButtonStyle();
-		primaryButtonStyle.font = font;
+		primaryButtonStyle.font = menuFont;
 		primaryButtonStyle.fontColor = Color.WHITE;
 		primaryButtonStyle.downFontColor = NEON_YELLOW;
 		primaryButtonStyle.up = primaryUpDrawable;
@@ -168,15 +192,18 @@ public class RempitUiTheme {
 		primaryButtonStyle.over = primaryUpDrawable;
 
 		buttonStyle = new TextButtonStyle();
-		buttonStyle.font = mediumFont;
+		buttonStyle.font = menuMediumFont;
 		buttonStyle.fontColor = new Color(0.93f, 0.97f, 1.00f, 1f);
 		buttonStyle.downFontColor = Color.WHITE;
 		buttonStyle.up = buttonUpDrawable;
 		buttonStyle.down = buttonDownDrawable;
 		buttonStyle.over = buttonUpDrawable;
 
+		hudButtonStyle = new TextButtonStyle(buttonStyle);
+		hudButtonStyle.font = mediumFont;
+
 		chipButtonStyle = new TextButtonStyle();
-		chipButtonStyle.font = mediumFont;
+		chipButtonStyle.font = menuMediumFont;
 		chipButtonStyle.fontColor = new Color(0.84f, 0.82f, 1.00f, 1f);
 		chipButtonStyle.downFontColor = NEON_MAGENTA;
 		chipButtonStyle.up = chipUpDrawable;
@@ -184,7 +211,7 @@ public class RempitUiTheme {
 		chipButtonStyle.over = chipUpDrawable;
 
 		chipSelectedStyle = new TextButtonStyle();
-		chipSelectedStyle.font = mediumFont;
+		chipSelectedStyle.font = menuMediumFont;
 		chipSelectedStyle.fontColor = new Color(0.02f, 0.03f, 0.08f, 1f);
 		chipSelectedStyle.downFontColor = Color.BLACK;
 		chipSelectedStyle.up = chipSelectedDrawable;
@@ -199,9 +226,9 @@ public class RempitUiTheme {
 		fieldFocusedDrawable.setRightWidth(16f);
 
 		textFieldStyle = new TextFieldStyle();
-		textFieldStyle.font = font;
+		textFieldStyle.font = menuFont;
 		textFieldStyle.fontColor = NEON_YELLOW;
-		textFieldStyle.messageFont = mediumFont;
+		textFieldStyle.messageFont = menuMediumFont;
 		textFieldStyle.messageFontColor = new Color(0.52f, 0.50f, 0.74f, 1f);
 		textFieldStyle.background = fieldUpDrawable;
 		textFieldStyle.focusedBackground = fieldFocusedDrawable;
@@ -214,7 +241,13 @@ public class RempitUiTheme {
 		FreeTypeFontGenerator gen = new FreeTypeFontGenerator(Gdx.files.internal(path));
 		FreeTypeFontParameter p = new FreeTypeFontParameter();
 		p.size = sizePx;
-		p.minFilter = TextureFilter.Linear;
+		if (sizePx == MENU_FONT_PX) {
+			// Menus draw these below their native size on most phones.
+			p.genMipMaps = true;
+			p.minFilter = TextureFilter.MipMapLinearLinear;
+		} else {
+			p.minFilter = TextureFilter.Linear;
+		}
 		p.magFilter = TextureFilter.Linear;
 		p.color = fillColor;
 		if (characters != null) p.characters = characters;
@@ -298,6 +331,61 @@ public class RempitUiTheme {
 		return tex;
 	}
 
+	/** Size in pixels at which the menu fonts are rasterised. */
+	private static final int MENU_FONT_PX = 56;
+	/** Smallest menu text, in menu units. */
+	static final float MIN_TEXT = 12f;
+	/** Smallest height of a menu touch target, in menu units. */
+	static final float TOUCH = 44f;
+	/** Panel textures keep this many pixels of glow outside the border at every resolution. */
+	static final float PANEL_GLOW = 7f;
+
+	private float menuUnit = 1f;
+	private final GlyphLayout measure = new GlyphLayout();
+
+	/**
+	 * Pixels per menu unit. Menus are laid out on a 640 x 360 unit canvas, the dp size of a small
+	 * landscape phone, so sizes in units follow the screen instead of its pixel count.
+	 */
+	public static float menuUnit(float safeWidth, float safeHeight) {
+		return Math.max(1f, Math.min(safeWidth / 640f, safeHeight / 360f));
+	}
+
+	/** Sets the menu scale for the area inside the display cutouts, and returns pixels per unit. */
+	public float resizeMenus(float safeWidth, float safeHeight) {
+		menuUnit = menuUnit(safeWidth, safeHeight);
+		menuFont.getData().setScale(textScale(16f));
+		menuMediumFont.getData().setScale(textScale(15f));
+		return menuUnit;
+	}
+
+	private float textScale(float size) {
+		return size * menuUnit / MENU_FONT_PX;
+	}
+
+	/** Sets a menu label's text size in menu units. The label must use one of the menu styles. */
+	public void size(Label label, float size) {
+		label.setFontScale(textScale(size));
+	}
+
+	/** As {@link #size}, shrinking long text down to {@link #MIN_TEXT} to fit a width in pixels. */
+	public void fit(Label label, float size, float width) {
+		BitmapFont f = label.getStyle().font;
+		float oldX = f.getScaleX();
+		float oldY = f.getScaleY();
+		f.getData().setScale(textScale(size));
+		measure.setText(f, label.getText());
+		f.getData().setScale(oldX, oldY);
+		float fitted = measure.width > width ? size * width / measure.width * 0.99f : size;
+		size(label, Math.max(Math.min(size, MIN_TEXT), fitted));
+	}
+
+	/** Fits a button's text inside its width in pixels. */
+	public void fit(TextButton button, float size, float width) {
+		button.pad(0f);
+		fit(button.getLabel(), size, width - 18f * menuUnit);
+	}
+
 	public static float uiScaleForHeight(int height) {
 		return Math.max(0.70f, height / 720f);
 	}
@@ -372,6 +460,8 @@ public class RempitUiTheme {
 	public void dispose() {
 		font.dispose();
 		mediumFont.dispose();
+		menuFont.dispose();
+		menuMediumFont.dispose();
 		logoFont.dispose();
 		heroFont.dispose();
 		panelTex.dispose();

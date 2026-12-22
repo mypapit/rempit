@@ -61,7 +61,7 @@ Run the unit tests first; no device is needed: `./gradlew :core:test` (track gen
 
 Then, on a device with the debug APK installed:
 
-1. Title menu: REMPIT! logo, RIDE! button and the Race Setup panel. Cycle Mode, Circuit and Bike with `<` `>`; the blurred backdrop track changes with the circuit. Text must not clip on 20:9 screens or around the camera cutout.
+1. Title menu: REMPIT! logo, RIDE! button and the Race Setup panel. Cycle Mode, Circuit and Bike with `<` `>`; the blurred backdrop track changes with the circuit. Text must not clip on 20:9 screens or around the camera cutout. Open Settings, Controls, Highscores, Track Code and Pause, and check that text is readable at arm's length. Drag the Highscores list to scroll it.
 2. Track code: CHANGE opens the code screen. Type `228309`, LOCK IN and ride. The race must load in under 1 s.
 3. Circuits: ride Classic Circuit, Highway Sprint, Touge Hairpins, Stunt Strip, GP Circuit and City Circuit once each. City Circuit should have straight city blocks, gentle bends and Flyover KL scenery on Auto. GP Circuit should feel like a race track: a main straight, then 90 degree corners, hairpins and chicanes joined by straights. Barriers, lamps and the minimap must match each layout.
 4. Combo: chain a Wheelie then a Superman within 2.5 s and confirm `x2 COMBO`; crash with an open combo and confirm `BAIL! -N`.

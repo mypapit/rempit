@@ -442,9 +442,7 @@ public class RempitTitleScreen implements Screen {
 		float safeRight = Gdx.graphics.getSafeInsetRight();
 		float safeBottom = Gdx.graphics.getSafeInsetBottom();
 
-		float fontScale = RempitUiTheme.uiScaleForHeight(height);
-		theme.font.getData().setScale(fontScale);
-		theme.mediumFont.getData().setScale(fontScale * 0.90f);
+		theme.resizeMenus(width - safeLeft - safeRight, height - safeTop - safeBottom);
 		titleMenu.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
 
 		settingsDialog.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);

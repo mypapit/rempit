@@ -50,6 +50,7 @@ public class RempitSeedDialog {
 	private final SpringState openSpring = new SpringState();
 	private boolean open = false;
 	private boolean draftLocked = false;
+	private float innerWidth;
 
 	public RempitSeedDialog(RempitUiTheme theme, final Runnable onApplied) {
 		this.theme = theme;
@@ -71,12 +72,12 @@ public class RempitSeedDialog {
 		card.setBackground(theme.panelHotDrawable);
 		card.setTransform(true);
 
-		headingLabel = new Label("TRACK CODE", theme.hotStyle);
+		headingLabel = new Label("TRACK CODE", theme.menuHotStyle);
 		headingLabel.setAlignment(Align.center);
 
-		nameLabel = new Label("", theme.titleStyle);
+		nameLabel = new Label("", theme.menuTitleStyle);
 		nameLabel.setAlignment(Align.center);
-		codeLabel = new Label("", theme.accentStyle);
+		codeLabel = new Label("", theme.menuAccentStyle);
 		codeLabel.setAlignment(Align.center);
 
 		codeField = new TextField("", theme.textFieldStyle);
@@ -133,7 +134,7 @@ public class RempitSeedDialog {
 			}
 		});
 
-		hintLabel = new Label("", theme.mutedStyle);
+		hintLabel = new Label("", theme.menuMutedStyle);
 		hintLabel.setAlignment(Align.center);
 		hintLabel.setWrap(true);
 
@@ -202,6 +203,7 @@ public class RempitSeedDialog {
 				? "Same code, same track. Share it so friends can race your line."
 				: "You get a fresh track each ride. Lock one to chase a record.");
 		applyButton.setText(draftLocked ? "LOCK IN" : "SAVE");
+		if (innerWidth > 0f) theme.fit(nameLabel, 24f, innerWidth);
 		boolean blocked = draftLocked && seed <= 0;
 		applyButton.setDisabled(blocked);
 		applyButton.getColor().a = blocked ? 0.45f : 1f;
@@ -260,33 +262,43 @@ public class RempitSeedDialog {
 	}
 
 	public void resize(int width, int height, float safeLeft, float safeTop, float safeRight, float safeBottom) {
-		float cardW = Math.min(width - safeLeft - safeRight - height * 0.08f, Math.max(480f, height * 1.25f));
-		float innerW = cardW - height * 0.06f;
-		float rowH = Math.max(40f, height * 0.085f);
-		float pad = Math.max(8f, height * 0.016f);
-		float halfW = (innerW - pad) * 0.5f;
+		float u = theme.resizeMenus(width - safeLeft - safeRight, height - safeTop - safeBottom);
+		// Text fields cache the font height, so apply the new scale.
+		codeField.setStyle(theme.textFieldStyle);
+		float rowH = 46f * u;
+		float pad = 8f * u;
+		innerWidth = 540f * u;
+		float halfW = (innerWidth - pad) * 0.5f;
+		float thirdW = (innerWidth - pad * 2f) / 3f;
 
-		headingLabel.setFontScale(1.1f);
-		nameLabel.setFontScale(1.45f);
-		codeLabel.setFontScale(0.85f);
-		hintLabel.setFontScale(0.72f);
-		everyRaceChip.getLabel().setFontScale(0.78f);
-		lockChip.getLabel().setFontScale(0.78f);
-		scrimRoot.pad(safeTop + pad, safeLeft + pad, safeBottom + pad, safeRight + pad);
+		theme.size(headingLabel, 20f);
+		theme.fit(nameLabel, 24f, innerWidth);
+		theme.size(codeLabel, 15f);
+		theme.size(hintLabel, 14f);
+		theme.fit(everyRaceChip, 15f, halfW);
+		theme.fit(lockChip, 15f, halfW);
+		theme.fit(shuffleButton, 15f, thirdW);
+		theme.fit(classicButton, 15f, thirdW);
+		theme.fit(cancelButton, 17f, halfW);
+		theme.fit(applyButton, 18f, halfW);
+		scrimRoot.pad(safeTop, safeLeft, safeBottom, safeRight);
+
+		Table codeRow = new Table();
+		codeRow.add(shuffleButton).width(thirdW).height(rowH).padRight(pad);
+		codeRow.add(codeField).width(thirdW).height(rowH).padRight(pad);
+		codeRow.add(classicButton).width(thirdW).height(rowH);
 
 		card.clearChildren();
-		card.pad(pad * 1.5f);
+		card.pad(12f * u, 16f * u, 12f * u, 16f * u);
 		card.add(headingLabel).colspan(2).padBottom(pad * 0.4f).row();
-		card.add(nameLabel).colspan(2).width(innerW).padBottom(pad * 0.1f).row();
-		card.add(codeLabel).colspan(2).width(innerW).padBottom(pad * 0.8f).row();
-		card.add(everyRaceChip).width(halfW).height(rowH * 0.9f).padRight(pad).padBottom(pad);
-		card.add(lockChip).width(halfW).height(rowH * 0.9f).padBottom(pad).row();
-		card.add(codeField).colspan(2).width(innerW * 0.6f).height(rowH * 1.1f).padBottom(pad).row();
-		card.add(shuffleButton).width(halfW).height(rowH * 0.9f).padRight(pad).padBottom(pad * 0.6f);
-		card.add(classicButton).width(halfW).height(rowH * 0.9f).padBottom(pad * 0.6f).row();
-		card.add(hintLabel).colspan(2).width(innerW).padBottom(pad * 1.1f).row();
-		card.add(cancelButton).width(halfW).height(rowH * 1.05f).padRight(pad);
-		card.add(applyButton).width(halfW).height(rowH * 1.05f).row();
+		card.add(nameLabel).colspan(2).width(innerWidth).row();
+		card.add(codeLabel).colspan(2).width(innerWidth).padBottom(pad).row();
+		card.add(everyRaceChip).width(halfW).height(rowH).padRight(pad).padBottom(pad);
+		card.add(lockChip).width(halfW).height(rowH).padBottom(pad).row();
+		card.add(codeRow).colspan(2).padBottom(pad).row();
+		card.add(hintLabel).colspan(2).width(innerWidth).padBottom(pad).row();
+		card.add(cancelButton).width(halfW).height(rowH).padRight(pad);
+		card.add(applyButton).width(halfW).height(rowH).row();
 		card.pack();
 	}
 }

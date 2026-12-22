@@ -33,7 +33,7 @@ import net.mypapit.rempit.track.CircuitPreset;
 
 /**
  * Arcade title menu: logo and big RIDE button on the left, race setup panel on the right
- * with Mode, Circuit, Scenery and Track selectors. Bike captures sit above RIDE. Pure Stage2D, no 3D, so it can be
+ * with ride time, Mode, Circuit, Scenery and Track selectors. Bike captures sit above RIDE. Pure Stage2D, no 3D, so it can be
  * previewed and tested on its own. The 3D orbit backdrop is drawn by {@link RempitTitleScreen}.
  */
 public class RempitTitleMenu {
@@ -59,7 +59,6 @@ public class RempitTitleMenu {
 	private final Table leftColumn;
 	private final Table setupPanel;
 	private final Label logoLabel;
-	private final Label taglineLabel;
 	private final TextButton playButton;
 	private final TextButton highscoresButton;
 	private final TextButton settingsButton;
@@ -87,6 +86,9 @@ public class RempitTitleMenu {
 
 	private float pulseT = 0f;
 	private float rideFontScale = 0.5f;
+	private float unit = 1f;
+	private float garageWidth;
+	private float innerWidth;
 
 	public RempitTitleMenu(final RempitUiTheme theme, final Listener listener) {
 		this.theme = theme;
@@ -94,8 +96,6 @@ public class RempitTitleMenu {
 
 		logoLabel = new Label("REMPIT!", theme.logoStyle);
 		logoLabel.setAlignment(Align.center);
-		taglineLabel = new Label("SUPERBIKE STUNTS  ·  STREET RACING", theme.accentStyle);
-		taglineLabel.setAlignment(Align.center);
 
 		playButton = new TextButton("RIDE!", theme.primaryBigButtonStyle);
 		RempitUiTheme.attachMenuButtonSpring(playButton);
@@ -138,7 +138,7 @@ public class RempitTitleMenu {
 			}
 		});
 
-		setupHeading = new Label("RACE SETUP", theme.hotStyle);
+		setupHeading = new Label("RACE SETUP", theme.menuHotStyle);
 		setupHeading.setAlignment(Align.left);
 
 		modeSelector = new Selector(theme, "MODE", new Runnable() {
@@ -195,19 +195,19 @@ public class RempitTitleMenu {
 			captures[bike.ordinal()] = new TextureRegionDrawable(
 					new TextureRegion(bikeAtlas, 0, y, bikeAtlas.getWidth(), rowHeight - 8));
 		}
-		handlingLabel = new Label("", theme.accentStyle);
+		handlingLabel = new Label("", theme.menuAccentStyle);
 		handlingLabel.setAlignment(Align.center);
 		speedBar = new StatBar(theme.whiteRegion);
 		accelBar = new StatBar(theme.whiteRegion);
 		marksBar = new StatBar(theme.whiteRegion);
-		speedLabel = new Label("TOP SPEED", theme.mutedStyle);
-		accelLabel = new Label("ACCEL", theme.mutedStyle);
-		marksLabel = new Label("STUNT MARKS", theme.mutedStyle);
+		speedLabel = new Label("TOP SPEED", theme.menuMutedStyle);
+		accelLabel = new Label("ACCEL", theme.menuMutedStyle);
+		marksLabel = new Label("STUNT MARKS", theme.menuMutedStyle);
 
-		trackCaption = new Label("TRACK", theme.mutedStyle);
-		trackNameLabel = new Label("", theme.titleStyle);
+		trackCaption = new Label("TRACK", theme.menuMutedStyle);
+		trackNameLabel = new Label("", theme.menuTitleStyle);
 		trackNameLabel.setAlignment(Align.left);
-		trackCodeLabel = new Label("", theme.accentStyle);
+		trackCodeLabel = new Label("", theme.menuAccentStyle);
 		trackCodeLabel.setAlignment(Align.left);
 		trackButton = new TextButton("CHANGE", theme.chipButtonStyle);
 		RempitUiTheme.attachMenuButtonSpring(trackButton);
@@ -363,10 +363,10 @@ public class RempitTitleMenu {
 				StuntTuning.wheelieMaxPitch / bike.handling.wheelieRecoveryRate));
 		boolean imperial = ConfigHelper.isImperialUnits();
 		int speed = SpeedUnits.display(bike.maxEngineOutput * StuntTuning.KMH_PER_OUTPUT, imperial);
-		speedLabel.setText("TOP " + speed + " " + SpeedUnits.unit(imperial));
+		speedLabel.setText(speed + " " + SpeedUnits.unit(imperial));
 		int acceleration = SpeedUnits.display(bike.accelRate * StuntTuning.KMH_PER_OUTPUT, imperial);
 		accelLabel.setText("+" + acceleration + " " + SpeedUnits.unit(imperial) + "/S");
-		marksLabel.setText(String.format(Locale.ROOT, "MARKS %.2fx", bike.scoreMultiplier));
+		marksLabel.setText(String.format(Locale.ROOT, "%.2fx MARKS", bike.scoreMultiplier));
 		Color bc = colorFor(bike);
 		speedBar.set(bike.maxEngineOutput / 200f, bc);
 		accelBar.set(bike.accelRate / 50f, bc);
@@ -380,106 +380,125 @@ public class RempitTitleMenu {
 			trackCodeLabel.setText("CODE " + RempitSeedCodes.format(seed) + "  ·  LOCKED");
 		} else {
 			trackNameLabel.setText("NEW TRACK EVERY RACE");
-			trackCodeLabel.setText("Lock a code to replay or share a track");
+			trackCodeLabel.setText("Lock a code to replay it");
 		}
 
 		rideTimeButton.setText(ConfigHelper.getRideTime() == RideTime.DAY ? "DAY RIDE" : "NIGHT RIDE");
+		if (innerWidth > 0f) fitText();
 	}
 
+	/** Sizes below are menu units; see {@link RempitUiTheme#menuUnit}. */
 	public void resize(int width, int height, float safeLeft, float safeTop, float safeRight, float safeBottom) {
-		float pad = Math.max(7f, height * 0.016f);
-		float usableW = width - safeLeft - safeRight - pad * 2f;
-		float leftW = usableW * 0.40f;
-		float panelW = usableW * 0.56f;
-		float usableH = height - safeTop - safeBottom - 2 * pad;
-		float btnH = usableH * 0.10f;
-		float scale = Math.min(usableH / 680f, leftW / 440f);
+		float usableW = width - safeLeft - safeRight;
+		unit = theme.resizeMenus(usableW, height - safeTop - safeBottom);
+		float u = unit;
+		float pad = 6f * u;
+		// Very wide phones keep the two columns together instead of stretching the rows.
+		usableW = Math.min(usableW - pad * 2f, 780f * u);
+		float leftW = usableW * 0.395f;
+		float panelW = usableW * 0.59f;
+		float touch = RempitUiTheme.TOUCH * u;
 
-		// Logo font is generated at 112 px; fit "REMPIT!" to the column width.
-		float logoScale = Math.min(usableH / 900f, leftW / 600f);
-		logoLabel.setFontScale(logoScale);
-		taglineLabel.setFontScale(0.80f * scale);
-		setupHeading.setFontScale(0.95f);
+		logoLabel.setFontScale(Math.min(leftW / 600f, 48f * u / (theme.logoFont.getLineHeight() / theme.logoFont.getScaleY())));
 
-		leftColumn.clearChildren();
-		leftColumn.add(logoLabel).width(leftW).padBottom(pad * 0.2f).row();
-		leftColumn.add(taglineLabel).width(leftW).padBottom(pad).row();
-
+		garageWidth = leftW - 16f * u;
+		float arrow = 40f * u;
 		Table garage = new Table();
 		garage.setBackground(theme.panelDrawable);
-		float inside = leftW - pad * 3;
-		float arrow = Math.min(inside * 0.16f, usableH * 0.095f);
-		garage.pad(pad);
-		bikeSelector.value.setFontScale(1.16f * scale);
-		bikeSelector.tagline.setFontScale(.72f * scale);
-		bikeSelector.tagline.setAlignment(Align.center);
-		garage.add(bikeSelector.value).colspan(3).width(inside).row();
-		garage.add(bikeSelector.prev).size(arrow, arrow * 1.35f);
-		garage.add(bikeImage).size(inside - arrow * 2, usableH * .225f);
-		garage.add(bikeSelector.next).size(arrow, arrow * 1.35f).row();
-		garage.add(bikeSelector.tagline).colspan(3).width(inside).row();
-		handlingLabel.setFontScale(.66f * scale);
-		garage.add(handlingLabel).colspan(3).width(inside).padBottom(pad * .5f).row();
-
+		garage.pad(6f * u, 8f * u, 8f * u, 8f * u);
+		garage.add(bikeSelector.value).colspan(3).width(garageWidth).row();
+		garage.add(bikeSelector.prev).size(arrow, 56f * u);
+		garage.add(bikeImage).size(garageWidth - arrow * 2f, 66f * u);
+		garage.add(bikeSelector.next).size(arrow, 56f * u).row();
+		garage.add(bikeSelector.tagline).colspan(3).width(garageWidth).row();
+		garage.add(handlingLabel).colspan(3).width(garageWidth).padBottom(3f * u).row();
 		Table stats = new Table();
-		Label[] labels = { speedLabel, accelLabel, marksLabel };
-		StatBar[] bars = { speedBar, accelBar, marksBar };
-		for (Label label : labels) {
+		for (Label label : new Label[] { speedLabel, accelLabel, marksLabel }) {
 			label.setAlignment(Align.center);
-			label.setFontScale(.65f * scale);
-			stats.add(label).width(inside / 3);
+			stats.add(label).width(garageWidth / 3f);
 		}
 		stats.row();
-		for (StatBar bar : bars) stats.add(bar).size(inside * .29f, usableH * .012f).padTop(pad * .4f);
-		garage.add(stats).colspan(3).width(inside);
-		leftColumn.add(garage).width(leftW).padBottom(pad).row();
-		leftColumn.add(playButton).width(leftW * 0.86f).height(btnH * 1.35f).padBottom(pad * 1.4f).row();
-		Table small = new Table();
-		float halfW = (leftW * 0.86f - pad) * 0.5f;
-		small.add(highscoresButton).width(halfW).height(btnH * 0.9f).padRight(pad);
-		small.add(settingsButton).width(halfW).height(btnH * 0.9f);
-		leftColumn.add(small).padBottom(pad).row();
-		leftColumn.add(rideTimeButton).width(leftW * 0.5f).height(btnH * 0.78f).row();
-		rideFontScale = btnH * 1.35f * 0.62f / theme.heroFont.getLineHeight();
+		for (StatBar bar : new StatBar[] { speedBar, accelBar, marksBar }) {
+			stats.add(bar).size(garageWidth * 0.29f, 5f * u).padTop(2f * u);
+		}
+		garage.add(stats).colspan(3).width(garageWidth);
+
+		float rideH = 54f * u;
+		rideFontScale = rideH * 0.62f / (theme.heroFont.getLineHeight() / theme.heroFont.getScaleY());
 		playButton.getLabel().setFontScale(rideFontScale);
+		Table small = new Table();
+		float halfW = (leftW - pad) * 0.5f;
+		small.add(highscoresButton).width(halfW).height(touch).padRight(pad);
+		small.add(settingsButton).width(halfW).height(touch);
 
-		float innerW = panelW - pad * 3.2f;
-		float rowH = usableH * .092f;
-		modeSelector.layout(innerW, rowH, pad);
-		circuitSelector.layout(innerW, rowH, pad);
-		scenerySelector.layout(innerW, rowH, pad);
+		leftColumn.clearChildren();
+		leftColumn.add(logoLabel).width(leftW).height(46f * u).padBottom(4f * u).row();
+		leftColumn.add(garage).width(leftW).padBottom(pad).row();
+		leftColumn.add(playButton).width(leftW).height(rideH).padBottom(pad).row();
+		leftColumn.add(small);
 
-		Table trackRow = new Table();
+		float side = 8f * u + RempitUiTheme.PANEL_GLOW;
+		innerWidth = panelW - 2f * side;
+		Table heading = new Table();
+		heading.add(setupHeading).expandX().left();
+		heading.add(rideTimeButton).width(innerWidth * 0.36f).height(touch);
+
 		Table trackText = new Table();
 		trackText.left();
-		trackCaption.setFontScale(0.72f);
-		trackNameLabel.setFontScale(0.92f);
-		trackCodeLabel.setFontScale(0.72f);
 		trackText.add(trackCaption).left().row();
-		trackText.add(trackNameLabel).left().row();
-		trackText.add(trackCodeLabel).left();
-		trackRow.add(trackText).width(innerW * 0.70f).left();
-		trackRow.add(trackButton).width(innerW * 0.28f).height(rowH * 0.9f).right();
+		trackText.add(trackNameLabel).width(innerWidth * 0.68f).left().row();
+		trackText.add(trackCodeLabel).width(innerWidth * 0.68f).left();
+		Table trackRow = new Table();
+		trackRow.add(trackText).expandX().left();
+		trackRow.add(trackButton).width(innerWidth * 0.29f).height(touch);
 
 		setupPanel.clearChildren();
-		setupPanel.pad(pad * 1.0f, pad * 1.6f, pad * 1.0f, pad * 1.6f);
-		setupPanel.add(setupHeading).width(innerW).left().padBottom(pad * 0.3f).row();
-		setupPanel.add(modeSelector.table).width(innerW).padBottom(pad * 1.35f).row();
-		setupPanel.add(circuitSelector.table).width(innerW).padBottom(pad * 1.35f).row();
-		setupPanel.add(scenerySelector.table).width(innerW).padBottom(pad * 1.35f).row();
-		setupPanel.add(trackRow).width(innerW).row();
+		setupPanel.pad(9f * u, side, 9f * u, side);
+		setupPanel.add(heading).width(innerWidth).padBottom(pad).row();
+		for (Selector selector : new Selector[] { modeSelector, circuitSelector, scenerySelector }) {
+			selector.layout(innerWidth, 56f * u, 50f * u);
+			setupPanel.add(selector.table).width(innerWidth).padBottom(pad).row();
+		}
+		setupPanel.add(trackRow).width(innerWidth).row();
+		fitText();
 
 		root.clearChildren();
-		root.pad(safeTop + pad, safeLeft + pad, safeBottom + pad, safeRight + pad);
-		root.add(leftColumn).width(leftW).expandY().center().padRight(usableW * 0.04f);
-		root.add(setupPanel).width(panelW).expandY().center();
+		root.pad(safeTop, safeLeft, safeBottom, safeRight);
+		root.add(leftColumn).width(leftW).padRight(usableW * 0.015f);
+		root.add(setupPanel).width(panelW);
+	}
+
+	/** Text changes with every selection, so long values are fitted again after each refresh. */
+	private void fitText() {
+		float u = unit;
+		float touchW = innerWidth - 2f * 50f * u - 8f * u;
+		modeSelector.fit(theme, touchW);
+		circuitSelector.fit(theme, touchW);
+		scenerySelector.fit(theme, touchW);
+		theme.fit(bikeSelector.value, 19f, garageWidth);
+		theme.fit(bikeSelector.tagline, 13f, garageWidth);
+		theme.fit(bikeSelector.prev, 22f, garageWidth);
+		theme.fit(bikeSelector.next, 22f, garageWidth);
+		theme.fit(handlingLabel, 12f, garageWidth);
+		theme.fit(speedLabel, 12f, garageWidth / 3f);
+		theme.fit(accelLabel, 12f, garageWidth / 3f);
+		theme.fit(marksLabel, 12f, garageWidth / 3f);
+		float halfW = (garageWidth + 10f * u) * 0.5f;
+		theme.fit(highscoresButton, 15f, halfW);
+		theme.fit(settingsButton, 15f, halfW);
+		theme.size(setupHeading, 18f);
+		theme.fit(rideTimeButton, 15f, innerWidth * 0.36f);
+		theme.size(trackCaption, 12f);
+		theme.fit(trackNameLabel, 17f, innerWidth * 0.68f);
+		theme.fit(trackCodeLabel, 13f, innerWidth * 0.68f);
+		theme.fit(trackButton, 15f, innerWidth * 0.29f);
 	}
 
 	public Table getSetupPanel() {
 		return setupPanel;
 	}
 
-	/** One "< VALUE >" row with a caption above and a tagline below. */
+	/** One "< VALUE >" row with the caption, value and tagline stacked between the arrows. */
 	static final class Selector {
 		final Table table = new Table();
 		private final Label caption;
@@ -489,11 +508,12 @@ public class RempitTitleMenu {
 		private final TextButton next;
 
 		Selector(RempitUiTheme theme, String captionText, final Runnable onPrev, final Runnable onNext) {
-			caption = new Label(captionText, theme.mutedStyle);
-			value = new Label("", new Label.LabelStyle(theme.font, Color.WHITE));
+			caption = new Label(captionText, theme.menuMutedStyle);
+			caption.setAlignment(Align.center);
+			value = new Label("", new Label.LabelStyle(theme.menuFont, Color.WHITE));
 			value.setAlignment(Align.center);
-			tagline = new Label("", theme.mutedStyle);
-			tagline.setAlignment(Align.right);
+			tagline = new Label("", theme.menuMutedStyle);
+			tagline.setAlignment(Align.center);
 			tagline.setEllipsis(true);
 			prev = new TextButton("<", theme.chipButtonStyle);
 			next = new TextButton(">", theme.chipButtonStyle);
@@ -520,20 +540,32 @@ public class RempitTitleMenu {
 			tagline.setText(tag);
 		}
 
-		void layout(float width, float rowH, float pad) {
-			caption.setFontScale(0.72f);
-			tagline.setFontScale(0.74f);
-			value.setFontScale(1.0f);
-			float arrowW = rowH * 1.15f;
+		void layout(float width, float rowH, float arrowW) {
+			Table text = new Table();
+			text.add(caption).growX().row();
+			text.add(value).growX().row();
+			text.add(tagline).growX();
 			table.clearChildren();
-			// Caption shares the tagline line so four selectors fit on short screens.
-			table.add(prev).width(arrowW).height(rowH);
-			table.add(value).width(width - arrowW * 2f - pad).height(rowH);
-			table.add(next).width(arrowW).height(rowH).row();
-			Table info = new Table();
-			info.add(caption).width(width * 0.22f).left();
-			info.add(tagline).width(width * 0.78f).right();
-			table.add(info).colspan(3).width(width);
+			table.add(prev).size(arrowW, rowH);
+			table.add(text).width(width - arrowW * 2f);
+			table.add(next).size(arrowW, rowH);
+		}
+
+		/** Caption and value only, for filter rows. */
+		void layoutCompact(RempitUiTheme theme, float width, float rowH, float arrowW) {
+			layout(width, rowH, arrowW);
+			float textWidth = width - arrowW * 2f;
+			fit(theme, textWidth);
+			theme.fit(value, 16f, textWidth * 0.94f);
+			tagline.remove();
+		}
+
+		void fit(RempitUiTheme theme, float textWidth) {
+			theme.size(caption, 12f);
+			theme.fit(value, 20f, textWidth);
+			theme.fit(tagline, 13f, textWidth);
+			theme.fit(prev, 22f, textWidth);
+			theme.fit(next, 22f, textWidth);
 		}
 	}
 
