@@ -976,7 +976,8 @@ public class MotomanGameScreen implements Screen {
 			camera.project(tmpVec.set(r.x,6,r.z));
 			if (tmpVec.z < 0 || tmpVec.z > 1 || tmpVec.y > ui.getHeight()*.79f) continue;
 			float h = ui.getHeight()*.056f;
-			tag.setFontScale(h*.72f/uiTheme.font.getLineHeight());
+			// setFontScale is absolute, so measure the font at its unscaled size.
+			tag.setFontScale(h*.72f*uiTheme.font.getScaleY()/uiTheme.font.getLineHeight());
 			// Offset overlapping tags away from the police marker.
 			for (int j = 0; j < i; j++) {
 				Label other = rivalTags[j];
