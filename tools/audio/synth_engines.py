@@ -38,20 +38,20 @@ BIKES = {
     'kapcai': dict(
         rpm=7500, idle_rpm=1700, cycle_deg=360, fires=((0, 1.0),),
         formants=((190, 2.0, 1.0), (720, 3.5, 2.0), (1450, 4.0, 2.4), (2600, 4.0, 1.5)),
-        attack=0.00012, decay=0.0011, noise=0.24, drive=3.6, sub=0.8, tilt=0.4, presence=(2100, 5.0),
+        attack=0.00012, decay=0.0011, noise=0.24, drive=3.6, sub=0.8, tilt=0.4, cutoff=6500, presence=(2100, 5.0),
         whine=9.0, pop_hz=1500),
-    # 180 degree four-stroke twin: uneven double beat, hard mid-range rasp.
+    # 180 degree four-stroke twin: uneven double beat, throaty mid-range.
     'sport250': dict(
         rpm=6000, idle_rpm=1400, cycle_deg=720, fires=((0, 1.0), (180, 0.86)),
-        formants=((115, 1.6, 1.8), (430, 2.5, 2.2), (980, 3.0, 1.8), (2300, 3.0, 1.1)),
-        attack=0.00018, decay=0.0019, noise=0.24, drive=4.0, sub=0.8, tilt=1.7, presence=(1700, 4.5),
+        formants=((115, 1.6, 1.2), (430, 2.5, 2.2), (980, 3.0, 1.5), (2300, 3.0, 0.4)),
+        attack=0.00018, decay=0.0019, noise=0.12, drive=2.6, sub=1.0, tilt=0.3, cutoff=4200, presence=(900, 3.0),
         whine=11.0, pop_hz=900),
     # Inline four through a race can: firing-order howl over a half-order growl.
     'superbike': dict(
         rpm=5730, idle_rpm=1250, cycle_deg=720,
         fires=((0, 1.0), (180, 0.74), (360, 0.92), (540, 0.66)),
-        formants=((105, 1.5, 2.0), (330, 2.0, 2.2), (820, 2.5, 2.2), (1900, 2.5, 1.5)),
-        attack=0.00015, decay=0.0016, noise=0.22, drive=4.6, sub=1.2, tilt=1.2, presence=(2400, 5.0),
+        formants=((105, 1.5, 2.0), (330, 2.0, 2.2), (820, 2.5, 2.0), (1900, 2.5, 0.7)),
+        attack=0.00015, decay=0.0016, noise=0.10, drive=2.8, sub=1.4, tilt=0.5, cutoff=4500, presence=(850, 3.0),
         whine=13.0, pop_hz=700),
 }
 
@@ -120,7 +120,7 @@ def exhaust(rng, b, rpm, seconds, drive, amp_var, time_var, noise_amt, bright=1.
     eq = 1 + (10 ** (db * bright / 20) - 1) * peak(f, hz, 0.9)
     eq = eq * (1 + sub * b['sub'] * peak(f, 95, 0.9))
     eq = eq * tilt(f, b['tilt'] * bright)
-    eq = eq / (1 + (f / (6500 * bright)) ** 4) / (1 + (low_cut / np.maximum(f, 1)) ** 2)
+    eq = eq / (1 + (f / (b['cutoff'] * bright)) ** 4) / (1 + (low_cut / np.maximum(f, 1)) ** 2)
     return decimate(apply(x, eq))
 
 

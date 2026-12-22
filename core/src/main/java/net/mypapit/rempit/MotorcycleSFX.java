@@ -127,7 +127,7 @@ public class MotorcycleSFX {
 
 		turboGain = turboGainFor(motorcycle.getBikeClass());
 		if (turboGain > 0f) {
-			soundTurboWhine = createLoop(audioEngine, "data/turboWhineSound.wav", 5f, 80f, 1.0f);
+			soundTurboWhine = createLoop(audioEngine, "data/turboWhineSound.wav", 3f, 80f, 1.0f);
 			soundTurboBlowOff = audioEngine.createWorldSound("data/turboBlowOffSound.wav", false, 5f, 90f, 1.0f);
 		}
 
