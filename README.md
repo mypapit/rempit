@@ -10,7 +10,7 @@ It is a modernized fork of the 2013 open-source game [Motoman](https://github.co
 
 - **Stunt Show**: chain tricks for marks, then reach the finish.
 - **Time Attack**: race the clock. A crash adds 3 seconds, your best time on each track is kept as a PB, and a translucent ghost bike replays your best run. The ghost can be turned off in Settings.
-- **Outlaw** pits you against POLIS, Jebat and Kilat in a four-bike sprint. Finish first to win. Riders can pass through one another, and the clock and rivals keep moving during crash recovery. The Outlaw leaderboard ranks finishing position first and elapsed time second.
+- **Outlaw** pits you against POLIS, Jebat and Kilat in a four-bike sprint. Finish first to win. There is no contact between riders: rivals move over when you share their lane. The clock and rivals keep moving during crash recovery, and the minimap shows every rider. The Outlaw leaderboard ranks finishing position first and elapsed time second.
 
 ### Circuits and track codes
 

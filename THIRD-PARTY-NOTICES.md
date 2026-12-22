@@ -25,6 +25,7 @@ Unless noted, every sound below was synthesized offline for Rempit! as a 22050 H
 - Spatial and UI sounds: `airplanePassSound.wav`, `uiClickSound.wav`, `stuntCueSound.wav`.
 - Engines: `kapcai*Sound.wav` (two-stroke single), `sport250*Sound.wav` (180 degree parallel twin) and `superbike*Sound.wav` (inline four), each with `Idle`, `Exhaust`, `High`, `Overrun`, `Crank` and `Backfire` files at 32000 Hz, made by `tools/audio/synth_engines.py`.
 - Turbo: `turboWhineSound.wav` (compressor whine loop) and `turboBlowOffSound.wav` (blow-off valve release), made by `tools/audio/synth_turbo.py`.
+- Police siren: `policeSirenSound.wav` (slow 600 to 1200 Hz wail loop), made by `tools/audio/synth_siren.py`.
 - Announcer voice: `announcer_*.wav`, made by `tools/audio/synth_announcer.py` with the eSpeak NG speech synthesizer (GPL-3.0) through the `espeakng-loader` package, then given echo and compression with numpy. The synthesizer runs only at build time; the game ships the generated audio. A recorded voice can replace these files if the licensing of synthesized speech is a concern.
 - Launcher icons and store graphics: `app/src/main/res/mipmap-*`, `app/src/main/res/drawable*/ic_launcher_*`, `store-assets/play-icon-512x512.png` and `store-assets/feature-graphic-1024x500.png` are original artwork for Rempit! (GPL-3.0). The store graphics use the bundled Roboto fonts (Apache-2.0).
 - Stunt HUD icons: `app/src/main/assets/data/stunt_wheelie*.png` and `stunt_superman*.png` are procedurally generated 256×256 RGBA badges made for Rempit! (GPL-3.0).
