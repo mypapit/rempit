@@ -66,7 +66,7 @@ public class MotorcycleControlButtonUIFactory {
 		}
 
 		private TextButton button(String label, Press action) {
-			TextButton.TextButtonStyle style = new TextButton.TextButtonStyle(theme.buttonStyle);
+			TextButton.TextButtonStyle style = new TextButton.TextButtonStyle(theme.hudButtonStyle);
 			style.checked = style.down;
 			style.checkedFontColor = RempitUiTheme.NEON_YELLOW;
 			TextButton button = new TextButton(label, style) {

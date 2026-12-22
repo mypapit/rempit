@@ -53,7 +53,7 @@ public class RempitSettingsDialog {
 	private final TextButton controlsButton;
 	private final RideControlSettings controlPage;
 	private boolean showControls;
-	private float cardWidth, availableHeight;
+	private float cardWidth, optionWidth;
 	private final TextButton doneButton;
 
 	private final SpringState openSpring = new SpringState();
@@ -80,10 +80,10 @@ public class RempitSettingsDialog {
 		card.setBackground(theme.panelDrawable);
 		card.setTransform(true);
 
-		headingLabel = new Label("SETTINGS", theme.hotStyle);
+		headingLabel = new Label("SETTINGS", theme.menuHotStyle);
 		headingLabel.setAlignment(Align.center);
 
-		rideTimeLabel = new Label("Ride Time", theme.bodyStyle);
+		rideTimeLabel = new Label("Ride Time", theme.menuBodyStyle);
 		rideTimeButton = createOptionButton(new Runnable() {
 			@Override
 			public void run() {
@@ -94,7 +94,7 @@ public class RempitSettingsDialog {
 			}
 		});
 
-		qualityLabel = new Label("Effects Quality", theme.bodyStyle);
+		qualityLabel = new Label("Effects Quality", theme.menuBodyStyle);
 		qualityButton = createOptionButton(new Runnable() {
 			@Override
 			public void run() {
@@ -106,7 +106,7 @@ public class RempitSettingsDialog {
 			}
 		});
 
-		bloomLabel = new Label("Selective Bloom", theme.bodyStyle);
+		bloomLabel = new Label("Selective Bloom", theme.menuBodyStyle);
 		bloomButton = createOptionButton(new Runnable() {
 			@Override
 			public void run() {
@@ -116,7 +116,7 @@ public class RempitSettingsDialog {
 			}
 		});
 
-		blurLabel = new Label("Speed Motion Blur", theme.bodyStyle);
+		blurLabel = new Label("Speed Motion Blur", theme.menuBodyStyle);
 		blurButton = createOptionButton(new Runnable() {
 			@Override
 			public void run() {
@@ -126,7 +126,7 @@ public class RempitSettingsDialog {
 			}
 		});
 
-		reducedMotionLabel = new Label("Reduced Motion", theme.bodyStyle);
+		reducedMotionLabel = new Label("Reduced Motion", theme.menuBodyStyle);
 		reducedMotionButton = createOptionButton(new Runnable() {
 			@Override
 			public void run() {
@@ -136,7 +136,7 @@ public class RempitSettingsDialog {
 			}
 		});
 
-		ghostLabel = new Label("Ghost Bike (Time)", theme.bodyStyle);
+		ghostLabel = new Label("Ghost Bike (Time)", theme.menuBodyStyle);
 		ghostButton = createOptionButton(new Runnable() {
 			@Override
 			public void run() {
@@ -146,7 +146,7 @@ public class RempitSettingsDialog {
 			}
 		});
 
-		announcerLabel = new Label("Announcer Voice", theme.bodyStyle);
+		announcerLabel = new Label("Announcer Voice", theme.menuBodyStyle);
 		announcerButton = createOptionButton(new Runnable() {
 			@Override
 			public void run() {
@@ -156,7 +156,7 @@ public class RempitSettingsDialog {
 			}
 		});
 
-		unitsLabel = new Label("Speed Units", theme.bodyStyle);
+		unitsLabel = new Label("Speed Units", theme.menuBodyStyle);
 		unitsButton = createOptionButton(new Runnable() {
 			@Override
 			public void run() {
@@ -166,7 +166,7 @@ public class RempitSettingsDialog {
 			}
 		});
 
-		controlsLabel = new Label("Controls", theme.accentStyle);
+		controlsLabel = new Label("Controls", theme.menuAccentStyle);
 		controlPage = new RideControlSettings(theme, card, () -> {
 			showControls = false;
 			refreshLabels();
@@ -174,7 +174,7 @@ public class RempitSettingsDialog {
 		}, onClosed != null);
 		controlsButton = createOptionButton(() -> {
 			showControls = true;
-			controlPage.open(cardWidth, availableHeight);
+			controlPage.open(cardWidth);
 		});
 
 		doneButton = new TextButton("DONE", theme.primaryButtonStyle);
@@ -221,7 +221,7 @@ public class RempitSettingsDialog {
 		qualityButton.setText(qualityLabel(ConfigHelper.getEffectsQuality()));
 		bloomButton.setText(ConfigHelper.turnOnBloomEffect() ? "On" : "Off");
 		if (ConfigHelper.isReducedMotion()) {
-			blurButton.setText("Off (Reduced Motion)");
+			blurButton.setText("Off (reduced)");
 		} else {
 			blurButton.setText(ConfigHelper.turnOnMotionBlurEffect() ? "On" : "Off");
 		}
@@ -230,6 +230,7 @@ public class RempitSettingsDialog {
 		announcerButton.setText(ConfigHelper.isAnnouncerEnabled() ? "On" : "Off");
 		unitsButton.setText(ConfigHelper.isImperialUnits() ? "Imperial (mph)" : "Metric (km/h)");
 		controlsButton.setText(controlLabel(ConfigHelper.getMotorcycleControlMode()));
+		if (optionWidth > 0f) fitButtons();
 	}
 
 	private static String qualityLabel(EffectsQuality q) {
@@ -306,38 +307,50 @@ public class RempitSettingsDialog {
 	}
 
 	public void resize(int width, int height, float safeLeft, float safeTop, float safeRight, float safeBottom) {
-		availableHeight = height - safeTop - safeBottom;
-		cardWidth = Math.min(width - safeLeft - safeRight - height * 0.14f, Math.max(460f, height * 1.15f));
+		float u = theme.resizeMenus(width - safeLeft - safeRight, height - safeTop - safeBottom);
+		cardWidth = 600f * u;
 		scrimRoot.pad(safeTop, safeLeft, safeBottom, safeRight);
-		if (showControls) controlPage.open(cardWidth, availableHeight);
+		if (showControls) controlPage.open(cardWidth);
 		else buildMain();
 	}
 
+	/** Two columns, so every row keeps a full-size touch target on a phone. */
 	private void buildMain() {
-		float cardW = cardWidth;
-		float labelW = cardW * .44f, optW = cardW * .48f;
-		float rowH = availableHeight * .069f;
-		float pad = availableHeight * .012f;
-		headingLabel.setFontScale(1.25f);
+		float u = cardWidth / 600f;
+		float gap = 14f * u;
+		float cellW = (cardWidth - gap) * 0.5f;
+		float labelW = cellW * 0.48f;
+		float rowH = 46f * u;
+		float pad = 6f * u;
+		optionWidth = cellW - labelW;
+
+		theme.size(headingLabel, 20f);
 		card.clearChildren();
-		card.pad(pad * 1.5f, pad * 4, pad * 1.5f, pad * 4);
-		card.add(headingLabel).colspan(2).padBottom(pad * 1.2f).row();
-		addRow(rideTimeLabel, rideTimeButton, labelW, optW, rowH, pad);
-		addRow(qualityLabel, qualityButton, labelW, optW, rowH, pad);
-		addRow(bloomLabel, bloomButton, labelW, optW, rowH, pad);
-		addRow(blurLabel, blurButton, labelW, optW, rowH, pad);
-		addRow(reducedMotionLabel, reducedMotionButton, labelW, optW, rowH, pad);
-		addRow(ghostLabel, ghostButton, labelW, optW, rowH, pad);
-		addRow(unitsLabel, unitsButton, labelW, optW, rowH, pad);
-		addRow(announcerLabel, announcerButton, labelW, optW, rowH, pad);
-		addRow(controlsLabel, controlsButton, labelW, optW, rowH, pad);
-		card.add(doneButton).colspan(2).width(Math.min(cardW * 0.55f, 320f)).height(rowH * 1.15f).padTop(pad * 0.4f).row();
+		card.pad(10f * u, 12f * u + RempitUiTheme.PANEL_GLOW, 10f * u, 12f * u + RempitUiTheme.PANEL_GLOW);
+		card.add(headingLabel).colspan(4).padBottom(pad).row();
+		Label[] labels = { rideTimeLabel, qualityLabel, bloomLabel, blurLabel, reducedMotionLabel,
+				ghostLabel, unitsLabel, announcerLabel, controlsLabel };
+		TextButton[] buttons = { rideTimeButton, qualityButton, bloomButton, blurButton, reducedMotionButton,
+				ghostButton, unitsButton, announcerButton, controlsButton };
+		for (int i = 0; i < labels.length; i++) {
+			boolean left = i % 2 == 0;
+			boolean last = i == labels.length - 1;
+			labels[i].setAlignment(Align.left);
+			theme.fit(labels[i], 15f, labelW - pad);
+			card.add(labels[i]).width(labelW).padBottom(last ? 0f : pad);
+			card.add(buttons[i]).width(optionWidth).height(rowH).padBottom(last ? 0f : pad).padRight(left ? gap : 0f);
+			if (!left) card.row();
+		}
+		card.add(doneButton).colspan(2).width(cellW).height(rowH).row();
+		fitButtons();
 		card.pack();
 	}
 
-	private void addRow(Label label, TextButton btn, float labelW, float optW, float rowH, float padBottom) {
-		label.setAlignment(Align.left);
-		card.add(label).width(labelW).padRight(padBottom).padBottom(padBottom).left();
-		card.add(btn).width(optW).height(rowH).padBottom(padBottom).right().row();
+	private void fitButtons() {
+		for (TextButton button : new TextButton[] { rideTimeButton, qualityButton, bloomButton, blurButton,
+				reducedMotionButton, ghostButton, unitsButton, announcerButton, controlsButton }) {
+			theme.fit(button, 15f, optionWidth);
+		}
+		theme.fit(doneButton, 18f, optionWidth);
 	}
 }

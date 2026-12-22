@@ -301,7 +301,7 @@ public class MotomanGameScreen implements Screen {
 		directionRightSharp = new TextureRegionDrawable(new TextureRegion(texRightSharp));
 		ui.addActor(directionImg);
 
-		pauseHudButton = new TextButton("II", uiTheme.buttonStyle);
+		pauseHudButton = new TextButton("II", uiTheme.hudButtonStyle);
 		pauseHudButton.pad(0);
 		pauseHudButton.addListener(new ClickListener() {
 			@Override
@@ -397,7 +397,7 @@ public class MotomanGameScreen implements Screen {
 		pauseCard.setBackground(uiTheme.panelDrawable);
 		pauseCard.setTransform(true);
 
-		pauseTitleLabel = new Label("Rempit! Paused", uiTheme.headingStyle);
+		pauseTitleLabel = new Label("Rempit! Paused", uiTheme.menuBodyStyle);
 		pauseTitleLabel.setAlignment(Align.center);
 		resumeButton = new TextButton("Resume", uiTheme.primaryButtonStyle);
 		RempitUiTheme.attachMenuButtonSpring(resumeButton);
@@ -1268,14 +1268,15 @@ public class MotomanGameScreen implements Screen {
 		uiTheme.font.getData().setScale(fontScale);
 		uiTheme.mediumFont.getData().setScale(fontScale * 0.85f);
 		layoutRide(width, height);
-		float menuBtnW = Math.min(width * 0.48f, height * 0.78f);
-		float menuBtnH = Math.max(40f, height * 0.092f);
-		float pad = Math.max(7f, height * 0.015f);
-		pauseTitleLabel.setFontScale(1.18f);
-		pauseOverlay.pad(safeTop + pad, safeLeft + pad, safeBottom + pad, safeRight + pad);
+		float u = uiTheme.resizeMenus(width - safeLeft - safeRight, height - safeTop - safeBottom);
+		float menuBtnW = 270f * u;
+		float menuBtnH = RempitUiTheme.TOUCH * u;
+		float pad = 5f * u;
+		uiTheme.size(pauseTitleLabel, 15f);
+		pauseOverlay.pad(safeTop, safeLeft, safeBottom, safeRight);
 		pauseCard.clearChildren();
-		pauseCard.pad(pad * 1.4f, pad * 1.8f, pad * 1.4f, pad * 1.8f);
-		pauseCard.add(pauseTitleLabel).padBottom(pad * 1.1f).row();
+		pauseCard.pad(9f * u, 12f * u, 9f * u, 12f * u);
+		pauseCard.add(pauseTitleLabel).padBottom(pad).row();
 		pauseCard.add(resumeButton).width(menuBtnW).height(menuBtnH).padBottom(pad).row();
 		pauseCard.add(pauseSettingsButton).width(menuBtnW).height(menuBtnH).padBottom(pad).row();
 		pauseCard.add(restartButton).width(menuBtnW).height(menuBtnH).padBottom(pad).row();
@@ -1283,6 +1284,11 @@ public class MotomanGameScreen implements Screen {
 			pauseCard.add(saveScoreButton).width(menuBtnW).height(menuBtnH).padBottom(pad).row();
 		}
 		pauseCard.add(titleButton).width(menuBtnW).height(menuBtnH).row();
+		uiTheme.fit(resumeButton, 18f, menuBtnW);
+		uiTheme.fit(pauseSettingsButton, 17f, menuBtnW);
+		uiTheme.fit(restartButton, 17f, menuBtnW);
+		uiTheme.fit(saveScoreButton, 17f, menuBtnW);
+		uiTheme.fit(titleButton, 17f, menuBtnW);
 		pauseCard.pack();
 
 		settingsDialog.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
