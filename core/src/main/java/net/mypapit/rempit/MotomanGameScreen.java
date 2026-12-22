@@ -205,6 +205,7 @@ public class MotomanGameScreen implements Screen {
 	private final ConfigHelper.GameMode raceMode;
 	private final OutlawRace outlaw;
 	private final PatrolKit patrolKit;
+	private final RivalSFX rivalSfx;
 	private final Label[] rivalTags = new Label[3];
 	private final Image[] rivalDots = new Image[3];
 	private static final Color[] RIVAL_COLORS = {Color.CYAN, new Color(1f,.42f,.12f,1f), Color.VIOLET};
@@ -479,6 +480,7 @@ public class MotomanGameScreen implements Screen {
 		outlaw = raceMode == ConfigHelper.GameMode.OUTLAW
 				? new OutlawRace(trackData.trackSegments, Track.getTrackScaleFactor(), game.getLastRaceBike()) : null;
 		patrolKit = outlaw == null ? null : new PatrolKit();
+		rivalSfx = outlaw == null ? null : new RivalSFX(game.getAudioEngine());
 		bulletWorld = new BulletRaceWorld(track);
 		rider = new Rider(track);
 		rider.setBulletWorld(bulletWorld);
@@ -571,6 +573,7 @@ public class MotomanGameScreen implements Screen {
 		postProcessor.dispose();
 		skyBox.dispose();
 		if (patrolKit != null) patrolKit.dispose();
+		if (rivalSfx != null) rivalSfx.dispose();
 		bulletWorld.dispose();
 		track.dispose();
 		motorcycle.dispose();
@@ -725,6 +728,13 @@ public class MotomanGameScreen implements Screen {
 		}
 		game.getAudioEngine().updateListener(camera);
 		backgroundObjs.updateAudio(camera, gameUpdating);
+		if (outlaw != null) {
+			// The player's bike is drawn between fixed steps, so place the rivals at the same instant.
+			outlaw.present(deltaBudget);
+			float speed = motorcycle.state.isStandBy ? 0f : motorcycle.state.engineOutput;
+			tmpVec.set(0, 0, speed).rot(motorcycle.state.pos);
+			rivalSfx.update(outlaw, camera.position, tmpVec.x, tmpVec.z, oDelta, gameUpdating && !captureFrozen);
+		}
 		track.props.advance(gameUpdating && !captureFrozen ? oDelta : 0);
 
 		postProcessor.beginScene();
@@ -962,9 +972,9 @@ public class MotomanGameScreen implements Screen {
 	}
 
 	private void renderRivals() {
-		// The player's bike is drawn between fixed steps, so draw the rivals at the same instant.
-		outlaw.present(deltaBudget);
-		standardShader.setUniformf("uPatrolPulse", ConfigHelper.isReducedMotion() ? 0f : .8f*(float)Math.sin(patrolClock*9));
+		boolean steady = ConfigHelper.isReducedMotion();
+		standardShader.setUniformf("uPatrolLights", steady ? .5f : PatrolKit.strobe(patrolClock,0),
+				steady ? .5f : PatrolKit.strobe(patrolClock,.5f));
 		for (int i = 0; i < outlaw.grid.length; i++) {
 			OutlawRace.Rival r = outlaw.grid[i];
 			Label tag = rivalTags[i];
@@ -989,6 +999,7 @@ public class MotomanGameScreen implements Screen {
 			tag.setBounds(tmpVec.x-h*1.45f,tmpVec.y,h*2.9f,h);
 			tag.setVisible(true);
 		}
+		patrolKit.renderGlow(standardShader, camera, outlaw.grid[0]);
 	}
 
 	private void renderGhost() {

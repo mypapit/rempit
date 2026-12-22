@@ -16,6 +16,8 @@ final class OutlawRace {
 		float shift;
 		private float runOffBrake;
 		boolean finished;
+		/** False while braking, for the engine sound. */
+		boolean throttle;
 
 		Rival(float lane, float pace, int livery) {
 			this.lane = lane;
@@ -74,8 +76,14 @@ final class OutlawRace {
 			r.speed = 0;
 			r.shift = 0;
 			r.finished = false;
+			r.throttle = false;
 		}
 		present(0);
+	}
+
+	/** Speed as a share of the top speed, 0..1. */
+	float output(Rival r) {
+		return Math.min(1,r.speed/maxSpeed);
 	}
 
 	private static float angle(float a) {
@@ -112,6 +120,7 @@ final class OutlawRace {
 		int position = 1;
 		for (Rival r : grid) {
 			if (r.finished) {
+				r.throttle = false;
 				r.speed = Math.max(0,r.speed-dt*r.runOffBrake);
 				r.distance += dt*r.speed;
 			} else {
@@ -122,6 +131,7 @@ final class OutlawRace {
 				float gap = player-r.distance;
 				float chase = Math.max(-.19f,Math.min(.1f,gap/1200));
 				float target = maxSpeed*(r.pace+chase)/(1+curve*1.35f);
+				r.throttle = target > r.speed-maxSpeed*.02f;
 				r.speed += Math.max(-dt*maxSpeed, Math.min(target-r.speed,dt*acceleration*(r.pace+.055f)));
 				r.distance += dt*r.speed;
 				r.finished = r.distance >= finish;

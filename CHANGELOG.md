@@ -20,8 +20,11 @@
 - Fixed uneven bike and camera movement above 60 Hz in every mode.
 - Rivals keep riding when you finish and roll to a stop beyond the line. They used to freeze in place.
 - Rivals move over when you share their lane, instead of riding through you.
-- Added rival dots to the minimap, larger rival name tags and a finishing position message. The police lights also flash on the starting grid.
+- Added rival dots to the minimap, larger rival name tags and a finishing position message.
 - Stunt messages no longer show marks in Outlaw, where they do not count.
+- Rivals now have engine sounds: a Sport 250 for POLIS, an inline four for Jebat and a two-stroke for Kilat. POLIS also has a soft siren from `tools/audio/synth_siren.py`.
+- Rival engines and the siren shift in pitch as riders approach and pull away (Doppler effect).
+- The police lights now strobe red and blue, with a halo and coloured light on the road that are strongest at night. Reduced Motion keeps them steady.
 
 ### Motorcycles and stunts
 
