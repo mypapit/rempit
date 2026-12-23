@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.function.LongSupplier;
 
 import net.mypapit.rempit.ConfigHelper.BikeClass;
+import net.mypapit.rempit.RiderOutfit;
 import net.mypapit.rempit.track.TrackData;
 import net.mypapit.rempit.track.TrackSegment;
 
@@ -42,6 +43,7 @@ public final class RaceSession {
 	private final RaceSetup setup;
 	private final String name, peerName;
 	private final BikeClass bike, peerBike;
+	private final RiderOutfit outfit, peerOutfit;
 
 	private TrackData track;
 	private int checksum;
@@ -51,7 +53,8 @@ public final class RaceSession {
 	private RaceState peer;
 
 	RaceSession(RaceLink link, LongSupplier clock, ClockSync sync, boolean host, RaceSetup setup,
-			String name, String peerName, BikeClass bike, BikeClass peerBike) {
+			String name, String peerName, BikeClass bike, BikeClass peerBike,
+			RiderOutfit outfit, RiderOutfit peerOutfit) {
 		this.link = link;
 		this.clock = clock;
 		this.sync = sync;
@@ -61,6 +64,8 @@ public final class RaceSession {
 		this.peerName = peerName;
 		this.bike = bike;
 		this.peerBike = peerBike;
+		this.outfit = outfit;
+		this.peerOutfit = peerOutfit;
 	}
 
 	/** Host only: the generated track, which also goes to the other phone. */
@@ -241,6 +246,15 @@ public final class RaceSession {
 
 	public BikeClass bike() {
 		return bike;
+	}
+
+	/** What this phone's rider wears in the race. The guest's shirt changes when both would look alike. */
+	public RiderOutfit outfit() {
+		return outfit;
+	}
+
+	public RiderOutfit peerOutfit() {
+		return peerOutfit;
 	}
 
 	public BikeClass peerBike() {

@@ -147,5 +147,6 @@ Measured on two phones on 2026-12-23 (typical / worst one-way delay): 15 / 20 ms
 3. Crash, do a wheelie and a Superman, and watch the other phone. A crashed rider should fly off and be back on the bike after about two seconds.
    Listen for the other bike's engine, and for the crash.
 4. Lean on the other bike from the side, and run into it from behind. Both should slide apart with a scrape and a spark, without a crash.
-5. Finish on both. The times and the winner must be the same on both phones. Go back to the lobby and race again.
-6. During a race, open the menu, press Home for a few seconds and for longer than 5 seconds, and walk out of range. The other rider should be able to finish, with "Lost connection" and no winner. With Leave Race instead, it should say that the rider left, and the one who stays wins.
+5. Race with the original clothes on both phones: the guest should wear a red shirt on both screens. Then pick different clothes on each phone before connecting: both screens should show each rider's own choice.
+6. Finish on both. The times and the winner must be the same on both phones. Go back to the lobby and race again.
+7. During a race, open the menu, press Home for a few seconds and for longer than 5 seconds, and walk out of range. The other rider should be able to finish, with "Lost connection" and no winner. With Leave Race instead, it should say that the rider left, and the one who stays wins.

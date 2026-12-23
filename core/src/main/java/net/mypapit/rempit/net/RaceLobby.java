@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.function.LongSupplier;
 
 import net.mypapit.rempit.ConfigHelper.BikeClass;
+import net.mypapit.rempit.RiderOutfit;
 
 /** Pairs two phones and keeps their race setup in step. Call {@link #update} every frame. */
 public final class RaceLobby {
@@ -43,6 +44,7 @@ public final class RaceLobby {
 	private String name = "Rider", peerName = "", digits = "", problem = "";
 	private RaceSetup setup = new RaceSetup();
 	private BikeClass bike = BikeClass.SUPERBIKE_1000, peerBike = BikeClass.SUPERBIKE_1000;
+	private RiderOutfit outfit = RiderOutfit.STOCK, peerOutfit = RiderOutfit.STOCK;
 	private boolean ready, peerReady;
 	private long lastPing, lastHeard;
 	private RaceSession race;
@@ -54,8 +56,8 @@ public final class RaceLobby {
 		link.setListener(listener);
 	}
 
-	public void host(String riderName, RaceSetup first, BikeClass firstBike) {
-		if (!begin(riderName, firstBike)) return;
+	public void host(String riderName, RaceSetup first, BikeClass firstBike, RiderOutfit clothes) {
+		if (!begin(riderName, firstBike, clothes)) return;
 		host = true;
 		setup = first;
 		setup.revision = 1;
@@ -63,18 +65,20 @@ public final class RaceLobby {
 		link.host(name);
 	}
 
-	public void search(String riderName, BikeClass firstBike) {
-		if (!begin(riderName, firstBike)) return;
+	public void search(String riderName, BikeClass firstBike, RiderOutfit clothes) {
+		if (!begin(riderName, firstBike, clothes)) return;
 		host = false;
 		setup = new RaceSetup();
 		go(State.SEARCHING);
 		link.search(name);
 	}
 
-	private boolean begin(String riderName, BikeClass firstBike) {
+	private boolean begin(String riderName, BikeClass firstBike, RiderOutfit clothes) {
 		leave();
 		name = Wire.cleanName(riderName);
 		bike = peerBike = firstBike;
+		outfit = clothes;
+		peerOutfit = RiderOutfit.STOCK;
 		String reason = link.unavailableReason();
 		if (reason == null) return true;
 		fail(reason);
@@ -173,7 +177,8 @@ public final class RaceLobby {
 	}
 
 	private void open(boolean asHost, BikeClass own, BikeClass other) {
-		race = new RaceSession(link, clock, sync, asHost, setup.copy(), name, peerName, own, other);
+		race = new RaceSession(link, clock, sync, asHost, setup.copy(), name, peerName, own, other,
+				asHost ? outfit : outfit.apartFrom(peerOutfit), asHost ? peerOutfit.apartFrom(outfit) : peerOutfit);
 		ready = peerReady = false;
 		revision++;
 	}
@@ -192,7 +197,7 @@ public final class RaceLobby {
 	}
 
 	private void sendRider() {
-		link.send(Wire.rider(setup.revision, bike(), ready));
+		link.send(Wire.rider(setup.revision, bike(), outfit, ready));
 	}
 
 	public void update() {
@@ -310,7 +315,8 @@ public final class RaceLobby {
 		}
 
 		@Override
-		public void onRider(int forRevision, BikeClass riderBike, boolean isReady) {
+		public void onRider(int forRevision, BikeClass riderBike, RiderOutfit clothes, boolean isReady) {
+			peerOutfit = clothes;
 			peerBike = riderBike;
 			peerReady = isReady && forRevision == setup.revision;
 			revision++;

@@ -159,7 +159,7 @@ public class RempitMultiplayerDialog {
 		setup.seed = chosenSeed();
 		setup.scenery = ConfigHelper.getActiveScenery();
 		setup.time = ConfigHelper.getRideTime();
-		lobby.host(saveName(), setup, ConfigHelper.getBikeClass());
+		lobby.host(saveName(), setup, ConfigHelper.getBikeClass(), ConfigHelper.getRiderOutfit());
 	}
 
 	private void cycleCircuit(int dir) {
@@ -285,7 +285,7 @@ public class RempitMultiplayerDialog {
 		card.add(nameField).colspan(2).width(half()).height(46f * u).padBottom(pad * 2f).row();
 		buttons(button("HOST A RACE", theme.primaryButtonStyle, half(), this::host),
 				button("JOIN A RACE", theme.primaryButtonStyle, half(),
-						() -> lobby.search(saveName(), ConfigHelper.getBikeClass())));
+						() -> lobby.search(saveName(), ConfigHelper.getBikeClass(), ConfigHelper.getRiderOutfit())));
 		card.add().height(pad).row();
 		buttons(button("BACK", theme.buttonStyle, half(), this::back), null);
 	}

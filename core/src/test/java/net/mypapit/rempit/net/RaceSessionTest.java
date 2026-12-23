@@ -17,6 +17,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import net.mypapit.rempit.ConfigHelper.BikeClass;
+import net.mypapit.rempit.RiderOutfit;
+import net.mypapit.rempit.RiderOutfit.Dye;
+import net.mypapit.rempit.RiderOutfit.Garment;
 import net.mypapit.rempit.net.RaceLobby.State;
 import net.mypapit.rempit.net.RaceSession.Result;
 import net.mypapit.rempit.track.CircuitPreset;
@@ -26,6 +29,7 @@ import net.mypapit.rempit.track.TrackSegment;
 class RaceSessionTest {
 	private FakeLink.Air air;
 	private RaceLobby host, guest;
+	private RiderOutfit hostClothes = RiderOutfit.STOCK, guestClothes = RiderOutfit.STOCK;
 	private RaceSession hosted, joined;
 
 	@BeforeEach
@@ -37,8 +41,8 @@ class RaceSessionTest {
 		setup.circuit = CircuitPreset.CITY;
 		setup.seed = 483920;
 		setup.sameBike = false;
-		host.host("Hafiz", setup, BikeClass.SPORT_250);
-		guest.search("Aiman", BikeClass.KAPCAI_125);
+		host.host("Hafiz", setup, BikeClass.SPORT_250, hostClothes);
+		guest.search("Aiman", BikeClass.KAPCAI_125, guestClothes);
 		guest.connect(guest.found().get(0));
 		host.confirm(true);
 		guest.confirm(true);
@@ -87,6 +91,28 @@ class RaceSessionTest {
 		assertEquals(BikeClass.SPORT_250, joined.peerBike());
 		assertEquals(BikeClass.KAPCAI_125, joined.bike());
 		assertEquals(BikeClass.KAPCAI_125, hosted.peerBike());
+	}
+
+	@Test
+	void bothPhonesShowTheClothesEachRiderPicked() {
+		hostClothes = RiderOutfit.STOCK.with(Garment.SHIRT, Dye.GREEN);
+		guestClothes = RiderOutfit.STOCK.with(Garment.HELMET, Dye.PINK);
+		lobby();
+		open();
+		assertEquals(hostClothes, hosted.outfit());
+		assertEquals(hostClothes, joined.peerOutfit());
+		assertEquals(guestClothes, joined.outfit());
+		assertEquals(guestClothes, hosted.peerOutfit());
+	}
+
+	@Test
+	void sameClothesChangeTheGuestOnBothPhones() {
+		open();
+		RiderOutfit changed = RiderOutfit.STOCK.with(Garment.SHIRT, Dye.RED);
+		assertEquals(RiderOutfit.STOCK, hosted.outfit());
+		assertEquals(RiderOutfit.STOCK, joined.peerOutfit());
+		assertEquals(changed, joined.outfit());
+		assertEquals(changed, hosted.peerOutfit());
 	}
 
 	@Test

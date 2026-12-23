@@ -47,6 +47,7 @@ final class RivalBike implements IMotorcycleInputMeters {
 		contact = new BikeContact(course, race.isHost());
 		bike = new MainMotorcycle(track, this, race.peerBike());
 		rider = new Rider(track);
+		rider.outfit = race.peerOutfit();
 		bike.rider = rider;
 		rider.motorcycle = bike;
 		motion.add(stateAt(start, -100000, course, 0));

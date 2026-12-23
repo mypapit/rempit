@@ -138,7 +138,8 @@ Nearby callbacks are handed to the game thread before they touch game state.
 - REMATCH became BACK TO LOBBY, where both riders tap Ready again. That also lets them change the track or bikes.
 - The rival is drawn with its own bike model, lean, wheelies and Superman already. Engine sound and a crashed rider's fall were added in stage 3.
 - A lost connection shows "CONNECTION LOST" and no winner. Only a rider who chooses to leave loses the race. This needs no new message, so the protocol did not change.
-- Bike-to-bike contact, a later step in the first design, is a gentle push without a crash. mypapit chose this on 2026-12-23. Bikes from protocol 2 would not push back, so the protocol is now 3.
+- Bike-to-bike contact, a later step in the first design, is a gentle push without a crash. mypapit chose this on 2026-12-23. Bikes from protocol 2 would not push back, so the protocol became 3.
+- The riders wear different clothes, as mypapit asked on 2026-12-23. The Ready message carries the clothes, so the protocol is now 4. If the shirts look alike, only the guest's shirt changes.
 
 ## Testing
 

@@ -48,6 +48,7 @@
 - `RivalVoice` is the engine of one other bike. Outlaw's `RivalSFX` uses three of them, a two-player race one.
 - `BikeContact` is the push between touching bikes. Each phone pushes only its own bike, never towards a rail it is already close to. The push weakens when the last message is older than 0.15 s and ends at 0.35 s. `Motorcycle.setPush` applies it outside the bike's velocity, so it cannot tip the bike over.
 - In `MotomanGameScreen` the field `duel` is set for a two-player race. The race cannot be paused, so `menuOpen()` is not the same as `!gameUpdating`.
+- The rider message carries each rider's `RiderOutfit`. When a race opens, both phones apply `RiderOutfit.apartFrom` to the guest, so they agree without another message. `RaceSession.outfit()` and `peerOutfit()` are what the race shows.
 - Raise `Wire.PROTOCOL` whenever a message, a shared enum or bike handling changes.
 - The design is in `docs/superpowers/specs/2026-12-23-nearby-multiplayer-design.md`.
 

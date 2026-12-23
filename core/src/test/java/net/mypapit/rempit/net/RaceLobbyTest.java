@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import net.mypapit.rempit.ConfigHelper.BikeClass;
+import net.mypapit.rempit.RiderOutfit;
 import net.mypapit.rempit.net.RaceLobby.State;
 import net.mypapit.rempit.track.CircuitPreset;
 
@@ -32,8 +33,8 @@ class RaceLobbyTest {
 		RaceSetup setup = new RaceSetup();
 		setup.circuit = CircuitPreset.TOUGE;
 		setup.seed = 483920;
-		host.host("Hafiz", setup, BikeClass.SPORT_250);
-		guest.search("Aiman", BikeClass.KAPCAI_125);
+		host.host("Hafiz", setup, BikeClass.SPORT_250, RiderOutfit.STOCK);
+		guest.search("Aiman", BikeClass.KAPCAI_125, RiderOutfit.STOCK);
 	}
 
 	private void pair() {

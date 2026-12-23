@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import net.mypapit.rempit.ConfigHelper.BikeClass;
 import net.mypapit.rempit.ConfigHelper.RideTime;
+import net.mypapit.rempit.RiderOutfit;
 import net.mypapit.rempit.scenery.Scenery;
 import net.mypapit.rempit.track.CircuitPreset;
 
@@ -35,8 +36,8 @@ class WireTest {
 		}
 
 		@Override
-		public void onRider(int revision, BikeClass bike, boolean ready) {
-			last = "rider " + revision + " " + bike + " " + ready;
+		public void onRider(int revision, BikeClass bike, RiderOutfit outfit, boolean ready) {
+			last = "rider " + revision + " " + bike + " " + Integer.toHexString(outfit.pack()) + " " + ready;
 		}
 
 		@Override
@@ -115,7 +116,7 @@ class WireTest {
 	}
 
 	private static final byte[][] ALL = {
-			Wire.hello("1.0.5", "Hafiz é"), Wire.setup(setup()), Wire.rider(7, BikeClass.SPORT_250, true),
+			Wire.hello("1.0.5", "Hafiz é"), Wire.setup(setup()), Wire.rider(7, BikeClass.SPORT_250, RiderOutfit.unpack(0x9871), true),
 			Wire.ping(Long.MAX_VALUE), Wire.pong(-1, 2, 3), Wire.bye(),
 			Wire.track(BikeClass.SPORT_250, BikeClass.KAPCAI_125, geometry()), Wire.loaded(-5), Wire.go(Long.MIN_VALUE + 1),
 			Wire.state(state()), Wire.finish(83450) };
@@ -124,7 +125,7 @@ class WireTest {
 	void everyMessageArrivesUnchanged() {
 		String[] expected = {
 				"hello " + Wire.PROTOCOL + " 1.0.5 Hafiz é", "setup 7 CITY 999999999 FLYOVER_KL NIGHT false",
-				"rider 7 SPORT_250 true", "ping " + Long.MAX_VALUE, "pong -1 2 3", "bye",
+				"rider 7 SPORT_250 9871 true", "ping " + Long.MAX_VALUE, "pong -1 2 3", "bye",
 				"track SPORT_250 KAPCAI_125 " + Arrays.toString(geometry()), "loaded -5", "go " + (Long.MIN_VALUE + 1),
 				"state -1200 1.5 -20.25 270.0 99.5 200.0 -54.25 35.5 3 1 5", "finish 83450" };
 		for (int i = 0; i < ALL.length; i++) {
@@ -160,7 +161,7 @@ class WireTest {
 
 	@Test
 	void unknownChoicesAndBadCodesAreDropped() {
-		byte[] rider = Wire.rider(1, BikeClass.KAPCAI_125, true);
+		byte[] rider = Wire.rider(1, BikeClass.KAPCAI_125, RiderOutfit.STOCK, true);
 		rider[5] = (byte) BikeClass.values().length;
 		assertFalse(Wire.read(rider, new Log()));
 		rider[5] = -1;

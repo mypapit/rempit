@@ -13,13 +13,14 @@ import java.util.Arrays;
 
 import net.mypapit.rempit.ConfigHelper.BikeClass;
 import net.mypapit.rempit.ConfigHelper.RideTime;
+import net.mypapit.rempit.RiderOutfit;
 import net.mypapit.rempit.scenery.Scenery;
 import net.mypapit.rempit.track.CircuitPreset;
 
 /** Messages between the two phones: big-endian, one type byte first. */
 public final class Wire {
 	/** Raise this when a message, an enum below or bike handling changes. */
-	public static final int PROTOCOL = 3;
+	public static final int PROTOCOL = 4;
 	public static final int MAX_NAME = 16;
 
 	private static final byte HELLO = 1, SETUP = 2, RIDER = 3, PING = 4, PONG = 5, BYE = 6,
@@ -37,7 +38,7 @@ public final class Wire {
 
 		void onSetup(RaceSetup setup);
 
-		void onRider(int revision, BikeClass bike, boolean ready);
+		void onRider(int revision, BikeClass bike, RiderOutfit outfit, boolean ready);
 
 		void onPing(long t0);
 
@@ -77,8 +78,9 @@ public final class Wire {
 				.put((byte) s.scenery.ordinal()).put((byte) s.time.ordinal()).put((byte) (s.sameBike ? 1 : 0)));
 	}
 
-	public static byte[] rider(int revision, BikeClass bike, boolean ready) {
-		return done(start(RIDER).putInt(revision).put((byte) bike.ordinal()).put((byte) (ready ? 1 : 0)));
+	public static byte[] rider(int revision, BikeClass bike, RiderOutfit outfit, boolean ready) {
+		return done(start(RIDER).putInt(revision).put((byte) bike.ordinal()).putShort((short) outfit.pack())
+				.put((byte) (ready ? 1 : 0)));
 	}
 
 	public static byte[] ping(long t0) {
@@ -159,9 +161,10 @@ public final class Wire {
 			case RIDER: {
 				int revision = b.getInt();
 				BikeClass bike = pick(BikeClass.values(), b.get());
+				RiderOutfit outfit = RiderOutfit.unpack(b.getShort());
 				boolean ready = b.get() != 0;
 				if (b.hasRemaining() || bike == null) return false;
-				handler.onRider(revision, bike, ready);
+				handler.onRider(revision, bike, outfit, ready);
 				return true;
 			}
 			case PING: {
