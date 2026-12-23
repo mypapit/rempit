@@ -54,10 +54,10 @@ public class RempitTitleScreen implements Screen {
 	private final MotomanGame game;
 	private final Stage stage;
 	private final RempitUiTheme theme;
+	private final RiderClothesDialog clothesDialog;
 	private final RempitSettingsDialog settingsDialog;
 	private final RempitSeedDialog seedDialog;
 	private final RempitTitleMenu titleMenu;
-	private final RiderClothesDialog clothesDialog;
 	private final RempitLeaderboardDialog leaderboardDialog;
 	private final SpringState entranceSpring = new SpringState();
 	private final boolean visualVerify;
@@ -280,10 +280,10 @@ public class RempitTitleScreen implements Screen {
 		if (Gdx.input.isKeyJustPressed(Input.Keys.BACK)) {
 			if (leaderboardDialog.isOpen()) {
 				leaderboardDialog.hide();
-			} else if (seedDialog.isOpen()) {
-				seedDialog.hide();
 			} else if (clothesDialog.isOpen()) {
 				clothesDialog.hide();
+			} else if (seedDialog.isOpen()) {
+				seedDialog.hide();
 			} else if (settingsDialog.isOpen()) {
 				settingsDialog.hide();
 			} else {
@@ -297,8 +297,8 @@ public class RempitTitleScreen implements Screen {
 		float scale = entranceSpring.step(1f, delta);
 		titleMenu.getSetupPanel().setOrigin(Align.center);
 		titleMenu.getSetupPanel().setScale(scale);
-		settingsDialog.update(delta);
 		clothesDialog.update(delta);
+		settingsDialog.update(delta);
 		seedDialog.update(delta);
 		leaderboardDialog.update(delta);
 
@@ -464,8 +464,8 @@ public class RempitTitleScreen implements Screen {
 		theme.resizeMenus(width - safeLeft - safeRight, height - safeTop - safeBottom);
 		titleMenu.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
 
-		settingsDialog.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
 		clothesDialog.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
+		settingsDialog.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
 		seedDialog.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
 		leaderboardDialog.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
 	}
