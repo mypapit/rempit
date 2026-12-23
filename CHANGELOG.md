@@ -7,6 +7,7 @@
 - Added a Multiplayer screen that links two nearby phones with Google Nearby Connections. One rider hosts, the other joins, and both confirm a matching code.
 - Added a race lobby with circuit, scenery, track, time of day and bike choices, Ready buttons and the measured delay between the phones.
 - Added the two-player race: the host's track is sent to the other phone, both start on one countdown, and each sees the other's bike with a name tag, a minimap dot, the position and the gap in seconds. Afterwards both see the times and can go back to the lobby for another race.
+- Made the Outlaw police siren louder again, halfway between its first and its softened level.
 - The other bike has its own engine sound with Doppler shift, and its rider is thrown off in a crash.
 - If one rider leaves or the connection is lost, the other can finish the race alone. The game says which of the two happened, and a lost connection no longer counts as a win.
 - The app now asks for nearby device permissions, or location on Android 12 and older, the first time you host or join.

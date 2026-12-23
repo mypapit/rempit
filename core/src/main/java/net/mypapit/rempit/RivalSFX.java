@@ -23,7 +23,7 @@ final class RivalSFX implements Disposable {
 	static final float MIN_DOPPLER = .7f, MAX_DOPPLER = 1.4f;
 
 	private static final float SIREN_RANGE = 420f;
-	private static final float SIREN_VOLUME = .18f;
+	private static final float SIREN_VOLUME = .27f;
 	/** Same order as {@link OutlawRace#grid}: police, Jebat, Kilat. */
 	private static final BikeClass[] BIKES = { BikeClass.SPORT_250, BikeClass.SUPERBIKE_1000, BikeClass.KAPCAI_125 };
 	/** Keeps a rival from sounding in unison with the same bike under the player. */

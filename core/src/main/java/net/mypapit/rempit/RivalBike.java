@@ -21,6 +21,8 @@ import net.mypapit.rempit.net.RivalMotion;
 /** The other phone's bike and rider. It has no physics of its own: messages say where it is. */
 final class RivalBike implements IMotorcycleInputMeters {
 	private static final float FADE = 1.5f;
+	/** Against {@link RivalVoice}'s level, which is set for three Outlaw rivals and a siren at once. */
+	private static final float ENGINE_GAIN = 1.9f;
 	/** A thrown rider moves by a fixed distance per step, as in the game's own physics. */
 	private static final float STEP = 1 / 60f;
 
@@ -125,7 +127,7 @@ final class RivalBike implements IMotorcycleInputMeters {
 		if (voice == null) return;
 		float output = Math.min(1, motion.speed / race.peerBike().maxEngineOutput);
 		voice.update(motion.x, motion.z, motion.heading, motion.speed, output, motion.last().is(RaceState.THROTTLE),
-				ear, vx, vz, bike.state.isCrashed ? 0 : alpha, delta);
+				ear, vx, vz, bike.state.isCrashed ? 0 : alpha * ENGINE_GAIN, delta);
 	}
 
 	void mute() {
