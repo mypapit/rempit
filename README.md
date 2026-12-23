@@ -93,6 +93,7 @@ Tell Gradle where the SDK is, either with `sdk.dir=...` in `local.properties` or
 ```sh
 ./gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:assemblePlaytest   # release build signed with a dummy key, for phones that refuse debug APKs
 ```
 
 You can also open the project folder in Android Studio.

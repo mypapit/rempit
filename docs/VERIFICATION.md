@@ -126,7 +126,7 @@ Select Outlaw in Race Setup. Check the POLIS light bar and panniers, the orange 
 
 ## Multiplayer lobby
 
-This needs two phones with Google Play services and the same build. An emulator cannot test Nearby.
+This needs two phones with Google Play services and the same build. Phones that refuse debug APKs can use the `playtest` build (`./gradlew :app:assemblePlaytest`, or the `rempit-playtest-apk` file from CI). It is the release build signed with a public dummy key, and it installs beside the real game as "Rempit! Test". An emulator cannot test Nearby.
 
 1. Tap Multiplayer on both phones. Host on one, join on the other and accept the permissions. Check that both show the same code, then accept on both.
 2. As host, change the circuit, scenery, track, time and bike rule. The other phone should follow within a second.

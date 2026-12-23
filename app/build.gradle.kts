@@ -94,6 +94,16 @@ android {
         }
     }
 
+    signingConfigs {
+        // A public dummy key, for the playtest build only. Never sign a real release with it.
+        create("playtest") {
+            storeFile = file("playtest.keystore")
+            storePassword = "playtest"
+            keyAlias = "playtest"
+            keyPassword = "playtest"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -101,6 +111,12 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+        // The release build for phones that refuse debug APKs. It installs beside the real game.
+        create("playtest") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".playtest"
+            signingConfig = signingConfigs.getByName("playtest")
         }
     }
 }
