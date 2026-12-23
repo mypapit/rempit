@@ -510,6 +510,7 @@ public class MotomanGameScreen implements Screen {
 		bulletWorld = new BulletRaceWorld(track);
 		rider = new Rider(track);
 		rider.setBulletWorld(bulletWorld);
+		rider.outfit = ConfigHelper.getRiderOutfit();
 		motorcycle = new MainMotorcycle(track, motorcycleInputMeters, game.getLastRaceBike());
 		motorcycle.setBulletWorld(bulletWorld);
 		motorcycle.rider = rider;

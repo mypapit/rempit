@@ -120,6 +120,10 @@ Run `./gradlew :core:test --tests '*SceneryLayoutTest'` to check mesh envelopes,
 
 For frame timing use the unmodified baseline harness on both APKs. It forces Classic and Bandar Lama. Keep the resolution, VFX switches and device thermal state matched. Record the median and p95 from logcat. The Medium target is 60 FPS with at most a 5% increase in median frame time on the reference phone. Software emulator timings are for regression checks only.
 
+## Rider clothes
+
+Tap Clothes in Race Setup. Pick a colour for each of the four garments and check the turning rider, then drag to turn it. Ride by day and at night, crash, and do a Superman: the colours should stay on the right garments, and the skin, visor and yellow knee sliders should not change. In Outlaw the rivals should not wear your colours. Close and reopen the app to check that the choice was saved. Original should look exactly like the rider before this feature.
+
 ## Outlaw
 
 Select Outlaw in Race Setup. Check the POLIS light bar and panniers, the orange and violet racers, and the starting position of 4th. Pass a rival and verify the HUD position changes. Pause and resume, restart to reset the grid, and crash to check that opponents keep racing. The police lights should flash red and blue in turn with a halo and light on the road, bright at night and weaker by day, also with Bloom off. Reduced Motion should keep them steady. Listen for a soft siren and Sport 250 engine from POLIS, an inline four from Jebat and a two-stroke from Kilat. Their pitch should drop as they pass you, and all of them should go silent on pause and in the results dialog. On a 90 or 120 Hz screen, ride beside a rival and check that both bikes move smoothly. Ride into a rival’s lane and check that it moves over. Check the coloured rival dots on the minimap. After the finish, rivals should keep riding, then roll to a stop beyond the line. Stunt messages should show no marks. Finish and save a result, then check that Highscores ranks Outlaw by place and then by time. RACE should restore the bike, mode, circuit and seed. Confirm that the Time Attack PB and ghost are unchanged.

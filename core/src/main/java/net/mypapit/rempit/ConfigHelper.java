@@ -35,6 +35,7 @@ public class ConfigHelper {
 	private static final String KEY_GAME_MODE = "game_mode";
 	private static final String KEY_CIRCUIT = "circuit_preset";
 	private static final String KEY_SCENERY = "scenery_choice";
+	private static final String KEY_RIDER_OUTFIT = "rider_outfit";
 	public static final String SCENERY_AUTO = "AUTO";
 
 	public enum BikeClass {
@@ -430,6 +431,17 @@ public class ConfigHelper {
 	public static void setBikeClass(BikeClass bikeClass) {
 		Preferences p = prefs();
 		p.putString(KEY_BIKE_CLASS, bikeClass.name());
+		p.flush();
+	}
+
+	/** The clothes the player chose for their own rider. */
+	public static RiderOutfit getRiderOutfit() {
+		return RiderOutfit.unpack(prefs().getInteger(KEY_RIDER_OUTFIT, RiderOutfit.STOCK.pack()));
+	}
+
+	public static void setRiderOutfit(RiderOutfit outfit) {
+		Preferences p = prefs();
+		p.putInteger(KEY_RIDER_OUTFIT, outfit.pack());
 		p.flush();
 	}
 

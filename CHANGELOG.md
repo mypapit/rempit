@@ -21,6 +21,12 @@
 - Highscores filters use `<` `>` selectors. The list scrolls and shows all saved results instead of the first eight.
 - Menus use sharper fonts at high resolutions.
 
+### Rider clothes
+
+- Added a Clothes screen to Race Setup. The rider's shirt, trousers, helmet, and gloves and boots each come in ten colours. The rider and the chosen bike turn beside the choices, every tap is saved, and Original brings back the white shirt and black trousers.
+- Outlaw rivals keep their own clothes.
+- Added a `playtest` build, a release build with a public dummy key, for phones that refuse debug APKs.
+
 ### Riding display and controls
 
 - Grouped speed, units, gear, revs and rider strength in a compact neon dash. Added a low-strength warning and separated the minimap, turn cue, stunt messages and pause target.
