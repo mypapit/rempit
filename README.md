@@ -127,4 +127,4 @@ rempit/
 
 ## License
 
-Rempit! is licensed under the GNU General Public License v3.0 (see `LICENSE`). [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists the bundled Apache-2.0 libraries, the fonts and the origin of each asset.
+Rempit! is licensed under the GNU General Public License v3.0 (see `LICENSE`). [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists the bundled Apache-2.0 libraries, the fonts and the origin of each asset. [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md) holds an interim additional permission for Google Play services. It covers only code owned by mypapit, and permission for the upstream Motoman code is still pending.
