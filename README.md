@@ -24,6 +24,10 @@ There are six circuit layouts: Classic Circuit, Highway Sprint, Touge Hairpins, 
 | Sport 250 | Parallel-twin with a turbo whistle and blow-off. |
 | Superbike 1000 | Turbo litre bike with the highest top speed. |
 
+### Rider clothes
+
+Tap Clothes in Race Setup to choose the colours of the rider's shirt, trousers, helmet, and gloves and boots. The choice is kept for every race.
+
 ### Stunts
 
 - **Wheelie**: hold the Stunt button while accelerating below the bike's Superman speed.
