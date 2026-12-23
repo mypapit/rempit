@@ -3,6 +3,7 @@ precision mediump float;
 
 in vec3 v_normal;
 in float wing;
+in float head; // 1 on the rider's helmet
 in vec2 v_texCoord0;
 in highp vec3 v_viewPos;
 
@@ -19,6 +20,12 @@ uniform vec3 uLampTint;
 uniform highp vec3 uSunView;
 uniform int uEmissiveMode;
 uniform int uBikeLivery;
+// Rider's clothes. Alpha 0 keeps the texture's own colour.
+uniform bool uOutfit;
+uniform vec4 uShirt;
+uniform vec4 uTrousers;
+uniform vec4 uHelmet;
+uniform vec4 uGlovesBoots;
 uniform vec2 uPatrolLights; // blue, red
 uniform float uGhost;
 uniform vec3 uHeadlightPosView;
@@ -107,6 +114,21 @@ void main()
 		}
 		texColor.rgb = liveryRgb;
 		luma = dot(texColor.rgb, vec3(0.299, 0.587, 0.114));
+	}
+
+	vec3 dyed = vec3(0.0);
+	if (uOutfit) {
+		// The rider's texture is flat: white shirt, (17,16,20) trousers, pure black helmet, gloves
+		// and boots. Skin, visor and knee sliders keep their colours.
+		float maxC = max(origTexRgb.r, max(origTexRgb.g, origTexRgb.b));
+		float minC = min(origTexRgb.r, min(origTexRgb.g, origTexRgb.b));
+		float white = smoothstep(0.80, 0.95, minC);
+		float dark = 1.0 - smoothstep(0.10, 0.25, maxC);
+		float cloth = smoothstep(0.02, 0.045, maxC);
+		vec4 darkDye = head > 0.5 ? uHelmet : mix(uGlovesBoots, uTrousers, cloth);
+		texColor.rgb = mix(texColor.rgb, uShirt.rgb, white * uShirt.a);
+		texColor.rgb = mix(texColor.rgb, darkDye.rgb, dark * darkDye.a);
+		dyed = texColor.rgb * max(white * uShirt.a, dark * darkDye.a);
 	}
 
 	vec3 emissive = vec3(0.0);
@@ -223,6 +245,8 @@ void main()
 		vec3 nightMoon = texColor.rgb * vec3(0.28, 0.36, 0.56) * ndl;
 		vec3 nightRim = vec3(0.32, 0.48, 0.78) * fresnel;
 		vec3 nightResult = nightAmbient + nightMoon + daySpec * 0.85 + nightRim + texColor.rgb * headlight * 0.35;
+		// Blue moonlight alone turns red and orange clothes brown.
+		nightResult += dyed * vec3(0.34, 0.24, 0.10) * (0.5 + 0.5 * max(dot(N, V), 0.0));
 
 		litColor = mix(dayResult, nightResult, uNightFactor);
 

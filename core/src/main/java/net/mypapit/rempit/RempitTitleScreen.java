@@ -57,6 +57,7 @@ public class RempitTitleScreen implements Screen {
 	private final RempitSettingsDialog settingsDialog;
 	private final RempitSeedDialog seedDialog;
 	private final RempitTitleMenu titleMenu;
+	private final RiderClothesDialog clothesDialog;
 	private final RempitLeaderboardDialog leaderboardDialog;
 	private final SpringState entranceSpring = new SpringState();
 	private final boolean visualVerify;
@@ -144,6 +145,11 @@ public class RempitTitleScreen implements Screen {
 			}
 
 			@Override
+			public void onClothes() {
+				clothesDialog.show();
+			}
+
+			@Override
 			public void onSelectionChanged(boolean trackChanged) {
 				settingsDialog.refreshLabels();
 				SceneryManager.apply(ConfigHelper.getActiveScenery());
@@ -174,6 +180,15 @@ public class RempitTitleScreen implements Screen {
 			}
 		});
 		settingsDialog.addToStage(stage);
+
+		clothesDialog = new RiderClothesDialog(theme);
+		clothesDialog.setOnClickSound(new Runnable() {
+			@Override
+			public void run() {
+				game.getAudioEngine().playUiClick();
+			}
+		});
+		clothesDialog.addToStage(stage);
 
 		seedDialog = new RempitSeedDialog(theme, new Runnable() {
 			@Override
@@ -267,6 +282,8 @@ public class RempitTitleScreen implements Screen {
 				leaderboardDialog.hide();
 			} else if (seedDialog.isOpen()) {
 				seedDialog.hide();
+			} else if (clothesDialog.isOpen()) {
+				clothesDialog.hide();
 			} else if (settingsDialog.isOpen()) {
 				settingsDialog.hide();
 			} else {
@@ -281,9 +298,11 @@ public class RempitTitleScreen implements Screen {
 		titleMenu.getSetupPanel().setOrigin(Align.center);
 		titleMenu.getSetupPanel().setScale(scale);
 		settingsDialog.update(delta);
+		clothesDialog.update(delta);
 		seedDialog.update(delta);
 		leaderboardDialog.update(delta);
 
+		clothesDialog.renderPreview(MotomanGameScreen.getStandardShader(), delta);
 		stage.act(delta);
 		stage.draw();
 
@@ -446,6 +465,7 @@ public class RempitTitleScreen implements Screen {
 		titleMenu.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
 
 		settingsDialog.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
+		clothesDialog.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
 		seedDialog.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
 		leaderboardDialog.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
 	}
@@ -474,6 +494,7 @@ public class RempitTitleScreen implements Screen {
 		titleBlurEffect.dispose();
 		titleTrack.dispose();
 		titleMenu.dispose();
+		clothesDialog.dispose();
 		titleScrimTex.dispose();
 		stage.dispose();
 		theme.dispose();

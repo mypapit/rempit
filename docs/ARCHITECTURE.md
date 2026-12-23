@@ -29,6 +29,8 @@
 - `app/src/main/assets/data/shader.standard.vertex.txt` and `shader.standard.fragment.txt` compile as `#version 300 es` with two render targets (`outColor` and `outEmissive`).
 - `net.mypapit.rempit.vfx.RempitPostProcessor` manages an offscreen MRT framebuffer with `GL_DEPTH_COMPONENT24`, the `VfxManager`, selective emissive glow and bloom, speed-scaled motion blur (`resetTemporalHistory()` on cuts, pause and restart) and FXAA. The Stage2D HUD draws afterwards, so controls and telemetry stay sharp.
 
+- `RiderOutfit` holds the colour of each garment and packs into 16 bits. The outfit belongs to a `Rider` (`rider.outfit`), so riders in one frame can differ. `Rider` sets the `uOutfit` uniforms just before its mesh and clears them after. The fragment shader finds the garments from the flat colours of `rider.png`, and tells the helmet from the gloves by the head bone, so a new rider texture must keep those colours. The player's choice is `ConfigHelper.getRiderOutfit()`. `RiderClothesDialog` edits it, with `RiderPreview` drawing the real models into a texture.
+
 ### 5. Spatial Audio (`RempitAudioEngine`, `PlatformAudioHook`)
 - `PlatformAudioHook` keeps `:core` independent of Android's `AssetManager` and `AudioManager`.
 - `MainActivity` calls `MiniAudio.setupAndroid(getAssets())` and registers an `AudioFocusRequest` (`USAGE_GAME`, `CONTENT_TYPE_SONIFICATION`) with focus gain, duck and loss callbacks.

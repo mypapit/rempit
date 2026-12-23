@@ -31,6 +31,22 @@ jobs:
       - name: Verify 16 KB native alignment
         run: $ANDROID_HOME/build-tools/37.0.0/zipalign -c -P 16 -v 4 app/build/outputs/apk/debug/app-debug.apk
 
+      - name: Assemble playtest APK (release build, dummy key)
+        run: ./gradlew :app:assemblePlaytest
+
+      - name: Check playtest APK
+        run: |
+          APK=app/build/outputs/apk/playtest/app-playtest.apk
+          $ANDROID_HOME/build-tools/37.0.0/zipalign -c -P 16 4 $APK
+          $ANDROID_HOME/build-tools/37.0.0/apksigner verify --verbose --print-certs $APK
+          $ANDROID_HOME/build-tools/37.0.0/aapt2 dump badging $APK | tee badging.txt | grep -E "^package|^application-label:|^uses-permission"
+          ! grep -q application-debuggable badging.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rempit-playtest-apk
+          path: app/build/outputs/apk/playtest/app-playtest.apk
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:

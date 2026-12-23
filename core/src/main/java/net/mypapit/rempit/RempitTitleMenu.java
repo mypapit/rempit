@@ -46,6 +46,8 @@ public class RempitTitleMenu {
 
 		void onTrackCode();
 
+		void onClothes();
+
 		/** Selection changed; trackChanged is true when the backdrop track should be rebuilt. */
 		void onSelectionChanged(boolean trackChanged);
 
@@ -63,6 +65,7 @@ public class RempitTitleMenu {
 	private final TextButton highscoresButton;
 	private final TextButton settingsButton;
 	private final TextButton rideTimeButton;
+	private final TextButton clothesButton;
 
 	private final Label setupHeading;
 	private final Selector modeSelector;
@@ -135,6 +138,16 @@ public class RempitTitleMenu {
 				ConfigHelper.setRideTime(ConfigHelper.getRideTime() == RideTime.DAY ? RideTime.NIGHT : RideTime.DAY);
 				refresh();
 				listener.onSelectionChanged(false);
+			}
+		});
+
+		clothesButton = new TextButton("CLOTHES", theme.chipButtonStyle);
+		RempitUiTheme.attachMenuButtonSpring(clothesButton);
+		clothesButton.addListener(new ClickListener() {
+			@Override
+			public void clicked(InputEvent event, float x, float y) {
+				listener.onClick();
+				listener.onClothes();
 			}
 		});
 
@@ -441,7 +454,8 @@ public class RempitTitleMenu {
 		innerWidth = panelW - 2f * side;
 		Table heading = new Table();
 		heading.add(setupHeading).expandX().left();
-		heading.add(rideTimeButton).width(innerWidth * 0.36f).height(touch);
+		heading.add(clothesButton).width(innerWidth * 0.30f).height(touch).padRight(pad);
+		heading.add(rideTimeButton).width(innerWidth * 0.32f).height(touch);
 
 		Table trackText = new Table();
 		trackText.left();
@@ -487,7 +501,8 @@ public class RempitTitleMenu {
 		theme.fit(highscoresButton, 15f, halfW);
 		theme.fit(settingsButton, 15f, halfW);
 		theme.size(setupHeading, 18f);
-		theme.fit(rideTimeButton, 15f, innerWidth * 0.36f);
+		theme.fit(clothesButton, 15f, innerWidth * 0.30f);
+		theme.fit(rideTimeButton, 15f, innerWidth * 0.32f);
 		theme.size(trackCaption, 12f);
 		theme.fit(trackNameLabel, 17f, innerWidth * 0.68f);
 		theme.fit(trackCodeLabel, 13f, innerWidth * 0.68f);

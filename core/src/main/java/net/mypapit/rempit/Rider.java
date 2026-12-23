@@ -424,6 +424,9 @@ public class Rider implements ITrackee {
 		modelMeshContext = null;
 	}
 
+	/** This rider's clothes. */
+	public RiderOutfit outfit = RiderOutfit.STOCK;
+
 	public Rider(Track track) {
 		this.track = track;
 
@@ -531,7 +534,10 @@ public class Rider implements ITrackee {
 			tmpMat.mul(scaleMat);
 			shader.setUniformMatrix("modelview", tmpMat);
 		}
+		// Outlaw rivals are drawn with the player's Rider but keep their own clothes.
+		(rival == null ? outfit : RiderOutfit.STOCK).apply(shader);
 		modelMeshContext.render(shader);
+		RiderOutfit.clear(shader);
 	}
 
 	private static int getDirectionNum(TrackDirection td) {
