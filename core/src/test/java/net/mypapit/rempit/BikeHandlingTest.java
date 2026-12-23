@@ -136,4 +136,17 @@ class BikeHandlingTest {
 		assertEquals(recovery, ticks);
 		assertEquals(Motorcycle.STUNT_NONE, ride.bike.state.stuntType);
 	}
+
+	@Test
+	void aPushMovesTheBikeWithoutTippingIt() {
+		Ride ride = new Ride(SPORT_250, 80), free = new Ride(SPORT_250, 80);
+		ride.bike.setPush(6, 0, 10);
+		for (int i = 0; i < 60; i++) {
+			ride.tick();
+			free.tick();
+		}
+		assertEquals(6, ride.bike.state.pos.val[Matrix4.M03] - free.bike.state.pos.val[Matrix4.M03], .01f);
+		assertEquals(free.bike.state.engineOutput - 10, ride.bike.state.engineOutput, .01f);
+		assertEquals(free.bike.state.leanAngle, ride.bike.state.leanAngle, .01f);
+	}
 }

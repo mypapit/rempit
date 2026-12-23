@@ -9,6 +9,7 @@
 - Added the two-player race: the host's track is sent to the other phone, both start on one countdown, and each sees the other's bike with a name tag, a minimap dot, the position and the gap in seconds. Afterwards both see the times and can go back to the lobby for another race.
 - Made the Outlaw police siren louder again, back at its first level.
 - The other bike has its own engine sound with Doppler shift, and its rider is thrown off in a crash.
+- Bikes that touch in a two-player race push each other gently aside and lose a little speed. Contact alone never causes a crash.
 - If one rider leaves or the connection is lost, the other can finish the race alone. The game says which of the two happened, and a lost connection no longer counts as a win.
 - The app now asks for nearby device permissions, or location on Android 12 and older, the first time you host or join.
 

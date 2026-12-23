@@ -19,7 +19,7 @@ import net.mypapit.rempit.track.CircuitPreset;
 /** Messages between the two phones: big-endian, one type byte first. */
 public final class Wire {
 	/** Raise this when a message, an enum below or bike handling changes. */
-	public static final int PROTOCOL = 2;
+	public static final int PROTOCOL = 3;
 	public static final int MAX_NAME = 16;
 
 	private static final byte HELLO = 1, SETUP = 2, RIDER = 3, PING = 4, PONG = 5, BYE = 6,

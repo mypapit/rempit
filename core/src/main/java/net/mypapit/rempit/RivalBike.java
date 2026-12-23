@@ -13,6 +13,7 @@ import com.badlogic.gdx.math.Vector3;
 
 import games.rednblack.miniaudio.MASound;
 import net.mypapit.rempit.audio.RempitAudioEngine;
+import net.mypapit.rempit.net.BikeContact;
 import net.mypapit.rempit.net.RaceCourse;
 import net.mypapit.rempit.net.RaceSession;
 import net.mypapit.rempit.net.RaceState;
@@ -35,12 +36,15 @@ final class RivalBike implements IMotorcycleInputMeters {
 	private float alpha = 1, stepTime;
 	private RempitAudioEngine audio;
 	private RivalVoice voice;
-	private MASound crash;
+	private MASound crash, scrape;
+	private final BikeContact contact;
+	private float now, untilScrape;
 
 	RivalBike(RaceSession race, Track track, RaceCourse course, Matrix4 start) {
 		this.race = race;
 		this.track = track;
 		motion = new RivalMotion(course);
+		contact = new BikeContact(course, race.isHost());
 		bike = new MainMotorcycle(track, this, race.peerBike());
 		rider = new Rider(track);
 		bike.rider = rider;
@@ -55,6 +59,7 @@ final class RivalBike implements IMotorcycleInputMeters {
 		audio = engine;
 		voice = new RivalVoice(engine, race.peerBike(), race.peerBike() == race.bike() ? .95f : 1f);
 		crash = engine.createWorldSound("data/crashSound.wav", false, 10f, 300f, 1f);
+		scrape = engine.createWorldSound("data/kneeDraggingSound.wav", false, 10f, 100f, 1f);
 	}
 
 	/** Fills in place, heading and distance from a bike position. */
@@ -70,6 +75,7 @@ final class RivalBike implements IMotorcycleInputMeters {
 
 	/** @param now race time in seconds */
 	void update(float now, float delta) {
+		this.now = now;
 		RaceState newest = race.peerState();
 		if (newest != null && newest != shown) {
 			shown = newest;
@@ -104,6 +110,26 @@ final class RivalBike implements IMotorcycleInputMeters {
 		}
 		stepTime = Math.min(stepTime + delta, .25f);
 		for (; stepTime >= STEP; stepTime -= STEP) rider.update(STEP);
+	}
+
+	/** Shoves the player's bike when it touches this one. Call before the player's bike moves. */
+	void push(Motorcycle player, RaceState own, float delta) {
+		RaceState s = motion.last();
+		boolean active = race.isStarted() && !race.isPeerGone() && !player.state.isStandBy && !player.state.isCrashed
+				&& !s.is(RaceState.CRASHED);
+		contact.update(own, motion, now - s.time / 1000f, active, delta);
+		player.setPush(contact.pushX, contact.pushZ, contact.drag);
+		untilScrape -= delta;
+		if (contact.depth < .15f || untilScrape > 0) return;
+		untilScrape = .6f;
+		float x = (own.x + motion.x) / 2, z = (own.z + motion.z) / 2;
+		player.fx.addSpark(.6f, x, .8f, z);
+		ConfigHelper.vibrate(30);
+		if (scrape == null) return;
+		scrape.stop();
+		scrape.setPosition(x, 1, z);
+		scrape.setVolume(.6f);
+		scrape.play();
 	}
 
 	private void throwRider() {
@@ -167,6 +193,7 @@ final class RivalBike implements IMotorcycleInputMeters {
 		if (voice == null) return;
 		voice.dispose();
 		audio.disposeSound(crash);
+		audio.disposeSound(scrape);
 	}
 
 	@Override

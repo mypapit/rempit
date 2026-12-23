@@ -333,6 +333,19 @@ public class Motorcycle implements ITrackee {
 	private final Vector3 currBikePosVec = new Vector3();
 	private final BulletRaceWorld.SweepHit sweepHit = new BulletRaceWorld.SweepHit();
 
+	private float pushX, pushZ, pushDrag;
+
+	/**
+	 * Another bike leans on this one, until the next call.
+	 * @param vx   sideways velocity in units per second, on top of the bike's own
+	 * @param drag speed lost per second
+	 */
+	void setPush(float vx, float vz, float drag) {
+		pushX = vx;
+		pushZ = vz;
+		pushDrag = drag;
+	}
+
 	private void updateBikePhysics(float delta) {
 		if (state.crashSfxCooldown > 0f) state.crashSfxCooldown = Math.max(0f, state.crashSfxCooldown - delta);
 		if (state.glancingSfxCooldown > 0f) state.glancingSfxCooldown = Math.max(0f, state.glancingSfxCooldown - delta);
@@ -404,6 +417,9 @@ public class Motorcycle implements ITrackee {
 			}
 		} else
 			state.engineOutput = 0;
+		boolean pushed = !state.isStandBy && !state.isCrashed;
+		if (pushed && state.engineOutput > engineOutputMin)
+			state.engineOutput = Math.max(engineOutputMin, state.engineOutput - pushDrag * delta);
 		updateStunts(delta, engineAndBrakeMeter, prevEngineOutput);
 		boolean isTheWheelIncreasingSpeed = engineAndBrakeMeter > 0 && state.engineOutput < engineOutputMax;
 		boolean isTheWheelDecreasingSpeed = engineAndBrakeMeter < 0 && state.engineOutput > engineOutputMin;
@@ -421,6 +437,8 @@ public class Motorcycle implements ITrackee {
 				traction * tmpVec.y + (1 - traction) * state.bikeVelo.y,
 				traction * tmpVec.z + (1 - traction) * state.bikeVelo.z);
 		state.pos.trn(tmpBikeVeloNew);
+		// Not part of the bike's velocity, or a push would also tip it over.
+		if (pushed) state.pos.trn(pushX * delta, 0, pushZ * delta);
 		float bikeVeloScalar = delta > 0 ? tmpBikeVeloNew.len() / delta : 0;
 
 		float directionFalse = 0;

@@ -711,7 +711,11 @@ public class MotomanGameScreen implements Screen {
 			scoreSubmitDialog.update(oDelta);
 		}
 
-		if (duel != null) updateNetClock(oDelta);
+		if (duel != null) {
+			updateNetClock(oDelta);
+			// Both bikes are where the last frame drew them.
+			if (framesShown > 0) rivalBike.push(motorcycle, ownRaceState(), oDelta);
+		}
 
 		if (gameUpdating && !captureFrozen) {
 			uiHelper.sampleTilt(oDelta);
@@ -885,12 +889,19 @@ public class MotomanGameScreen implements Screen {
 		else netTime += (clock - netTime) * .1f;
 	}
 
-	/** Exchanges positions and refreshes everything about the other rider. */
-	private void updateNetRace(float delta) {
+	/** Place and speed of the player's bike. */
+	private RaceState ownRaceState() {
 		int segment = (Integer) motorcycle.getLastTrackSegment().attributes.get("idx");
 		Motorcycle.UpdateState b = motorcycle.state;
 		RaceState own = RivalBike.stateAt(b.pos, duel.raceMs(), course, segment);
 		own.speed = b.isStandBy || b.isCrashed ? 0 : b.engineOutput;
+		return own;
+	}
+
+	/** Exchanges positions and refreshes everything about the other rider. */
+	private void updateNetRace(float delta) {
+		Motorcycle.UpdateState b = motorcycle.state;
+		RaceState own = ownRaceState();
 		own.lean = b.leanAngle;
 		own.pitch = b.stuntPitch;
 		own.stunt = b.stuntType;
