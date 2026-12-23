@@ -133,3 +133,13 @@ This needs two phones with Google Play services and the same build. Phones that 
 3. Leave the lobby open for a minute at 1, 5 and 10 metres and note the delay and worst figures.
 4. Turn off Bluetooth on one phone, walk out of range, take a call and press Home. The other phone should return to a clear message and allow another try.
 5. Deny the permissions, tap No on the code, and press Leave. Each should give a clear message and allow another try.
+
+Measured on two phones on 2026-12-23 (typical / worst one-way delay): 15 / 20 ms at 1 m, 32 / 50 ms at 5 m, 200 / 350 ms at 10 m. `RivalMotionTest` uses these figures.
+
+## Two-player race
+
+1. Tap Ready on both phones, then START RACE on the host. Both should load the same track and count down together.
+2. Ride side by side and compare the screens: the order and the gap should agree. The other bike should move smoothly at 1 to 5 metres.
+3. Crash, do a wheelie and a Superman, and watch the other phone.
+4. Finish on both. The times and the winner must be the same on both phones. Go back to the lobby and race again.
+5. During a race, open the menu, press Home for a few seconds and for longer than 5 seconds, and walk out of range. The other rider should be able to finish.

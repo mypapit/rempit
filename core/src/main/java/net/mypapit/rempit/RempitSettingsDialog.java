@@ -87,6 +87,7 @@ public class RempitSettingsDialog {
 		rideTimeButton = createOptionButton(new Runnable() {
 			@Override
 			public void run() {
+				if (ConfigHelper.isRideTimeFixed()) return;
 				RideTime next = ConfigHelper.getRideTime() == RideTime.DAY ? RideTime.NIGHT : RideTime.DAY;
 				ConfigHelper.setRideTime(next);
 				refreshLabels();

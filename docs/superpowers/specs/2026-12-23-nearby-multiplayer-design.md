@@ -104,15 +104,15 @@ Binary, big-endian, one type byte first. All go as Nearby `BYTES` payloads, whic
 | Ping / Pong | sender's clock, receiver's clock | several in the lobby, then once a second |
 | Go | start time on the host's clock | when both have loaded |
 | State | see below | 20 per second |
-| Finish | race time in ms | at the line, repeated until acknowledged |
+| Finish | race time in ms | at the line, sent once, as Nearby delivers reliably and in order |
 | Bye | reason | on leaving |
 
-State is about 24 bytes: race time in ms, x and z, heading, turn rate, lean, stunt pitch, speed, revs, distance along the course, stunt type and phase, and flags for throttle, crashed and finished. That is roughly 0.5 KB per second each way before Nearby's own overhead.
+State is 32 bytes: race time in ms, x and z, heading, lean, stunt pitch, speed, distance along the course, stunt type and phase, and flags for throttle, crashed and finished. That is roughly 0.6 KB per second each way before Nearby's own overhead.
 
 - **Version:** a different protocol version refuses the race and names the phone that needs updating. The protocol version must be raised whenever bike handling changes, because sending the track does not make the bikes equal.
 - **Clock:** the guest estimates the host's clock from the ping with the shortest round trip.
-- **Congestion:** Nearby delivers in order, so one late packet holds up those behind it. The sender skips a State while two are still unsent, so old positions never pile up.
-- **Prediction:** move the last State forward by speed, heading and turn rate, for at most 250 ms, then ease to a stop. Blend position errors out over about 150 ms. Snap when the error is over 15 units, or after a crash reset.
+- **Congestion:** Nearby delivers in order, so one late packet holds up those behind it. With four messages still unsent, the sender drops to four States a second, so old positions do not pile up.
+- **Prediction:** move the last State along the road at its speed, for up to 450 ms, then ease to a stop. Blend position errors out over about 150 ms. Snap when the error is over 80 units, or after a crash reset. The first draft used 250 ms, a straight or turning path and 15 units. That was changed after mypapit measured up to 350 ms at 10 metres, in which a superbike covers 70 units.
 - **Bad data:** wrong length, unknown type or non-finite numbers are dropped. Segment count and name length are limited.
 
 ## Parts
@@ -131,6 +131,12 @@ Nearby callbacks are handed to the game thread before they touch game state.
 - Without Google Play services, Multiplayer explains that it is unavailable. The rest of the game is unaffected.
 - Google collects Nearby usage data such as device model, country and app name. The Play Store data safety form must be reviewed, and the README's "plays fully offline" line reworded.
 - Licence: see `LICENSE-EXCEPTION.md`. Permission for the upstream Motoman code is pending. Do not release a build containing Nearby until it is granted.
+
+## Changes made while building stage 2
+
+- A race covers half the Time Attack distance (`CircuitPreset.createDuelGenerator`).
+- REMATCH became BACK TO LOBBY, where both riders tap Ready again. That also lets them change the track or bikes.
+- The rival is drawn with its own bike model, lean, wheelies and Superman already. Engine sound and a crashed rider's fall remain for stage 3.
 
 ## Testing
 

@@ -36,6 +36,8 @@ import net.mypapit.rempit.track.CircuitPreset;
 public class RempitMultiplayerDialog {
 	private static final float W = 580f;
 	private static final int MAX_FOUND = 4;
+	/** Milliseconds of delay from which the other bike visibly corrects itself. */
+	private static final int SLOW = 150;
 
 	private final RempitUiTheme theme;
 	private final RaceLobby lobby;
@@ -370,7 +372,7 @@ public class RempitMultiplayerDialog {
 		bikeSelector.setValue(lobby.bike().displayName.toUpperCase(Locale.US), "", RempitTitleMenu.colorFor(lobby.bike()));
 		selector(riders, bikeSelector, right, row, lobby.canChooseBike());
 		boolean both = lobby.isReady() && lobby.isPeerReady();
-		riders.add(label(both ? "Both ready! Racing comes in the next build." : "Both riders tap Ready", theme.menuMutedStyle, 13f, right, Align.center))
+		riders.add(label(!both ? "Both riders tap Ready" : host ? "Both ready!" : "Waiting for " + lobby.peerName() + " to start", theme.menuMutedStyle, 13f, right, Align.center))
 				.width(right).height(20f * u);
 
 		card.add(setup).width(left).padRight(pad * 2f).top();
@@ -379,7 +381,8 @@ public class RempitMultiplayerDialog {
 
 		Table bottom = new Table();
 		bottom.add(button("LEAVE", theme.buttonStyle, half(), this::back)).width(half()).height(46f * u).padRight(pad);
-		bottom.add(button(lobby.isReady() ? "NOT READY" : "READY", lobby.isReady() ? theme.buttonStyle : theme.primaryButtonStyle,
+		if (lobby.canStart()) bottom.add(button("START RACE", theme.primaryButtonStyle, half(), lobby::start)).width(half()).height(46f * u);
+		else bottom.add(button(lobby.isReady() ? "NOT READY" : "READY", lobby.isReady() ? theme.buttonStyle : theme.primaryButtonStyle,
 				half(), () -> lobby.setReady(!lobby.isReady()))).width(half()).height(46f * u);
 		card.add(bottom).colspan(2);
 		showDelay();
@@ -406,7 +409,8 @@ public class RempitMultiplayerDialog {
 	private void showDelay() {
 		ClockSync sync = lobby.sync();
 		delayLabel.setText(sync.count() < 10 ? "Measuring delay..."
-				: "Delay " + sync.delayMs() + " ms, worst " + sync.worstMs() + " ms");
+				: "Delay " + sync.delayMs() + " ms, worst " + sync.worstMs() + " ms"
+						+ (sync.worstMs() > SLOW ? "  MOVE CLOSER" : ""));
 		theme.fit(delayLabel, 14f, W * .6f * u);
 	}
 }

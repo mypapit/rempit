@@ -256,6 +256,10 @@ public class RempitTitleScreen implements Screen {
 	}
 
 
+	void openMultiplayer() {
+		multiplayerDialog.show();
+	}
+
 	public void openSettingsFromHarness() {
 		settingsDialog.show();
 	}

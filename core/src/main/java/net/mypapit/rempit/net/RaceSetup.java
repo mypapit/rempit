@@ -20,4 +20,15 @@ public final class RaceSetup {
 	public RideTime time = RideTime.DAY;
 	/** Both riders use the host's bike. */
 	public boolean sameBike = true;
+
+	RaceSetup copy() {
+		RaceSetup s = new RaceSetup();
+		s.revision = revision;
+		s.circuit = circuit;
+		s.seed = seed;
+		s.scenery = scenery;
+		s.time = time;
+		s.sameBike = sameBike;
+		return s;
+	}
 }

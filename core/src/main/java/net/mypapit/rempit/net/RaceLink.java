@@ -54,7 +54,11 @@ public interface RaceLink {
 
 	void confirm(boolean accept);
 
+	/** Messages arrive complete and in the order they were sent. */
 	void send(byte[] data);
+
+	/** Messages handed to {@link #send} that have not left this phone yet. */
+	int pending();
 
 	/** Drops the connection and stops hosting and searching. No listener call follows for it. */
 	void stop();

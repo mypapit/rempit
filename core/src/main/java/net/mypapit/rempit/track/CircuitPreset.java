@@ -66,6 +66,13 @@ public enum CircuitPreset {
 		return tg;
 	}
 
+	/** Two-player races: half the Time Attack route, about a minute or two of riding. */
+	public TrackGenerator createDuelGenerator(int seed) {
+		TrackGenerator tg = createGenerator(seed);
+		tg.trackLen *= 0.5f;
+		return tg;
+	}
+
 	/** Short generator for the title screen backdrop: same style, a fraction of the length. */
 	public TrackGenerator createPreviewGenerator(int seed) {
 		TrackGenerator tg = createGenerator(seed);

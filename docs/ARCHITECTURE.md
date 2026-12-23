@@ -41,6 +41,10 @@
 - `RaceLink` hides the radio from `:core`. `NearbyLink` in `:app` is the only class that uses Google's library, with the `P2P_POINT_TO_POINT` strategy and `BYTES` payloads. Its callbacks return to the game thread through `Gdx.app.postRunnable`.
 - `Wire` packs and checks every message. `ClockSync` matches the two phones' clocks from ping and pong times and reports the one-way delay. `RaceLobby` runs pairing and the lobby, and is updated from `MotomanGame.render`.
 - `RempitMultiplayerDialog` redraws when `RaceLobby.revision()` changes. The tests use `FakeLink`, which joins two lobbies in one process.
+- `RaceSession` is one race: it sends the track geometry, starts both phones on the host's clock, sends the own bike's state 20 times a second and compares the finish times. It outlives the connection, so a rider can finish alone.
+- `RivalMotion` turns delayed states into the rival's place now. It moves the last state along the road (`RaceCourse`) for up to 0.45 s, then eases to a stop, and spreads corrections over about 0.15 s. `RivalBike` draws the result with the rider's own bike model and poses.
+- In `MotomanGameScreen` the field `duel` is set for a two-player race. The race cannot be paused, so `menuOpen()` is not the same as `!gameUpdating`.
+- Raise `Wire.PROTOCOL` whenever a message, a shared enum or bike handling changes.
 - The design is in `docs/superpowers/specs/2026-12-23-nearby-multiplayer-design.md`.
 
 ### 8. Scenery rendering

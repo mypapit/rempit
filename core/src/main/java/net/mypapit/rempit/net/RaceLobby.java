@@ -45,6 +45,7 @@ public final class RaceLobby {
 	private BikeClass bike = BikeClass.SUPERBIKE_1000, peerBike = BikeClass.SUPERBIKE_1000;
 	private boolean ready, peerReady;
 	private long lastPing, lastHeard;
+	private RaceSession race;
 
 	public RaceLobby(RaceLink link, String app, LongSupplier clock) {
 		this.link = link;
@@ -108,6 +109,8 @@ public final class RaceLobby {
 	}
 
 	private void reset() {
+		if (race != null) race.peerGone();
+		race = null;
 		found.clear();
 		greeted = accepted = ready = peerReady = false;
 		peerName = digits = problem = "";
@@ -160,6 +163,34 @@ public final class RaceLobby {
 		sendRider();
 	}
 
+	public boolean canStart() {
+		return host && state == State.LOBBY && race == null && ready && peerReady;
+	}
+
+	/** Host only: opens a race. The other phone joins when it receives the track. */
+	public void start() {
+		if (canStart()) open(true, bike(), peerBike());
+	}
+
+	private void open(boolean asHost, BikeClass own, BikeClass other) {
+		race = new RaceSession(link, clock, sync, asHost, setup.copy(), name, peerName, own, other);
+		ready = peerReady = false;
+		revision++;
+	}
+
+	/** The race that is being loaded or ridden, or null. Lost connections end it here, but not for its screen. */
+	public RaceSession race() {
+		return race;
+	}
+
+	/** Back in the lobby after a race, still connected. */
+	public void endRace() {
+		if (race == null) return;
+		race = null;
+		revision++;
+		sendRider();
+	}
+
 	private void sendRider() {
 		link.send(Wire.rider(setup.revision, bike(), ready));
 	}
@@ -167,11 +198,16 @@ public final class RaceLobby {
 	public void update() {
 		if (state != State.LOBBY) return;
 		long now = clock.getAsLong();
-		if (now - lastHeard > SILENCE) {
-			fail("The other phone stopped answering. Keep Rempit open on both phones and stay close together.");
+		if (now - lastHeard > (race == null ? SILENCE : race.silenceLimit())) {
+			fail(peerName + "'s phone stopped answering. Keep Rempit open on both phones and stay close together.");
 			return;
 		}
-		if (now - lastPing >= PING_EVERY) {
+		if (race != null && race.isStuck()) {
+			link.send(Wire.bye());
+			fail(peerName + "'s phone did not load the track.");
+			return;
+		}
+		if (now - lastPing >= (race == null ? PING_EVERY : RaceSession.PING_EVERY)) {
 			lastPing = now;
 			link.send(Wire.ping(now));
 		}
@@ -293,6 +329,35 @@ public final class RaceLobby {
 		@Override
 		public void onBye() {
 			fail(peerName + " left.");
+		}
+
+		@Override
+		public void onTrack(BikeClass hostBike, BikeClass guestBike, float[] geometry) {
+			if (host || race != null || setup.revision == 0) return;
+			open(false, guestBike, hostBike);
+			race.receiveTrack(geometry);
+		}
+
+		@Override
+		public void onLoaded(int checksum) {
+			if (race == null || race.peerLoaded(checksum)) return;
+			link.send(Wire.bye());
+			fail("The two phones did not get the same track. Try again.");
+		}
+
+		@Override
+		public void onGo(long start) {
+			if (race != null) race.go(start);
+		}
+
+		@Override
+		public void onState(RaceState s) {
+			if (race != null) race.peerState(s);
+		}
+
+		@Override
+		public void onFinish(int raceMs) {
+			if (race != null) race.peerFinish(raceMs);
 		}
 	};
 

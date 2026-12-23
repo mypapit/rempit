@@ -8,12 +8,16 @@ package net.mypapit.rempit.net;
 
 import java.util.ArrayDeque;
 import java.util.Queue;
+import java.util.Random;
 
 /** Two phones in one test, with a delay, a dropout switch and different clocks. */
 final class FakeLink implements RaceLink {
 	static final class Air {
 		long time;
 		int delay = 20;
+		/** Extra delay for single messages. They still arrive in order. */
+		int jitter;
+		final Random random = new Random(7);
 		boolean silent;
 		final FakeLink a = new FakeLink(this, 0), b = new FakeLink(this, 5000);
 
@@ -43,6 +47,8 @@ final class FakeLink implements RaceLink {
 	Listener listener;
 	String unavailable, name;
 	boolean accepted, connected;
+	private long lastArrival;
+	int pending;
 
 	FakeLink(Air air, long skew) {
 		this.air = air;
@@ -103,7 +109,14 @@ final class FakeLink implements RaceLink {
 
 	@Override
 	public void send(byte[] data) {
-		if (connected && !air.silent) peer.inbox.add(new Packet(air.time + air.delay, data));
+		if (!connected || air.silent) return;
+		lastArrival = Math.max(lastArrival, air.time + air.delay + (air.jitter > 0 ? air.random.nextInt(air.jitter) : 0));
+		peer.inbox.add(new Packet(lastArrival, data));
+	}
+
+	@Override
+	public int pending() {
+		return pending;
 	}
 
 	@Override

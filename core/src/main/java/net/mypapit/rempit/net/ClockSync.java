@@ -16,8 +16,10 @@ public final class ClockSync {
 	private static final int WINDOW = 100;
 
 	private final int[] trips = new int[WINDOW];
-	private final long[] offsets = new long[WINDOW];
 	private int next, count;
+	/** The fastest round trip of the last minute, which has the least room for error. */
+	private long bestTrip = Long.MAX_VALUE, bestOffset, bestAt;
+	private static final long BEST_LASTS = 60000;
 
 	/**
 	 * @param t0 ping sent, own clock
@@ -29,7 +31,12 @@ public final class ClockSync {
 		long trip = (t3 - t0) - (t2 - t1);
 		if (trip < 0 || trip > 60000 || t2 < t1) return;
 		trips[next] = (int) trip;
-		offsets[next] = ((t1 - t0) + (t2 - t3)) / 2;
+		long offset = ((t1 - t0) + (t2 - t3)) / 2;
+		if (trip <= bestTrip || t3 - bestAt > BEST_LASTS) {
+			bestTrip = trip;
+			bestOffset = offset;
+			bestAt = t3;
+		}
 		next = (next + 1) % WINDOW;
 		if (count < WINDOW) count++;
 	}
@@ -38,11 +45,9 @@ public final class ClockSync {
 		return count;
 	}
 
-	/** Other clock minus own clock, from the fastest round trip, which has the least room for error. */
+	/** Other clock minus own clock, from the fastest round trip of the last minute. */
 	public long offset() {
-		int best = 0;
-		for (int i = 1; i < count; i++) if (trips[i] < trips[best]) best = i;
-		return count == 0 ? 0 : offsets[best];
+		return bestOffset;
 	}
 
 	/** Typical one-way delay: half the median round trip. */

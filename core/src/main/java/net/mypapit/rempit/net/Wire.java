@@ -19,11 +19,18 @@ import net.mypapit.rempit.track.CircuitPreset;
 /** Messages between the two phones: big-endian, one type byte first. */
 public final class Wire {
 	/** Raise this when a message, an enum below or bike handling changes. */
-	public static final int PROTOCOL = 1;
+	public static final int PROTOCOL = 2;
 	public static final int MAX_NAME = 16;
 
-	private static final byte HELLO = 1, SETUP = 2, RIDER = 3, PING = 4, PONG = 5, BYE = 6;
+	private static final byte HELLO = 1, SETUP = 2, RIDER = 3, PING = 4, PONG = 5, BYE = 6,
+			TRACK = 7, LOADED = 8, GO = 9, STATE = 10, FINISH = 11;
 	private static final int MAX_TEXT_BYTES = 64;
+	/** Numbers per road segment: x, y, left, right and angle for both ends. */
+	static final int SEGMENT_FLOATS = 10;
+	/** Keeps the track message inside the 32 KB that Nearby allows. */
+	static final int MAX_SEGMENTS = 800;
+	/** No circuit reaches this far from the start, in game units. */
+	private static final float FAR = 1e6f;
 
 	public interface Handler {
 		void onHello(int protocol, String app, String name);
@@ -37,6 +44,18 @@ public final class Wire {
 		void onPong(long t0, long t1, long t2);
 
 		void onBye();
+
+		/** @param geometry {@link #SEGMENT_FLOATS} numbers for each road segment */
+		void onTrack(BikeClass hostBike, BikeClass guestBike, float[] geometry);
+
+		void onLoaded(int checksum);
+
+		/** @param start when the race starts, on the host's clock */
+		void onGo(long start);
+
+		void onState(RaceState state);
+
+		void onFinish(int raceMs);
 	}
 
 	private Wire() {
@@ -72,6 +91,41 @@ public final class Wire {
 
 	public static byte[] bye() {
 		return new byte[] { BYE };
+	}
+
+	public static byte[] track(BikeClass hostBike, BikeClass guestBike, float[] geometry) {
+		ByteBuffer b = ByteBuffer.allocate(5 + geometry.length * 4).put(TRACK);
+		b.put((byte) hostBike.ordinal()).put((byte) guestBike.ordinal());
+		b.putShort((short) (geometry.length / SEGMENT_FLOATS));
+		for (float f : geometry) b.putFloat(f);
+		return b.array();
+	}
+
+	public static byte[] loaded(int checksum) {
+		return done(start(LOADED).putInt(checksum));
+	}
+
+	public static byte[] go(long start) {
+		return done(start(GO).putLong(start));
+	}
+
+	public static byte[] state(RaceState s) {
+		return done(start(STATE).putInt(s.time).putFloat(s.x).putFloat(s.z).putFloat(s.heading).putFloat(s.distance)
+				.putFloat(s.speed).putShort(angle(s.lean)).putShort(angle(s.pitch))
+				.put((byte) s.stunt).put((byte) s.phase).put((byte) s.flags));
+	}
+
+	public static byte[] finish(int raceMs) {
+		return done(start(FINISH).putInt(raceMs));
+	}
+
+	/** Same track, same number, on both phones. */
+	static int checksum(float[] geometry) {
+		return Arrays.hashCode(geometry);
+	}
+
+	private static short angle(float degrees) {
+		return (short) Math.round(Math.max(-180, Math.min(180, degrees)) * 100);
 	}
 
 	/** Passes one message to the handler. Returns false, without calling it, when the data is not valid. */
@@ -126,6 +180,55 @@ public final class Wire {
 				if (b.hasRemaining()) return false;
 				handler.onBye();
 				return true;
+			case TRACK: {
+				BikeClass hostBike = pick(BikeClass.values(), b.get()), guestBike = pick(BikeClass.values(), b.get());
+				int n = b.getShort();
+				if (hostBike == null || guestBike == null || n < 2 || n > MAX_SEGMENTS
+						|| b.remaining() != n * SEGMENT_FLOATS * 4) return false;
+				float[] geometry = new float[n * SEGMENT_FLOATS];
+				for (int i = 0; i < geometry.length; i++) {
+					geometry[i] = b.getFloat();
+					if (!within(geometry[i])) return false;
+				}
+				handler.onTrack(hostBike, guestBike, geometry);
+				return true;
+			}
+			case LOADED: {
+				int checksum = b.getInt();
+				if (b.hasRemaining()) return false;
+				handler.onLoaded(checksum);
+				return true;
+			}
+			case GO: {
+				long start = b.getLong();
+				if (b.hasRemaining()) return false;
+				handler.onGo(start);
+				return true;
+			}
+			case STATE: {
+				RaceState s = new RaceState();
+				s.time = b.getInt();
+				s.x = b.getFloat();
+				s.z = b.getFloat();
+				s.heading = b.getFloat();
+				s.distance = b.getFloat();
+				s.speed = b.getFloat();
+				s.lean = b.getShort() / 100f;
+				s.pitch = b.getShort() / 100f;
+				s.stunt = b.get();
+				s.phase = b.get();
+				s.flags = b.get();
+				if (b.hasRemaining() || !within(s.x) || !within(s.z) || !within(s.heading) || !within(s.distance)
+						|| !(s.speed >= 0 && s.speed < 1000)) return false;
+				handler.onState(s);
+				return true;
+			}
+			case FINISH: {
+				int raceMs = b.getInt();
+				if (b.hasRemaining() || raceMs < 0) return false;
+				handler.onFinish(raceMs);
+				return true;
+			}
 			default:
 				return false;
 			}
@@ -145,6 +248,11 @@ public final class Wire {
 		}
 		String name = out.toString().trim();
 		return name.isEmpty() ? "Rider" : name;
+	}
+
+	/** False for NaN and infinity too. */
+	private static boolean within(float f) {
+		return f > -FAR && f < FAR;
 	}
 
 	private static <T> T pick(T[] values, byte index) {

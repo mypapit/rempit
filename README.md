@@ -18,7 +18,7 @@ There are six circuit layouts: Classic Circuit, Highway Sprint, Touge Hairpins, 
 
 ### Multiplayer (in progress)
 
-Two phones close to each other can link through Google Nearby Connections, without internet. Tap Multiplayer, then one rider hosts and the other joins. Check that both screens show the same code. The host picks the circuit, track, scenery and time of day, and the lobby shows the measured delay between the phones. The race itself is not built yet. Multiplayer needs Google Play services, Bluetooth and Wi-Fi. Both phones need the same game version.
+Two phones close to each other can link through Google Nearby Connections, without internet. Tap Multiplayer, then one rider hosts and the other joins. Check that both screens show the same code. The host picks the circuit, track, scenery and time of day, and the lobby shows the measured delay between the phones. When both riders are ready, the host starts the race. Both ride the same track over half the Time Attack distance, and the lower time wins. Crashes cost time but do not end the race, and the menu does not stop it. Bikes do not collide with each other yet. Stay within about 5 metres: with a slower link the other bike visibly corrects itself. Multiplayer needs Google Play services, Bluetooth and Wi-Fi. Both phones need the same game version.
 
 ### Bikes
 

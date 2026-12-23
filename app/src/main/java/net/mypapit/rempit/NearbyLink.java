@@ -8,6 +8,8 @@ package net.mypapit.rempit;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import android.Manifest;
 import android.app.Activity;
@@ -56,6 +58,8 @@ final class NearbyLink implements RaceLink {
 	private boolean hosting;
 	private int permissionAttempt = -1;
 	private boolean started;
+	/** Payloads on their way out. Changed on the main thread, counted from the game thread. */
+	private final Set<Long> outgoing = ConcurrentHashMap.newKeySet();
 
 	NearbyLink(Activity activity) {
 		this.activity = activity;
@@ -210,6 +214,7 @@ final class NearbyLink implements RaceLink {
 
 			@Override
 			public void onPayloadTransferUpdate(String id, PayloadTransferUpdate update) {
+				if (update.getStatus() != PayloadTransferUpdate.Status.IN_PROGRESS) outgoing.remove(update.getPayloadId());
 			}
 		};
 	}
@@ -228,8 +233,16 @@ final class NearbyLink implements RaceLink {
 	public void send(byte[] data) {
 		// No attempt check: a goodbye is sent just before stop, which runs after it on the main thread.
 		activity.runOnUiThread(() -> {
-			if (peer != null) client().sendPayload(peer, Payload.fromBytes(data));
+			if (peer == null) return;
+			Payload payload = Payload.fromBytes(data);
+			outgoing.add(payload.getId());
+			client().sendPayload(peer, payload).addOnFailureListener(e -> outgoing.remove(payload.getId()));
 		});
+	}
+
+	@Override
+	public int pending() {
+		return outgoing.size();
 	}
 
 	@Override
@@ -245,6 +258,7 @@ final class NearbyLink implements RaceLink {
 		if (!started) return;
 		started = false;
 		peer = peerName = null;
+		outgoing.clear();
 		client().stopAdvertising();
 		client().stopDiscovery();
 		client().stopAllEndpoints();
