@@ -2,6 +2,18 @@
 
 ## Unreleased — 21 December 2026
 
+### Multiplayer (in progress)
+
+- Added a Multiplayer screen that links two nearby phones with Google Nearby Connections. One rider hosts, the other joins, and both confirm a matching code.
+- Added a race lobby with circuit, scenery, track, time of day and bike choices, Ready buttons and the measured delay between the phones.
+- Added the two-player race: the host's track is sent to the other phone, both start on one countdown, and each sees the other's bike with a name tag, a minimap dot, the position and the gap in seconds. Afterwards both see the times and can go back to the lobby for another race.
+- Made the Outlaw police siren louder again, back at its first level.
+- The other bike has its own engine sound with Doppler shift, and its rider is thrown off in a crash.
+- Bikes that touch in a two-player race push each other gently aside and lose a little speed. Contact alone never causes a crash.
+- Both phones show the clothes each rider picked. When the two shirts look alike, the guest rides in a red shirt, or a white one if the host wears red or orange.
+- If one rider leaves or the connection is lost, the other can finish the race alone. The game says which of the two happened, and a lost connection no longer counts as a win.
+- The app now asks for nearby device permissions, or location on Android 12 and older, the first time you host or join.
+
 ### Menus
 
 - Enlarged menu text on phones. Sizes now follow the screen instead of a fixed pixel count, so 1080p and 1440p phones no longer shrink the labels. The smallest menu text is 12 units on a 360-unit-high screen, up from about 6 on a 1080p phone.

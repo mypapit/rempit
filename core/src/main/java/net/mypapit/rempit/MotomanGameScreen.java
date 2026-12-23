@@ -39,6 +39,9 @@ import com.badlogic.gdx.utils.Scaling;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import net.mypapit.rempit.ConfigHelper.RideTime;
 import net.mypapit.rempit.RempitUiTheme.SpringState;
+import net.mypapit.rempit.net.RaceCourse;
+import net.mypapit.rempit.net.RaceSession;
+import net.mypapit.rempit.net.RaceState;
 import net.mypapit.rempit.physics.BulletRaceWorld;
 import net.mypapit.rempit.track.TrackData;
 import net.mypapit.rempit.track.TrackDirection;
@@ -225,6 +228,22 @@ public class MotomanGameScreen implements Screen {
 	private static final float GHOST_ALPHA = 0.38f;
 	/** Time Attack: seconds added to the clock for every crash. */
 	private static final float TIME_ATTACK_CRASH_PENALTY = 3f;
+	/** Two-player race; null otherwise. */
+	private final RaceSession duel;
+	private RaceCourse course;
+	private RivalBike rivalBike;
+	private NetRaceHud netHud;
+	private Label rivalTag;
+	private Image rivalDot;
+	/** Race time in seconds, following the shared clock without its millisecond steps. */
+	private float netTime;
+	private float gapAge;
+	private boolean ahead, peerFinishShown, peerGoneShown;
+	/** The menu of a two-player race does not stop the race. */
+	private boolean netMenu;
+	private int framesShown;
+	/** Riders start this far left and right of the middle. */
+	private static final float START_LANE = 5f;
 	private boolean captureFrozen = false;
 	private boolean wasResumed = false;
 	private boolean gameUpdating = true;
@@ -246,6 +265,15 @@ public class MotomanGameScreen implements Screen {
 	}
 
 	public MotomanGameScreen(final MotomanGame game, TrackData trackData, boolean baselineRun, boolean bulletVerifyRun, boolean stuntVerifyRun, boolean visualVerifyRun, boolean audioVerifyRun) {
+		this(game, trackData, null, baselineRun, bulletVerifyRun, stuntVerifyRun, visualVerifyRun, audioVerifyRun);
+	}
+
+	public MotomanGameScreen(MotomanGame game, RaceSession duel) {
+		this(game, duel.track(), duel, false, false, false, false, false);
+	}
+
+	private MotomanGameScreen(final MotomanGame game, TrackData trackData, RaceSession duel, boolean baselineRun, boolean bulletVerifyRun, boolean stuntVerifyRun, boolean visualVerifyRun, boolean audioVerifyRun) {
+		this.duel = duel;
 		this.game = game;
 		this.raceMode = game.getLastRaceMode();
 		this.raceCircuit = game.getLastRaceCircuit();
@@ -272,7 +300,7 @@ public class MotomanGameScreen implements Screen {
 		float factor = game.getLastRaceBike().scoreMultiplier;
 		scoreSuffix = factor < 1 ? "  ·  " + factor + "x" : "";
 		personalBestText = personalBestMs > 0 ? "PB  " + RempitLeaderboardStore.formatTime(personalBestMs) : "TIME ATTACK";
-		hints = anyHarness ? null : new RideHints(rideControls);
+		hints = anyHarness || duel != null ? null : new RideHints(rideControls);
 		strengthLabel = new Label("RIDER", uiTheme.accentStyle);
 		strengthLabel.setAlignment(Align.left);
 		ui.addActor(strengthLabel);
@@ -307,11 +335,8 @@ public class MotomanGameScreen implements Screen {
 			@Override
 			public void clicked(InputEvent event, float x, float y) {
 				game.getAudioEngine().playUiClick();
-				if (gameUpdating) {
-					gamePause();
-				} else {
-					gameResume();
-				}
+				if (menuOpen()) gameResume();
+				else gamePause();
 			}
 		});
 		ui.addActor(pauseHudButton);
@@ -444,7 +469,8 @@ public class MotomanGameScreen implements Screen {
 			@Override
 			public void clicked(InputEvent event, float x, float y) {
 				game.getAudioEngine().playUiClick();
-				game.returnToTitle();
+				if (duel != null) game.leaveNetRace();
+				else game.returnToTitle();
 			}
 		});
 		pauseOverlay.add(pauseCard);
@@ -461,7 +487,7 @@ public class MotomanGameScreen implements Screen {
 				new Runnable() {
 					@Override
 					public void run() {
-						if (!gameUpdating) pauseCard.setVisible(true);
+						if (menuOpen()) pauseCard.setVisible(true);
 					}
 				});
 		settingsDialog.setOnClickSound(new Runnable() {
@@ -477,19 +503,19 @@ public class MotomanGameScreen implements Screen {
 
 		skyBox = new SkyBox();
 		track = new Track(trackData, ConfigHelper.getTrackDecorationQuota());
-		outlaw = raceMode == ConfigHelper.GameMode.OUTLAW
+		outlaw = raceMode == ConfigHelper.GameMode.OUTLAW && duel == null
 				? new OutlawRace(trackData.trackSegments, Track.getTrackScaleFactor(), game.getLastRaceBike()) : null;
 		patrolKit = outlaw == null ? null : new PatrolKit();
 		rivalSfx = outlaw == null ? null : new RivalSFX(game.getAudioEngine());
 		bulletWorld = new BulletRaceWorld(track);
 		rider = new Rider(track);
 		rider.setBulletWorld(bulletWorld);
-		rider.outfit = ConfigHelper.getRiderOutfit();
+		rider.outfit = duel != null ? duel.outfit() : ConfigHelper.getRiderOutfit();
 		motorcycle = new MainMotorcycle(track, motorcycleInputMeters, game.getLastRaceBike());
 		motorcycle.setBulletWorld(bulletWorld);
 		motorcycle.rider = rider;
 		rider.motorcycle = motorcycle;
-		motorcycle.showMarks = outlaw == null;
+		motorcycle.showMarks = outlaw == null && duel == null;
 		motorcycle.sfx.initAudio(game.getAudioEngine());
 		tile = new Tile();
 		backgroundObjs = new BackgroundObjs();
@@ -500,6 +526,13 @@ public class MotomanGameScreen implements Screen {
 		motorcycle.fx.init(camera);
 
 		motorcycle.state.pos.set(track.getStartSpawnPosition());
+		if (duel != null) {
+			float lane = duel.isHost() ? -START_LANE : START_LANE;
+			motorcycle.state.pos.translate(lane, 0, 0);
+			course = new RaceCourse(trackData.trackSegments, Track.getTrackScaleFactor());
+			rivalBike = new RivalBike(duel, track, course, track.getStartSpawnPosition().translate(-lane, 0, 0));
+			rivalBike.initAudio(game.getAudioEngine());
+		}
 		motorcycle.rider.setStrength(1);
 
 		trackMapImg = new Image(new TextureRegionDrawable(new TextureRegion(track.getTrackMap())));
@@ -512,6 +545,12 @@ public class MotomanGameScreen implements Screen {
 				dot.setTouchable(Touchable.disabled);
 				ui.addActor(dot);
 			}
+		}
+		if (duel != null) {
+			rivalDot = new Image(new TextureRegionDrawable(new TextureRegion(texTrackLoc)));
+			rivalDot.setColor(Color.CYAN);
+			rivalDot.setTouchable(Touchable.disabled);
+			ui.addActor(rivalDot);
 		}
 		ui.addActor(trackLocImg);
 		for (Actor actor : new Actor[]{trackLocImg, trackMapImg, trackPercentageLabel, timeDisplayLabel,
@@ -526,6 +565,19 @@ public class MotomanGameScreen implements Screen {
 				ui.addActor(tag);
 			}
 			modeLabel.setText("OUTLAW");
+		}
+		if (duel != null) {
+			rivalTag = new Label(duel.peerName(), toast);
+			rivalTag.setAlignment(Align.center);
+			rivalTag.setColor(Color.CYAN);
+			rivalTag.setTouchable(Touchable.disabled);
+			rivalTag.setVisible(false);
+			ui.addActor(rivalTag);
+			netHud = new NetRaceHud(uiTheme, duel, game);
+			netHud.addCountdown(ui);
+			netHud.addResult(ui);
+			titleButton.setText("Leave Race");
+			pauseOverlay.setTouchable(Touchable.enabled);
 		}
 		ui.addActor(pauseOverlay);
 		settingsDialog.addToStage(ui);
@@ -575,6 +627,7 @@ public class MotomanGameScreen implements Screen {
 		skyBox.dispose();
 		if (patrolKit != null) patrolKit.dispose();
 		if (rivalSfx != null) rivalSfx.dispose();
+		if (rivalBike != null) rivalBike.dispose();
 		bulletWorld.dispose();
 		track.dispose();
 		motorcycle.dispose();
@@ -627,10 +680,10 @@ public class MotomanGameScreen implements Screen {
 				}
 			} else if (settingsDialog.isOpen()) {
 				settingsDialog.hide();
-			} else if (gameUpdating) {
-				gamePause();
-			} else {
+			} else if (menuOpen()) {
 				gameResume();
+			} else if (netHud == null || !netHud.isResultOpen()) {
+				gamePause();
 			}
 		}
 
@@ -651,12 +704,18 @@ public class MotomanGameScreen implements Screen {
 			audioVerifyHarness.runOnceIfNeeded(motorcycle, backgroundObjs, game.getAudioEngine(), camera, bgMusic);
 		}
 
-		if (!gameUpdating) {
+		if (menuOpen()) {
 			float ps = pauseSpring.step(1f, oDelta);
 			pauseCard.setOrigin(Align.center);
 			pauseCard.setScale(ps);
 			settingsDialog.update(oDelta);
 			scoreSubmitDialog.update(oDelta);
+		}
+
+		if (duel != null) {
+			updateNetClock(oDelta);
+			// Both bikes are where the last frame drew them.
+			if (framesShown > 0) rivalBike.push(motorcycle, ownRaceState(), oDelta);
 		}
 
 		if (gameUpdating && !captureFrozen) {
@@ -729,12 +788,17 @@ public class MotomanGameScreen implements Screen {
 		}
 		game.getAudioEngine().updateListener(camera);
 		backgroundObjs.updateAudio(camera, gameUpdating);
+		float speed = motorcycle.state.isStandBy ? 0f : motorcycle.state.engineOutput;
+		tmpVec.set(0, 0, speed).rot(motorcycle.state.pos);
 		if (outlaw != null) {
 			// The player's bike is drawn between fixed steps, so place the rivals at the same instant.
 			outlaw.present(deltaBudget);
-			float speed = motorcycle.state.isStandBy ? 0f : motorcycle.state.engineOutput;
-			tmpVec.set(0, 0, speed).rot(motorcycle.state.pos);
 			rivalSfx.update(outlaw, camera.position, tmpVec.x, tmpVec.z, oDelta, gameUpdating && !captureFrozen);
+		}
+		if (duel != null) {
+			updateNetRace(oDelta);
+			tmpVec.set(0, 0, speed).rot(motorcycle.state.pos);
+			rivalBike.updateSound(camera.position, tmpVec.x, tmpVec.z, oDelta);
 		}
 		track.props.advance(gameUpdating && !captureFrozen ? oDelta : 0);
 
@@ -774,6 +838,7 @@ public class MotomanGameScreen implements Screen {
 		rider.render(standardShader, camera);
 		motorcycle.render(standardShader, camera);
 		if (outlaw != null) renderRivals();
+		if (duel != null) renderNetRival();
 		renderGhost();
 		standardShader.setUniformi("uEmissiveMode", 0);
 		standardShader.setUniformi("isNoLightEffect", 1);
@@ -796,6 +861,11 @@ public class MotomanGameScreen implements Screen {
 				placeMapDot(rivalDots[i]);
 			}
 		}
+		if (duel != null) {
+			rivalDot.setVisible(rivalBike.isVisible());
+			track.getTrackMapLoc(rivalBike.x(), rivalBike.z(), tmpVec);
+			placeMapDot(rivalDot);
+		}
 		if (!motorcycle.state.isCrashed) motorcycleTrackFinishedPercentage = (int) Math.round(track.getTrackeeTrackPercentage(motorcycle) * 100);
 		if (lastPercentage != motorcycleTrackFinishedPercentage) {
 			lastPercentage = motorcycleTrackFinishedPercentage;
@@ -805,6 +875,99 @@ public class MotomanGameScreen implements Screen {
 		riderStrengthSlider.setValue(motorcycle.rider.getStrength());
 		updateStuntHud(oDelta);
 		ui.draw();
+		// By now everything needed for the race has been drawn once and will not stall it.
+		if (duel != null && ++framesShown == 3) duel.loaded();
+	}
+
+	private boolean menuOpen() {
+		return !gameUpdating || netMenu;
+	}
+
+	private void updateNetClock(float delta) {
+		float clock = duel.raceMs() / 1000f;
+		netTime += delta;
+		if (Math.abs(clock - netTime) > .1f) netTime = clock;
+		else netTime += (clock - netTime) * .1f;
+	}
+
+	/** Place and speed of the player's bike. */
+	private RaceState ownRaceState() {
+		int segment = (Integer) motorcycle.getLastTrackSegment().attributes.get("idx");
+		Motorcycle.UpdateState b = motorcycle.state;
+		RaceState own = RivalBike.stateAt(b.pos, duel.raceMs(), course, segment);
+		own.speed = b.isStandBy || b.isCrashed ? 0 : b.engineOutput;
+		return own;
+	}
+
+	/** Exchanges positions and refreshes everything about the other rider. */
+	private void updateNetRace(float delta) {
+		Motorcycle.UpdateState b = motorcycle.state;
+		RaceState own = ownRaceState();
+		own.lean = b.leanAngle;
+		own.pitch = b.stuntPitch;
+		own.stunt = b.stuntType;
+		own.phase = b.stuntPhase;
+		own.flags = (motorcycle.getEngineAndBrakeMeter() > 0 ? RaceState.THROTTLE : 0)
+				| (b.isCrashed ? RaceState.CRASHED : 0) | (duel.finishMs() >= 0 ? RaceState.FINISHED : 0);
+		duel.report(own);
+		rivalBike.update(netTime, delta);
+		netHud.update(netTime);
+
+		if (duel.peerFinishMs() >= 0 && !peerFinishShown && duel.finishMs() < 0) {
+			netEvent(duel.peerName() + " finished  " + RempitLeaderboardStore.formatTime(duel.peerFinishMs()));
+			peerFinishShown = true;
+		}
+		if (duel.isPeerGone() && !peerGoneShown && duel.result() != RaceSession.Result.LOST) {
+			if (duel.finishMs() < 0) netEvent(duel.hasPeerLeft() ? duel.peerName() + " left the race" : "Lost connection to " + duel.peerName());
+			peerGoneShown = true;
+		}
+		gapAge += delta;
+		if (gapAge < .25f) return;
+		gapAge = 0;
+		if (!duel.isStarted() || duel.isPeerGone()) {
+			scoreLabel.setText(!duel.isPeerGone() ? "READY"
+					: duel.peerFinishMs() < 0 ? duel.hasPeerLeft() ? "1ST" : "SOLO"
+					: duel.result() == RaceSession.Result.WON ? "1ST" : "2ND");
+			modeLabel.setText("VS " + duel.peerName());
+		} else {
+			float gap = own.distance - rivalBike.distance();
+			boolean open = duel.finishMs() < 0 && duel.peerFinishMs() < 0;
+			if (open) ahead = gap >= 0;
+			else ahead = duel.finishMs() >= 0 && (duel.peerFinishMs() < 0 || duel.finishMs() <= duel.peerFinishMs());
+			scoreLabel.setText(ahead ? "1ST  /  2" : "2ND  /  2");
+			// The time the one behind needs to reach the other's place. A slow or fallen bike has no useful figure.
+			float chaser = Math.max(40, ahead ? rivalBike.speed() : own.speed);
+			float seconds = Math.min(99.9f, Math.abs(gap) / chaser);
+			modeLabel.setText(open ? tenths(seconds) + " s " + (ahead ? "AHEAD" : "BEHIND") : "VS " + duel.peerName());
+		}
+		fitScore();
+	}
+
+	private static String tenths(float seconds) {
+		int t = Math.round(seconds * 10);
+		return t / 10 + "." + t % 10;
+	}
+
+	private void netEvent(String text) {
+		motorcycle.stuntEventText = text;
+		motorcycle.stuntEventTime = 2.5f;
+	}
+
+	private void renderNetRival() {
+		rivalTag.setVisible(false);
+		if (!rivalBike.isVisible()) return;
+		float x = rivalBike.x(), z = rivalBike.z(), distance = camera.position.dst(x, 2, z);
+		if (distance > 420 || !camera.frustum.sphereInFrustum(x, 2, z, 5)) return;
+		rivalBike.render(standardShader, camera);
+		if (distance > 300 || distance < 8 || menuOpen()) return;
+		camera.project(tmpVec.set(x, 6, z));
+		if (tmpVec.z < 0 || tmpVec.z > 1 || tmpVec.y > ui.getHeight() * .79f) return;
+		float h = ui.getHeight() * .056f;
+		// setFontScale is absolute, so measure the font at its unscaled size.
+		rivalTag.setFontScale(h * .72f * uiTheme.font.getScaleY() / uiTheme.font.getLineHeight());
+		float w = rivalTag.getPrefWidth() + h * .6f;
+		rivalTag.setBounds(tmpVec.x - w / 2, tmpVec.y, w, h);
+		rivalTag.setVisible(true);
 	}
 
 	/** Centres a dot on the minimap position in tmpVec. */
@@ -862,6 +1025,8 @@ public class MotomanGameScreen implements Screen {
 				scoreLabel.setText(POSITIONS[outlaw.place] + "  /  4");
 				fitScore();
 			}
+		} else if (duel != null) {
+			// updateNetRace shows the position here.
 		} else if (raceMode == ConfigHelper.GameMode.TIME) {
 			scoreLabel.setText(personalBestText);
 		} else if (marks != lastMarks) {
@@ -876,14 +1041,14 @@ public class MotomanGameScreen implements Screen {
 		float rpmIn = motorcycle.state.isStandBy || motorcycle.state.isCrashed ? 0f : motorcycle.getEngineOutputPercentage();
 		tachBar.setState(MotorcycleSFX.gearFor(rpmIn), MotorcycleSFX.revFractionFor(rpmIn));
 		comboMeter.setState(motorcycle.combo);
-		modeLabel.setVisible(outlaw != null || comboMeter.isVisible() && !comboMeter.isShowing());
+		modeLabel.setVisible(outlaw != null || duel != null || comboMeter.isVisible() && !comboMeter.isShowing());
 		boolean active = motorcycle.state.stuntType != Motorcycle.STUNT_NONE;
 		boolean superman = active ? motorcycle.state.stuntType == Motorcycle.STUNT_SUPERMAN : motorcycle.isSupermanSpeed();
 		if (superman != lastStuntSupermanMode) {
 			lastStuntSupermanMode = superman;
 			stuntButton.setStyle(superman ? stuntSupermanStyle : stuntWheelieStyle);
 		}
-		boolean ready = gameUpdating && !active && !motorcycle.state.isCrashed && !motorcycle.state.isStandBy
+		boolean ready = !menuOpen() && !active && !motorcycle.state.isCrashed && !motorcycle.state.isStandBy
 				&& motorcycle.rider.state.attached
 				&& strength >= (superman ? StuntTuning.supermanMinStrength : StuntTuning.wheelieMinStrength)
 				&& Math.abs(motorcycle.state.leanAngle) <= (superman ? StuntTuning.supermanMaxLean : StuntTuning.wheelieMaxLean)
@@ -925,14 +1090,18 @@ public class MotomanGameScreen implements Screen {
 	}
 
 	private void gamePause() {
-		if (!gameUpdating) return;
-		gameUpdating = false;
+		if (menuOpen()) return;
 		releaseControls();
-		motorcycle.sfx.gamePause();
-		bgMusic.gamePause();
+		if (duel != null) {
+			netMenu = true;
+		} else {
+			gameUpdating = false;
+			motorcycle.sfx.gamePause();
+			bgMusic.gamePause();
+		}
 		pauseOverlay.setVisible(true);
 		pauseCard.setVisible(true);
-		pauseTitleLabel.setText("PAUSED\n" + raceMode.displayName + "  /  " + raceCircuit.displayName
+		pauseTitleLabel.setText((duel != null ? "THE RACE GOES ON\nVS " + duel.peerName() : "PAUSED\n" + raceMode.displayName) + "  /  " + raceCircuit.displayName
 				+ "\n" + motorcycle.getBikeClass().displayName + "  /  " + RempitSeedCodes.name(game.getLastRaceSeed()));
 		pauseTitleLabel.setAlignment(Align.center);
 		settingsDialog.hide();
@@ -946,17 +1115,20 @@ public class MotomanGameScreen implements Screen {
 	}
 
 	private void gameResume() {
-		if (gameUpdating) return;
+		if (!menuOpen()) return;
+		netMenu = false;
 		releaseControls();
 		if (hints != null) hints.reload();
 		uiHelper.setCalibration(ConfigHelper.usesTilt(rideControls) ? ConfigHelper.tilt() : TiltCalibration.DEFAULT);
 		layoutRide(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
-		gameUpdating = true;
-		deltaBudget = 0;
 		settingsDialog.hide();
 		resetMotionBlurData();
-		motorcycle.sfx.gameResume();
-		bgMusic.gameResume();
+		if (!gameUpdating) {
+			gameUpdating = true;
+			deltaBudget = 0;
+			motorcycle.sfx.gameResume();
+			bgMusic.gameResume();
+		}
 		pauseOverlay.setVisible(false);
 	}
 
@@ -1097,6 +1269,12 @@ public class MotomanGameScreen implements Screen {
 			if (outlaw != null) outlaw.finish();
 			motorcycleFinished = true;
 			raceClockRunning = false;
+			if (duel != null) {
+				// The line was crossed at the end of this fixed step, not at the end of the frame.
+				duel.finish(duel.raceMs() - Math.round(deltaBudget * 1000));
+				gameTimeUsed = duel.finishMs() / 1000f;
+				netEvent("FINISH!");
+			}
 			if (ghostRecorder.isRecording()) {
 				net.mypapit.rempit.ghost.GhostTrack run = ghostRecorder.finish(Math.round(gameTimeUsed * 1000f));
 				if (net.mypapit.rempit.ghost.GhostRecorder.isBetter(run, savedGhost)) {
@@ -1110,6 +1288,10 @@ public class MotomanGameScreen implements Screen {
 			}
 			motorcycleFinishedTimeRemaining = 2;
 			motorcycle.standBy();
+		}
+		if (duel != null && motorcycleFinished) {
+			if (motorcycleFinishedTimeRemaining <= 0 && !netMenu) netHud.showResult();
+			return;
 		}
 		if (motorcycleFinished && motorcycleFinishedTimeRemaining <= 0) {
 			motorcycleFinished = false;
@@ -1136,11 +1318,12 @@ public class MotomanGameScreen implements Screen {
 			!motorcycleFinished &&
 			motorcycle.state.isStandBy) {
 			motorcycleStandBy = true;
-			motorcycleStandByTimeRemaining = 2;
+			motorcycleStandByTimeRemaining = duel != null && !raceClockRunning ? 0 : 2;
 		}
 		if (!motorcycleFinished &&
 			motorcycleStandBy &&
-			motorcycleStandByTimeRemaining <= 0) {
+			motorcycleStandByTimeRemaining <= 0 &&
+			(duel == null || duel.isStarted())) {
 			motorcycleStandBy = false;
 			motorcycle.go();
 			if (!raceClockRunning && !gameFinished) {
@@ -1157,7 +1340,7 @@ public class MotomanGameScreen implements Screen {
 		if (!motorcycleFinished &&
 			!motorcycleStandBy &&
 			!motorcycleCrashed) {
-			if (outlaw == null) gameTimeUsed += delta;
+			if (outlaw == null && duel == null) gameTimeUsed += delta;
 		}
 		if (raceClockRunning) {
 			raceSteps++;
@@ -1165,6 +1348,8 @@ public class MotomanGameScreen implements Screen {
 			if (outlaw != null) {
 				gameTimeUsed = raceClock;
 				stepRivals(delta);
+			} else if (duel != null) {
+				gameTimeUsed = Math.max(0, duel.raceMs() / 1000f);
 			} else {
 				ghostRecorder.update(raceClock, motorcycle.applyBodyTransform(ghostBodyTmp));
 			}
@@ -1280,7 +1465,7 @@ public class MotomanGameScreen implements Screen {
 		pauseCard.add(pauseTitleLabel).padBottom(pad).row();
 		pauseCard.add(resumeButton).width(menuBtnW).height(menuBtnH).padBottom(pad).row();
 		pauseCard.add(pauseSettingsButton).width(menuBtnW).height(menuBtnH).padBottom(pad).row();
-		pauseCard.add(restartButton).width(menuBtnW).height(menuBtnH).padBottom(pad).row();
+		if (duel == null) pauseCard.add(restartButton).width(menuBtnW).height(menuBtnH).padBottom(pad).row();
 		if (raceMode == ConfigHelper.GameMode.STUNTS) {
 			pauseCard.add(saveScoreButton).width(menuBtnW).height(menuBtnH).padBottom(pad).row();
 		}
@@ -1294,17 +1479,25 @@ public class MotomanGameScreen implements Screen {
 
 		settingsDialog.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
 		scoreSubmitDialog.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
+		if (netHud != null) {
+			netHud.resize(width, height, safeLeft, safeTop, safeRight, safeBottom, u);
+			if (netHud.isResultOpen()) netHud.showResult();
+		}
 		postProcessor.resize(width, height);
 	}
 
 	@Override
 	public void pause() {
 		gamePause();
+		if (duel == null) return;
+		motorcycle.sfx.gamePause();
+		rivalBike.mute();
 	}
 
 	@Override
 	public void resume() {
 		wasResumed = true;
+		if (duel != null) motorcycle.sfx.gameResume();
 		resetMotionBlurData();
 		track.resume();
 		((TextureRegionDrawable) trackMapImg.getDrawable())

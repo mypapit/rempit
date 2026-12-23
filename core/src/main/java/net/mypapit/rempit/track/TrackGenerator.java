@@ -451,10 +451,17 @@ public class TrackGenerator {
 		finalSeg.r2 = rLen;
 		finalSeg.w2 = ang;
 
-		TrackSegment prevTS = null;
 		for (TrackSegment ts : tss) {
 			ts.attributes.remove(turnAngleContextKey);
 			ts.attributes.remove(SAFE_TURN_KEY);
+		}
+		return link(tss);
+	}
+
+	/** Makes a track from segments that already have their geometry, such as one sent by another phone. */
+	public TrackData link(List<TrackSegment> tss) {
+		TrackSegment prevTS = null;
+		for (TrackSegment ts : tss) {
 			ts.attributes.put("lines", getLinesByPathAndAll(ts));
 			ts.prev = prevTS;
 			if (prevTS != null) prevTS.next = ts;

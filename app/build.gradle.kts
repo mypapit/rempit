@@ -127,6 +127,7 @@ val miniaudioVersion = libs.versions.gdxMiniaudio.get()
 dependencies {
     implementation(project(":core"))
     implementation(libs.gdx.backend.android)
+    implementation(libs.play.services.nearby)
 
     natives("com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-arm64-v8a")
     natives("com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-armeabi-v7a")

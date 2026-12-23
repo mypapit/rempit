@@ -11,6 +11,10 @@ import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.physics.bullet.Bullet;
 import net.mypapit.rempit.audio.PlatformAudioHook;
 import net.mypapit.rempit.audio.RempitAudioEngine;
+import net.mypapit.rempit.net.RaceLink;
+import net.mypapit.rempit.net.RaceLobby;
+import net.mypapit.rempit.net.RaceSession;
+import net.mypapit.rempit.net.RaceSetup;
 import net.mypapit.rempit.track.CircuitPreset;
 import net.mypapit.rempit.track.TrackGenerator;
 
@@ -18,6 +22,9 @@ public class MotomanGame extends Game {
 	private static boolean bulletInitialized = false;
 
 	private final RempitAudioEngine audioEngine;
+	private RaceLobby lobby;
+	/** The two-player race on the loading or race screen, or null. */
+	private RaceSession netRace;
 	private final boolean startInBaselineMode;
 	private final boolean startInBulletVerifyMode;
 	private int genTrackSegmentsSeed = ConfigHelper.DEFAULT_TRACK_SEED;
@@ -69,6 +76,45 @@ public class MotomanGame extends Game {
 		this.rideTimeOverride = rideTimeOverride;
 		this.vfxPresetOverride = vfxPresetOverride;
 		this.bikeClassOverride = bikeClassOverride;
+	}
+
+	/** Call before the game starts. Without a link, Multiplayer says that it is not available. */
+	public void setRaceLink(RaceLink link, String appVersion) {
+		lobby = new RaceLobby(link, appVersion, RaceLink::now);
+	}
+
+	/** Kept here, not on the title screen, so the connection outlives a screen change. Null without a link. */
+	public RaceLobby getLobby() {
+		return lobby;
+	}
+
+	/** Opens the loading screen for a race that the lobby has just started or joined. */
+	private void startNetRace(RaceSession session) {
+		netRace = session;
+		RaceSetup setup = session.setup();
+		lastRaceBike = session.bike();
+		lastRaceSeed = setup.seed;
+		lastRaceCircuit = setup.circuit;
+		lastRaceScenery = setup.scenery;
+		lastRaceMode = ConfigHelper.GameMode.OUTLAW;
+		ConfigHelper.setRaceRideTime(setup.time);
+		Screen prev = getScreen();
+		setScreen(null);
+		if (prev != null) prev.dispose();
+		setScreen(new MotomanLoadingScreen(this, session));
+	}
+
+	/** Leaves a two-player race. Still connected riders return to the lobby, others see what went wrong. */
+	public void returnToLobby() {
+		lobby.endRace();
+		returnToTitle();
+		((RempitTitleScreen) getScreen()).openMultiplayer();
+	}
+
+	/** Quits a two-player race and drops the connection. */
+	public void leaveNetRace() {
+		lobby.leave();
+		returnToTitle();
 	}
 
 	public RempitAudioEngine getAudioEngine() {
@@ -226,11 +272,20 @@ public class MotomanGame extends Game {
 		if (prev != null) {
 			prev.dispose();
 		}
+		netRace = null;
+		ConfigHelper.setRaceRideTime(null);
 		setScreen(new RempitTitleScreen(this, false, showLeaderboard, highlightRank));
 	}
 
 	@Override
 	public void render() {
+		if (lobby != null) {
+			lobby.update();
+			RaceSession next = lobby.race();
+			if (next != null && netRace == null) startNetRace(next);
+			// Without an opponent there is no race to start.
+			if (netRace != null && netRace.isPeerGone() && !netRace.isStarted()) returnToLobby();
+		}
 		super.render();
 
 		Screen screen0 = getScreen();
@@ -245,7 +300,7 @@ public class MotomanGame extends Game {
 			MotomanLoadingScreen screen = (MotomanLoadingScreen) screen0;
 			if (screen.isLoadingDone()) {
 				setScreen(null);
-				MotomanGameScreen gameScreen = screen.getGameScreen();
+				MotomanGameScreen gameScreen = screen.takeGameScreen();
 				screen.dispose();
 				setScreen(gameScreen);
 			}

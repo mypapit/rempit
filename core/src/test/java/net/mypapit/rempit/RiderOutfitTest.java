@@ -1,6 +1,7 @@
 package net.mypapit.rempit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import net.mypapit.rempit.RiderOutfit.Dye;
@@ -40,5 +41,18 @@ class RiderOutfitTest {
 	void packedNumbersDoNotChange() {
 		assertEquals(0x1110, RiderOutfit.STOCK.pack());
 		assertEquals(0x1712, RiderOutfit.STOCK.with(Garment.SHIRT, Dye.RED).with(Garment.HELMET, Dye.BLUE).pack());
+	}
+
+	@Test
+	void twoRidersNeverWearShirtsThatLookAlike() {
+		for (Dye mine : Dye.values()) {
+			for (Dye theirs : Dye.values()) {
+				RiderOutfit own = RiderOutfit.STOCK.with(Garment.SHIRT, mine).with(Garment.HELMET, Dye.PINK);
+				RiderOutfit result = own.apartFrom(RiderOutfit.STOCK.with(Garment.SHIRT, theirs));
+				assertFalse(result.get(Garment.SHIRT).looksLike(theirs), mine + " " + theirs);
+				assertEquals(own, result.with(Garment.SHIRT, mine));
+				if (!mine.looksLike(theirs)) assertEquals(own, result);
+			}
+		}
 	}
 }

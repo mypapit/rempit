@@ -39,7 +39,20 @@
 ### 6. Native Libraries (`CopyAndroidNativesTask`)
 - `app/build.gradle.kts` resolves the libGDX, FreeType, Bullet and `gdx-miniaudio` native JARs into a `natives` configuration. `CopyAndroidNativesTask` (`@InputFiles`, `@OutputDirectory`, injected `FileSystemOperations` and `ArchiveOperations`) extracts the `.so` binaries, and `variant.sources.jniLibs?.addGeneratedSourceDirectory(...)` wires them into the build so it stays compatible with the Gradle 9.6.0 Configuration Cache.
 
-### 7. Scenery rendering
+### 7. Multiplayer link (`net.mypapit.rempit.net`, `NearbyLink`)
+- `RaceLink` hides the radio from `:core`. `NearbyLink` in `:app` is the only class that uses Google's library, with the `P2P_POINT_TO_POINT` strategy and `BYTES` payloads. Its callbacks return to the game thread through `Gdx.app.postRunnable`.
+- `Wire` packs and checks every message. `ClockSync` matches the two phones' clocks from ping and pong times and reports the one-way delay. `RaceLobby` runs pairing and the lobby, and is updated from `MotomanGame.render`.
+- `RempitMultiplayerDialog` redraws when `RaceLobby.revision()` changes. The tests use `FakeLink`, which joins two lobbies in one process.
+- `RaceSession` is one race: it sends the track geometry, starts both phones on the host's clock, sends the own bike's state 20 times a second and compares the finish times. It outlives the connection, so a rider can finish alone.
+- `RivalMotion` turns delayed states into the rival's place now. It moves the last state along the road (`RaceCourse`) for up to 0.45 s, then eases to a stop, and spreads corrections over about 0.15 s. `RivalBike` draws the result with the rider's own bike model and poses. A crashed bike slides at the speed measured between its last two states; the thrown rider is simulated locally, so the two phones show slightly different falls.
+- `RivalVoice` is the engine of one other bike. Outlaw's `RivalSFX` uses three of them, a two-player race one.
+- `BikeContact` is the push between touching bikes. Each phone pushes only its own bike, never towards a rail it is already close to. The push weakens when the last message is older than 0.15 s and ends at 0.35 s. `Motorcycle.setPush` applies it outside the bike's velocity, so it cannot tip the bike over.
+- In `MotomanGameScreen` the field `duel` is set for a two-player race. The race cannot be paused, so `menuOpen()` is not the same as `!gameUpdating`.
+- The rider message carries each rider's `RiderOutfit`. When a race opens, both phones apply `RiderOutfit.apartFrom` to the guest, so they agree without another message. `RaceSession.outfit()` and `peerOutfit()` are what the race shows.
+- Raise `Wire.PROTOCOL` whenever a message, a shared enum or bike handling changes.
+- The design is in `docs/superpowers/specs/2026-12-23-nearby-multiplayer-design.md`.
+
+### 8. Scenery rendering
 
 Each `Track` owns a `TrackProps` clock and a lazily built `SceneryLayout`. The layout uses the existing track seed and segment geometry, never the track generator's random stream. Placement tests cover the width at both ends of every road segment, the five extra segments at each end and multiple points along each viaduct. No prop is registered with Bullet.
 

@@ -20,6 +20,7 @@ import com.badlogic.gdx.scenes.scene2d.Stage;
 import com.badlogic.gdx.scenes.scene2d.ui.Label;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
+import net.mypapit.rempit.net.RaceSession;
 import net.mypapit.rempit.track.TrackData;
 import net.mypapit.rempit.track.TrackGenerator;
 
@@ -51,7 +52,7 @@ public class MotomanLoadingScreen implements Screen {
 	private final TrackGenerator trackGenerator;
 	private final Future<TrackData> trackGenerationResult;
 	private MotomanGameScreen gameScreen = null;
-	private boolean gameScreenCreating = false;
+	private boolean gameScreenCreating = false, disposed = false;
 
 	public MotomanLoadingScreen(MotomanGame game, TrackGenerator trackGenerator, boolean baselineRun) {
 		this(game, trackGenerator, baselineRun, false);
@@ -61,6 +62,7 @@ public class MotomanLoadingScreen implements Screen {
 		this(game, trackGenerator, baselineRun, bulletVerifyRun, false, false);
 	}
 
+	private final RaceSession session;
 	private final boolean stuntVerifyRun;
 	private final boolean visualVerifyRun;
 	private final boolean audioVerifyRun;
@@ -70,7 +72,17 @@ public class MotomanLoadingScreen implements Screen {
 	}
 
 	public MotomanLoadingScreen(MotomanGame game, TrackGenerator trackGenerator, boolean baselineRun, boolean bulletVerifyRun, boolean stuntVerifyRun, boolean visualVerifyRun, boolean audioVerifyRun) {
+		this(game, trackGenerator, null, baselineRun, bulletVerifyRun, stuntVerifyRun, visualVerifyRun, audioVerifyRun);
+	}
+
+	/** Two-player race. The host generates the track, the guest already has it. */
+	public MotomanLoadingScreen(MotomanGame game, RaceSession session) {
+		this(game, session.setup().circuit.createDuelGenerator(session.setup().seed), session, false, false, false, false, false);
+	}
+
+	private MotomanLoadingScreen(MotomanGame game, TrackGenerator trackGenerator, RaceSession session, boolean baselineRun, boolean bulletVerifyRun, boolean stuntVerifyRun, boolean visualVerifyRun, boolean audioVerifyRun) {
 		this.game = game;
+		this.session = session;
 		this.stuntVerifyRun = stuntVerifyRun;
 		this.visualVerifyRun = visualVerifyRun;
 		this.audioVerifyRun = audioVerifyRun;
@@ -85,6 +97,7 @@ public class MotomanLoadingScreen implements Screen {
 		this.trackGenerationResult = genTrackSegmentsES.submit(new Callable<TrackData>() {
 			@Override
 			public TrackData call() {
+				if (session != null && session.track() != null) return session.track();
 				return MotomanLoadingScreen.this.trackGenerator.generate();
 			}
 		});
@@ -94,8 +107,11 @@ public class MotomanLoadingScreen implements Screen {
 		return gameScreen != null;
 	}
 
-	public MotomanGameScreen getGameScreen() {
-		return gameScreen;
+	/** Hands over the finished race screen. One that nobody took is disposed with this screen. */
+	public MotomanGameScreen takeGameScreen() {
+		MotomanGameScreen taken = gameScreen;
+		gameScreen = null;
+		return taken;
 	}
 
 	@Override
@@ -109,9 +125,15 @@ public class MotomanLoadingScreen implements Screen {
 				throw new IllegalStateException(ex);
 			}
 
+			if (session != null) session.provideTrack(td);
 			Gdx.app.postRunnable(new Runnable() {
 				@Override
 				public void run() {
+					if (disposed) return;
+					if (session != null) {
+						gameScreen = new MotomanGameScreen(game, session);
+						return;
+					}
 					gameScreen = new MotomanGameScreen(game, td, baselineRun, bulletVerifyRun, stuntVerifyRun, visualVerifyRun, audioVerifyRun);
 				}
 			});
@@ -121,7 +143,9 @@ public class MotomanLoadingScreen implements Screen {
 		Gdx.gl20.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
 
 		int loadingProgress = (int) Math.round(trackGenerator.getGenerationProgress() * 100);
-		loadingLabel.setText("Rempit! Loading... " + loadingProgress + "%");
+		// The guest receives a finished track, so there is no progress to show.
+		boolean guest = session != null && !session.isHost();
+		loadingLabel.setText(guest ? "Rempit! Loading..." : "Rempit! Loading... " + loadingProgress + "%");
 		ui.draw();
 	}
 
@@ -150,6 +174,8 @@ public class MotomanLoadingScreen implements Screen {
 
 	@Override
 	public void dispose() {
+		disposed = true;
+		if (gameScreen != null) gameScreen.dispose();
 		ui.dispose();
 	}
 }

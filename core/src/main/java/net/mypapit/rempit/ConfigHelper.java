@@ -356,7 +356,19 @@ public class ConfigHelper {
 		p.flush();
 	}
 
+	/** Set during a two-player race, which uses the host's choice without changing the saved one. */
+	private static RideTime raceRideTime;
+
+	static void setRaceRideTime(RideTime rideTime) {
+		raceRideTime = rideTime;
+	}
+
+	static boolean isRideTimeFixed() {
+		return raceRideTime != null;
+	}
+
 	public static RideTime getRideTime() {
+		if (raceRideTime != null) return raceRideTime;
 		String saved = prefs().getString(KEY_RIDE_TIME, RideTime.DAY.name());
 		try {
 			return RideTime.valueOf(saved);

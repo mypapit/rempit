@@ -48,6 +48,26 @@ public final class RiderOutfit {
 			this.displayName = displayName;
 			this.color = new Color(r, g, b, 1f);
 		}
+
+		/** Hard to tell apart on another rider at some distance, by day or at night. */
+		boolean looksLike(Dye other) {
+			return this == other || alike(this, other) || alike(other, this);
+		}
+
+		private static boolean alike(Dye a, Dye b) {
+			switch (a) {
+			case WHITE:
+				return b == CYAN || b == BLUE;
+			case CYAN:
+				return b == BLUE;
+			case BLUE:
+				return b == PURPLE;
+			case ORANGE:
+				return b == YELLOW || b == RED;
+			default:
+				return false;
+			}
+		}
 	}
 
 	private static final int BITS = 4;
@@ -91,6 +111,16 @@ public final class RiderOutfit {
 	public RiderOutfit with(Garment garment, Dye dye) {
 		int shift = garment.ordinal() * BITS;
 		return new RiderOutfit(packed & ~(MASK << shift) | dye.ordinal() << shift);
+	}
+
+	/**
+	 * These clothes, or the same with another shirt when the two shirts are hard to tell apart.
+	 * The shirt is what shows most from behind.
+	 */
+	public RiderOutfit apartFrom(RiderOutfit other) {
+		Dye theirs = other.get(Garment.SHIRT);
+		if (!get(Garment.SHIRT).looksLike(theirs)) return this;
+		return with(Garment.SHIRT, Dye.RED.looksLike(theirs) ? Dye.WHITE : Dye.RED);
 	}
 
 	/** Colours the rider drawn next. Call {@link #clear} afterwards: every model shares the shader. */

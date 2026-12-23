@@ -58,6 +58,7 @@ public class RempitTitleScreen implements Screen {
 	private final RempitSettingsDialog settingsDialog;
 	private final RempitSeedDialog seedDialog;
 	private final RempitTitleMenu titleMenu;
+	private final RempitMultiplayerDialog multiplayerDialog;
 	private final RempitLeaderboardDialog leaderboardDialog;
 	private final SpringState entranceSpring = new SpringState();
 	private final boolean visualVerify;
@@ -130,6 +131,11 @@ public class RempitTitleScreen implements Screen {
 			}
 
 			@Override
+			public void onMultiplayer() {
+				multiplayerDialog.show();
+			}
+
+			@Override
 			public void onHighscores() {
 				leaderboardDialog.show(-1);
 			}
@@ -195,6 +201,7 @@ public class RempitTitleScreen implements Screen {
 			public void run() {
 				titleMenu.refresh();
 				rebuildTitleTrack(getPreviewSeed());
+				multiplayerDialog.trackCodeChanged();
 			}
 		});
 		seedDialog.setOnClickSound(new Runnable() {
@@ -204,6 +211,20 @@ public class RempitTitleScreen implements Screen {
 			}
 		});
 		seedDialog.addToStage(stage);
+
+		multiplayerDialog = new RempitMultiplayerDialog(theme, game.getLobby(), new Runnable() {
+			@Override
+			public void run() {
+				seedDialog.show();
+			}
+		});
+		multiplayerDialog.setOnClickSound(new Runnable() {
+			@Override
+			public void run() {
+				game.getAudioEngine().playUiClick();
+			}
+		});
+		multiplayerDialog.addToStage(stage);
 
 		leaderboardDialog = new RempitLeaderboardDialog(theme);
 		leaderboardDialog.setOnClickSound(new Runnable() {
@@ -250,6 +271,10 @@ public class RempitTitleScreen implements Screen {
 	}
 
 
+	void openMultiplayer() {
+		multiplayerDialog.show();
+	}
+
 	public void openSettingsFromHarness() {
 		settingsDialog.show();
 	}
@@ -284,6 +309,8 @@ public class RempitTitleScreen implements Screen {
 				clothesDialog.hide();
 			} else if (seedDialog.isOpen()) {
 				seedDialog.hide();
+			} else if (multiplayerDialog.isOpen()) {
+				multiplayerDialog.back();
 			} else if (settingsDialog.isOpen()) {
 				settingsDialog.hide();
 			} else {
@@ -300,6 +327,7 @@ public class RempitTitleScreen implements Screen {
 		clothesDialog.update(delta);
 		settingsDialog.update(delta);
 		seedDialog.update(delta);
+		multiplayerDialog.update();
 		leaderboardDialog.update(delta);
 
 		clothesDialog.renderPreview(MotomanGameScreen.getStandardShader(), delta);
@@ -467,6 +495,7 @@ public class RempitTitleScreen implements Screen {
 		clothesDialog.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
 		settingsDialog.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
 		seedDialog.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
+		multiplayerDialog.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
 		leaderboardDialog.resize(width, height, safeLeft, safeTop, safeRight, safeBottom);
 	}
 
