@@ -22,7 +22,9 @@ import net.mypapit.rempit.track.TrackSegment;
 public final class RaceSession {
 	public enum Result {
 		/** Still riding, or waiting for the other rider's time. */
-		OPEN, WON, LOST, DRAW
+		OPEN, WON, LOST, DRAW,
+		/** Finished, but the connection was lost before the other rider's time arrived. */
+		UNKNOWN
 	}
 
 	/** From both phones ready to the start. Leaves time for a slow message before 3-2-1. */
@@ -31,7 +33,7 @@ public final class RaceSession {
 	/** With this many messages stuck, states slow down so that the link does not fall further behind. */
 	static final int MAX_PENDING = 4, BLOCKED_EVERY = 250;
 	static final int SILENCE = 5000, LOAD_SILENCE = 45000;
-	private static final long UNKNOWN = Long.MIN_VALUE;
+	private static final long NEVER = Long.MIN_VALUE;
 
 	private final RaceLink link;
 	private final LongSupplier clock;
@@ -43,8 +45,8 @@ public final class RaceSession {
 
 	private TrackData track;
 	private int checksum;
-	private boolean loaded, peerLoaded, peerGone;
-	private long startAt = UNKNOWN, loadedAt, lastState = UNKNOWN;
+	private boolean loaded, peerLoaded, peerGone, peerLeft;
+	private long startAt = NEVER, loadedAt, lastState = NEVER;
 	private int ownMs = -1, peerMs = -1;
 	private RaceState peer;
 
@@ -121,18 +123,18 @@ public final class RaceSession {
 	}
 
 	private void startWhenReady() {
-		if (!host || !loaded || !peerLoaded || startAt != UNKNOWN || peerGone) return;
+		if (!host || !loaded || !peerLoaded || startAt != NEVER || peerGone) return;
 		startAt = clock.getAsLong() + COUNTDOWN;
 		link.send(Wire.go(startAt));
 	}
 
 	void go(long hostStart) {
-		if (!host && startAt == UNKNOWN) startAt = hostStart - sync.offset();
+		if (!host && startAt == NEVER) startAt = hostStart - sync.offset();
 	}
 
 	/** True once both phones know when the race starts. */
 	public boolean isScheduled() {
-		return startAt != UNKNOWN;
+		return startAt != NEVER;
 	}
 
 	public boolean isStarted() {
@@ -141,7 +143,7 @@ public final class RaceSession {
 
 	/** Milliseconds since the start; negative during the countdown. */
 	public int raceMs() {
-		return startAt == UNKNOWN ? -COUNTDOWN : (int) (clock.getAsLong() - startAt);
+		return startAt == NEVER ? -COUNTDOWN : (int) (clock.getAsLong() - startAt);
 	}
 
 	/** Sends the own bike's state when the next one is due. The caller may reuse the object. */
@@ -149,9 +151,9 @@ public final class RaceSession {
 		if (peerGone || !isScheduled()) return;
 		long now = clock.getAsLong();
 		int wait = link.pending() < MAX_PENDING ? STATE_EVERY : BLOCKED_EVERY;
-		if (lastState != UNKNOWN && now - lastState < wait) return;
+		if (lastState != NEVER && now - lastState < wait) return;
 		// Keeps 20 a second when frames do not divide evenly into 50 ms.
-		lastState = lastState == UNKNOWN || now - lastState > 2 * STATE_EVERY ? now : lastState + STATE_EVERY;
+		lastState = lastState == NEVER || now - lastState > 2 * STATE_EVERY ? now : lastState + STATE_EVERY;
 		link.send(Wire.state(own));
 	}
 
@@ -178,9 +180,18 @@ public final class RaceSession {
 		peerGone = true;
 	}
 
+	void peerLeft() {
+		peerGone = peerLeft = true;
+	}
+
 	/** The other rider left or the connection was lost. */
 	public boolean isPeerGone() {
 		return peerGone;
+	}
+
+	/** The other rider chose to leave, so this is not a lost connection. */
+	public boolean hasPeerLeft() {
+		return peerLeft;
 	}
 
 	/** True when a loaded phone has waited too long for the other one. */
@@ -203,7 +214,7 @@ public final class RaceSession {
 
 	public Result result() {
 		if (ownMs < 0) return Result.OPEN;
-		if (peerMs < 0) return peerGone ? Result.WON : Result.OPEN;
+		if (peerMs < 0) return peerLeft ? Result.WON : peerGone ? Result.UNKNOWN : Result.OPEN;
 		return ownMs < peerMs ? Result.WON : ownMs > peerMs ? Result.LOST : Result.DRAW;
 	}
 

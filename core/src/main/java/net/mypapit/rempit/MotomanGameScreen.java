@@ -530,6 +530,7 @@ public class MotomanGameScreen implements Screen {
 			motorcycle.state.pos.translate(lane, 0, 0);
 			course = new RaceCourse(trackData.trackSegments, Track.getTrackScaleFactor());
 			rivalBike = new RivalBike(duel, track, course, track.getStartSpawnPosition().translate(-lane, 0, 0));
+			rivalBike.initAudio(game.getAudioEngine());
 		}
 		motorcycle.rider.setStrength(1);
 
@@ -782,14 +783,18 @@ public class MotomanGameScreen implements Screen {
 		}
 		game.getAudioEngine().updateListener(camera);
 		backgroundObjs.updateAudio(camera, gameUpdating);
+		float speed = motorcycle.state.isStandBy ? 0f : motorcycle.state.engineOutput;
+		tmpVec.set(0, 0, speed).rot(motorcycle.state.pos);
 		if (outlaw != null) {
 			// The player's bike is drawn between fixed steps, so place the rivals at the same instant.
 			outlaw.present(deltaBudget);
-			float speed = motorcycle.state.isStandBy ? 0f : motorcycle.state.engineOutput;
-			tmpVec.set(0, 0, speed).rot(motorcycle.state.pos);
 			rivalSfx.update(outlaw, camera.position, tmpVec.x, tmpVec.z, oDelta, gameUpdating && !captureFrozen);
 		}
-		if (duel != null) updateNetRace(oDelta);
+		if (duel != null) {
+			updateNetRace(oDelta);
+			tmpVec.set(0, 0, speed).rot(motorcycle.state.pos);
+			rivalBike.updateSound(camera.position, tmpVec.x, tmpVec.z, oDelta);
+		}
 		track.props.advance(gameUpdating && !captureFrozen ? oDelta : 0);
 
 		postProcessor.beginScene();
@@ -901,14 +906,16 @@ public class MotomanGameScreen implements Screen {
 			peerFinishShown = true;
 		}
 		if (duel.isPeerGone() && !peerGoneShown && duel.result() != RaceSession.Result.LOST) {
-			if (duel.finishMs() < 0) netEvent(duel.peerName() + " left the race");
+			if (duel.finishMs() < 0) netEvent(duel.hasPeerLeft() ? duel.peerName() + " left the race" : "Lost connection to " + duel.peerName());
 			peerGoneShown = true;
 		}
 		gapAge += delta;
 		if (gapAge < .25f) return;
 		gapAge = 0;
 		if (!duel.isStarted() || duel.isPeerGone()) {
-			scoreLabel.setText(!duel.isPeerGone() ? "READY" : duel.peerFinishMs() < 0 || duel.result() == RaceSession.Result.WON ? "1ST" : "2ND");
+			scoreLabel.setText(!duel.isPeerGone() ? "READY"
+					: duel.peerFinishMs() < 0 ? duel.hasPeerLeft() ? "1ST" : "SOLO"
+					: duel.result() == RaceSession.Result.WON ? "1ST" : "2ND");
 			modeLabel.setText("VS " + duel.peerName());
 		} else {
 			float gap = own.distance - rivalBike.distance();
@@ -1470,7 +1477,9 @@ public class MotomanGameScreen implements Screen {
 	@Override
 	public void pause() {
 		gamePause();
-		if (duel != null) motorcycle.sfx.gamePause();
+		if (duel == null) return;
+		motorcycle.sfx.gamePause();
+		rivalBike.mute();
 	}
 
 	@Override

@@ -20,12 +20,16 @@ public final class RivalMotion {
 	private static final float BLEND = .15f;
 	/** Errors larger than this are a jump, not a wrong guess. */
 	private static final float SNAP = 80;
+	/** Faster than any bike, so not a slide. */
+	private static final float MAX_SLIDE = 250;
 
 	private final RaceCourse course;
 	private RaceState last;
 	private float drawnAt;
 	private float errorX, errorZ, errorHeading;
 	private float guessX, guessZ, guessHeading, guessDistance;
+	/** Speed of a fallen bike, in units per second. */
+	private float slideX, slideZ;
 
 	/** Where to draw the bike. The heading is in degrees. */
 	public float x, z, heading, lean, pitch, speed, distance;
@@ -38,6 +42,8 @@ public final class RivalMotion {
 	public void add(RaceState s) {
 		if (last != null && s.time <= last.time) return;
 		boolean first = last == null, recovered = !first && last.is(RaceState.CRASHED) && !s.is(RaceState.CRASHED);
+		slideX = slideZ = 0;
+		if (!first && s.is(RaceState.CRASHED)) measureSlide(last, s);
 		last = s;
 		// Compared at the moment of the last drawing, or the bike's own movement would count as an error.
 		guess(drawnAt);
@@ -49,6 +55,15 @@ public final class RivalMotion {
 			lean = s.lean;
 			pitch = s.pitch;
 		}
+	}
+
+	/** Fallen bikes report no speed, and they slide in any direction. */
+	private void measureSlide(RaceState from, RaceState to) {
+		float seconds = (to.time - from.time) / 1000f;
+		float vx = (to.x - from.x) / seconds, vz = (to.z - from.z) / seconds;
+		if (vx * vx + vz * vz > MAX_SLIDE * MAX_SLIDE) return;
+		slideX = vx;
+		slideZ = vz;
 	}
 
 	/** @param now race time in seconds */
@@ -80,11 +95,17 @@ public final class RivalMotion {
 		guessZ = last.z;
 		guessHeading = last.heading;
 		guessDistance = last.distance;
-		// A crashed bike slides to a stop within a few messages, in no useful direction.
-		if (last.is(RaceState.CRASHED) || last.speed == 0) return;
 		// Slightly negative when the clocks disagree: then step back instead of jumping ahead.
 		float age = Math.max(-.2f, now - last.time / 1000f);
 		if (age > TRUST) age = TRUST + EASE * (1 - (float) Math.exp((TRUST - age) / EASE));
+		if (last.is(RaceState.CRASHED)) {
+			// It loses about two thirds of its speed every second.
+			float slid = 1 - (float) Math.exp(-age);
+			guessX += slideX * slid;
+			guessZ += slideZ * slid;
+			return;
+		}
+		if (last.speed == 0) return;
 
 		float side = course.side(last.distance, last.x, last.z);
 		course.at(last.distance, side);

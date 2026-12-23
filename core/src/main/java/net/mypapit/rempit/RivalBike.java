@@ -9,7 +9,10 @@ package net.mypapit.rempit;
 import com.badlogic.gdx.graphics.Camera;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.math.Vector3;
 
+import games.rednblack.miniaudio.MASound;
+import net.mypapit.rempit.audio.RempitAudioEngine;
 import net.mypapit.rempit.net.RaceCourse;
 import net.mypapit.rempit.net.RaceSession;
 import net.mypapit.rempit.net.RaceState;
@@ -18,6 +21,8 @@ import net.mypapit.rempit.net.RivalMotion;
 /** The other phone's bike and rider. It has no physics of its own: messages say where it is. */
 final class RivalBike implements IMotorcycleInputMeters {
 	private static final float FADE = 1.5f;
+	/** A thrown rider moves by a fixed distance per step, as in the game's own physics. */
+	private static final float STEP = 1 / 60f;
 
 	private final RaceSession race;
 	private final Track track;
@@ -25,7 +30,10 @@ final class RivalBike implements IMotorcycleInputMeters {
 	private final Motorcycle bike;
 	private final Rider rider;
 	private RaceState shown;
-	private float alpha = 1;
+	private float alpha = 1, stepTime;
+	private RempitAudioEngine audio;
+	private RivalVoice voice;
+	private MASound crash;
 
 	RivalBike(RaceSession race, Track track, RaceCourse course, Matrix4 start) {
 		this.race = race;
@@ -37,6 +45,14 @@ final class RivalBike implements IMotorcycleInputMeters {
 		rider.motorcycle = bike;
 		motion.add(stateAt(start, -100000, course, 0));
 		update(0, 0);
+	}
+
+	/** Gives the bike its engine. Without this call it is silent. */
+	void initAudio(RempitAudioEngine engine) {
+		if (engine == null || !engine.isInitialized()) return;
+		audio = engine;
+		voice = new RivalVoice(engine, race.peerBike(), race.peerBike() == race.bike() ? .95f : 1f);
+		crash = engine.createWorldSound("data/crashSound.wav", false, 10f, 300f, 1f);
 	}
 
 	/** Fills in place, heading and distance from a bike position. */
@@ -57,17 +73,21 @@ final class RivalBike implements IMotorcycleInputMeters {
 			shown = newest;
 			motion.add(newest);
 		}
+		Motorcycle.UpdateState b = bike.state;
+		boolean crashed = motion.last().is(RaceState.CRASHED);
+		// Before the bike moves on: the rider flies off with the speed and direction of the last drawing.
+		if (crashed && !b.isCrashed) throwRider();
+		else if (!crashed && b.isCrashed) rider.attach();
 		motion.update(now, delta);
 		if (race.isPeerGone()) alpha = Math.max(0, alpha - delta / FADE);
 
 		RaceState s = motion.last();
-		Motorcycle.UpdateState b = bike.state;
 		b.pos.setToTranslation(motion.x, 0, motion.z).rotate(0, 1, 0, motion.heading);
 		b.leanAngle = motion.lean;
 		b.lean.idt().rotate(0, 0, 1, motion.lean);
 		b.engineOutput = motion.speed;
-		b.isStandBy = s.speed == 0 && !s.is(RaceState.CRASHED);
-		b.isCrashed = s.is(RaceState.CRASHED);
+		b.isStandBy = s.speed == 0 && !crashed;
+		b.isCrashed = crashed;
 		b.stuntType = s.stunt;
 		b.stuntPhase = s.phase;
 		b.stuntPitch = motion.pitch;
@@ -76,7 +96,40 @@ final class RivalBike implements IMotorcycleInputMeters {
 		b.rearWheelRot.rotate(1, 0, 0, spin);
 		track.updateCurrentTrackSegment(bike);
 		track.updateCurrentTrackSegment(rider);
-		rider.update(delta);
+		if (rider.state.attached) {
+			rider.update(delta);
+			return;
+		}
+		stepTime = Math.min(stepTime + delta, .25f);
+		for (; stepTime >= STEP; stepTime -= STEP) rider.update(STEP);
+	}
+
+	private void throwRider() {
+		Motorcycle.UpdateState b = bike.state;
+		b.bikeVelo.set(0, 0, motion.speed * STEP).rot(b.pos);
+		// The rider's own collision sound would also buzz this phone and start the announcer.
+		b.crashSfxCooldown = 1;
+		stepTime = 0;
+		rider.detach();
+		if (crash == null) return;
+		crash.stop();
+		crash.setPosition(motion.x, 1, motion.z);
+		crash.play();
+	}
+
+	/**
+	 * @param ear listener position
+	 * @param vx  player velocity, units per second
+	 */
+	void updateSound(Vector3 ear, float vx, float vz, float delta) {
+		if (voice == null) return;
+		float output = Math.min(1, motion.speed / race.peerBike().maxEngineOutput);
+		voice.update(motion.x, motion.z, motion.heading, motion.speed, output, motion.last().is(RaceState.THROTTLE),
+				ear, vx, vz, bike.state.isCrashed ? 0 : alpha, delta);
+	}
+
+	void mute() {
+		if (voice != null) voice.mute();
 	}
 
 	void render(ShaderProgram shader, Camera camera) {
@@ -109,6 +162,9 @@ final class RivalBike implements IMotorcycleInputMeters {
 	void dispose() {
 		bike.dispose();
 		rider.dispose();
+		if (voice == null) return;
+		voice.dispose();
+		audio.disposeSound(crash);
 	}
 
 	@Override

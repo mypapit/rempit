@@ -136,7 +136,8 @@ Nearby callbacks are handed to the game thread before they touch game state.
 
 - A race covers half the Time Attack distance (`CircuitPreset.createDuelGenerator`).
 - REMATCH became BACK TO LOBBY, where both riders tap Ready again. That also lets them change the track or bikes.
-- The rival is drawn with its own bike model, lean, wheelies and Superman already. Engine sound and a crashed rider's fall remain for stage 3.
+- The rival is drawn with its own bike model, lean, wheelies and Superman already. Engine sound and a crashed rider's fall were added in stage 3.
+- A lost connection shows "CONNECTION LOST" and no winner. Only a rider who chooses to leave loses the race. This needs no new message, so the protocol stays at 2.
 
 ## Testing
 

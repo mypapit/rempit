@@ -167,6 +167,19 @@ class RaceSessionTest {
 		air.run(2500, host, guest);
 		assertTrue(hosted.isPeerGone() && joined.isPeerGone());
 		assertEquals(State.PROBLEM, host.state());
+		assertFalse(hosted.hasPeerLeft());
+		hosted.finish(70000);
+		// The other rider may well have been faster, so nobody is told that they won.
+		assertEquals(Result.UNKNOWN, hosted.result());
+	}
+
+	@Test
+	void theRiderWhoStaysWinsWhenTheOtherLeaves() {
+		ride();
+		guest.leave();
+		air.run(100, host, guest);
+		assertTrue(hosted.hasPeerLeft());
+		assertEquals(Result.OPEN, hosted.result());
 		hosted.finish(70000);
 		assertEquals(Result.WON, hosted.result());
 	}

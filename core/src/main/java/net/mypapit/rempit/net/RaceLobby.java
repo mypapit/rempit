@@ -328,6 +328,7 @@ public final class RaceLobby {
 
 		@Override
 		public void onBye() {
+			if (race != null) race.peerLeft();
 			fail(peerName + " left.");
 		}
 

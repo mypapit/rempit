@@ -10,7 +10,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Random;
 
 import org.junit.jupiter.api.Test;
@@ -120,6 +122,33 @@ class RivalMotionTest {
 		m.update(3, FRAME);
 		assertEquals(back.x, m.x, .001f);
 		assertEquals(back.z, m.z, .001f);
+	}
+
+	/** A bike that falls at one second, bounces sideways and slides on, with a fixed delay. */
+	private static float slideError(int delay) {
+		RivalMotion m = new RivalMotion(course(CircuitPreset.CLASSIC));
+		List<RaceState> sent = new ArrayList<>();
+		float worst = 0;
+		int next = 0;
+		for (int frame = 0; frame < 150; frame++) {
+			float t = frame * FRAME, slid = 40 * (1 - (float) Math.exp(-Math.max(0, t - 1)));
+			RaceState now = new RaceState();
+			now.time = Math.round(t * 1000);
+			now.x = 500 + slid;
+			now.z = 500 - 2 * slid;
+			now.flags = t >= 1 ? RaceState.CRASHED : 0;
+			if (frame % 3 == 0) sent.add(now);
+			while (next < sent.size() && sent.get(next).time + delay <= now.time) m.add(sent.get(next++));
+			m.update(t, FRAME);
+			if (t > 1.6f) worst = Math.max(worst, (float) Math.hypot(m.x - now.x, m.z - now.z));
+		}
+		return worst;
+	}
+
+	@Test
+	void aFallenBikeKeepsSliding() {
+		assertTrue(slideError(32) < 1, "5 m: " + slideError(32));
+		assertTrue(slideError(200) < 3, "10 m: " + slideError(200));
 	}
 
 	@Test

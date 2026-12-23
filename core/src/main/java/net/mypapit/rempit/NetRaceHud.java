@@ -109,6 +109,7 @@ final class NetRaceHud {
 		card.clearChildren();
 		card.pad(12f * u, 16f * u, 12f * u, 16f * u);
 		String title = open ? "WAITING FOR " + race.peerName().toUpperCase(Locale.ROOT)
+				: race.result() == Result.UNKNOWN ? "CONNECTION LOST"
 				: race.result() == Result.WON ? "YOU WIN!" : race.result() == Result.LOST ? "YOU LOSE" : "DRAW";
 		card.add(label(title, theme.menuHotStyle, 24f, W, Align.center)).colspan(2).width(W * u).padBottom(10f * u).row();
 		boolean second = race.result() == Result.LOST;
@@ -125,7 +126,7 @@ final class NetRaceHud {
 	}
 
 	private void row(String name, int ms) {
-		String time = ms >= 0 ? RempitLeaderboardStore.formatTime(ms) : race.isPeerGone() ? "LEFT" : "riding...";
+		String time = ms >= 0 ? RempitLeaderboardStore.formatTime(ms) : race.hasPeerLeft() ? "LEFT" : race.isPeerGone() ? "no time" : "riding...";
 		card.add(label(name, theme.menuTitleStyle, 18f, W * .62f, Align.left)).width(W * .62f * u).height(34f * u);
 		card.add(label(time, theme.menuBodyStyle, 18f, W * .38f, Align.right)).width(W * .38f * u).height(34f * u).row();
 	}

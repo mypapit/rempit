@@ -15,6 +15,8 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.pm.PackageManager;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 
 import com.badlogic.gdx.Gdx;
 import com.google.android.gms.common.ConnectionResult;
@@ -47,8 +49,10 @@ final class NearbyLink implements RaceLink {
 	private static final Strategy STRATEGY = Strategy.P2P_POINT_TO_POINT;
 	private static final int PERMISSION_REQUEST = 4107;
 	private static final String TAG = "REMPIT_NEARBY";
+	private static final int LAST_WORDS_MS = 400;
 
 	private final Activity activity;
+	private final Handler main = new Handler(Looper.getMainLooper());
 	private volatile Listener listener;
 	/** Goes up on every stop, so callbacks from an earlier attempt are ignored. */
 	private volatile int attempt;
@@ -94,6 +98,8 @@ final class NearbyLink implements RaceLink {
 		int mine = attempt;
 		activity.runOnUiThread(() -> {
 			if (mine != attempt) return;
+			// Ends the previous attempt now if it is still sending its goodbye.
+			shutDown();
 			name = riderName;
 			hosting = asHost;
 			List<String> missing = missingPermissions();
@@ -249,12 +255,20 @@ final class NearbyLink implements RaceLink {
 	public void stop() {
 		int mine = ++attempt;
 		activity.runOnUiThread(() -> {
-			if (mine == attempt) shutDown();
+			if (mine == attempt) finishSending(mine, LAST_WORDS_MS);
 		});
+	}
+
+	/** Waits a moment for a goodbye to go out, or the other phone would report a lost connection. */
+	private void finishSending(int mine, int left) {
+		if (mine != attempt) return;
+		if (outgoing.isEmpty() || left <= 0) shutDown();
+		else main.postDelayed(() -> finishSending(mine, left - 50), 50);
 	}
 
 	/** Main thread. Also call when the activity is destroyed. */
 	void shutDown() {
+		main.removeCallbacksAndMessages(null);
 		if (!started) return;
 		started = false;
 		peer = peerName = null;
