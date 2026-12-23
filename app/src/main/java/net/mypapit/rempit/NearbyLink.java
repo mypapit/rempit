@@ -257,7 +257,6 @@ final class NearbyLink implements RaceLink {
 		Problem problem;
 		switch (code) {
 		case ConnectionsStatusCodes.STATUS_RADIO_ERROR:
-		case ConnectionsStatusCodes.STATUS_BLUETOOTH_ERROR:
 		case ConnectionsStatusCodes.MISSING_SETTING_LOCATION_MUST_BE_ON:
 			problem = Problem.RADIO;
 			break;
