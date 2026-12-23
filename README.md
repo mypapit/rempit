@@ -1,6 +1,6 @@
 # Rempit!
 
-Rempit! (`net.mypapit.rempit`) is an offline street-racing and stunt game for Android. You ride a kapcai underbone, a 250 cc sport bike or a litre superbike around generated circuits, pull wheelies, Superman stunts and wikang stoppies, and chain them into combos for marks. The game plays fully offline.
+Rempit! (`net.mypapit.rempit`) is an offline street-racing and stunt game for Android. You ride a kapcai underbone, a 250 cc sport bike or a litre superbike around generated circuits, pull wheelies, Superman stunts and wikang stoppies, and chain them into combos for marks. The game needs no internet connection.
 
 It is a modernized fork of the 2013 open-source game [Motoman](https://github.com/mammalwong/motoman), built with Java, libGDX, OpenGL ES 3.0, Bullet Physics, gdx-vfx and gdx-miniaudio, and released under the GNU GPL-3.0.
 
@@ -15,6 +15,10 @@ It is a modernized fork of the 2013 open-source game [Motoman](https://github.co
 ### Circuits and track codes
 
 There are six circuit layouts: Classic Circuit, Highway Sprint, Touge Hairpins, Stunt Strip, GP Circuit and City Circuit. Every track has a numeric code. Enter a code on the title screen to ride that exact track again. The highscores list can also load the track, circuit, mode and bike of any saved run.
+
+### Multiplayer (in progress)
+
+Two phones close to each other can link through Google Nearby Connections, without internet. Tap Multiplayer, then one rider hosts and the other joins. Check that both screens show the same code. The host picks the circuit, track, scenery and time of day, and the lobby shows the measured delay between the phones. The race itself is not built yet. Multiplayer needs Google Play services, Bluetooth and Wi-Fi. Both phones need the same game version.
 
 ### Bikes
 
@@ -127,4 +131,4 @@ rempit/
 
 ## License
 
-Rempit! is licensed under the GNU General Public License v3.0 (see `LICENSE`). [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists the bundled Apache-2.0 libraries, the fonts and the origin of each asset. [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md) holds an interim additional permission for Google Play services. It covers only code owned by mypapit, and permission for the upstream Motoman code is still pending.
+Rempit! is licensed under the GNU General Public License v3.0 (see `LICENSE`). [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists the bundled Apache-2.0 libraries, the Google Nearby client, the fonts and the origin of each asset. [LICENSE-EXCEPTION.md](LICENSE-EXCEPTION.md) holds an interim additional permission for Google Play services. It covers only code owned by mypapit, and permission for the upstream Motoman code is still pending.

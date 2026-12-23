@@ -1,6 +1,6 @@
 # Two-player racing over Google Nearby: design
 
-Status: waiting for mypapit's approval. "Decided" marks what mypapit chose. "Proposed" marks calls made while writing this, open to correction.
+Status: approved by mypapit on 2026-12-23. "Decided" marks what mypapit chose. "Proposed" marks calls made while writing this, open to correction.
 
 ## Intent
 

@@ -4,6 +4,7 @@ gdx = "1.14.2"
 gdxVfx = "0.5.5"
 gdxMiniaudio = "0.9"
 junit = "5.13.4"
+playServicesNearby = "19.5.1"
 
 [libraries]
 gdx = { module = "com.badlogicgames.gdx:gdx", version.ref = "gdx" }
@@ -13,6 +14,8 @@ gdx-bullet = { module = "com.badlogicgames.gdx:gdx-bullet", version.ref = "gdx" 
 gdx-vfx-core = { module = "com.crashinvaders.vfx:gdx-vfx-core", version.ref = "gdxVfx" }
 gdx-vfx-effects = { module = "com.crashinvaders.vfx:gdx-vfx-effects", version.ref = "gdxVfx" }
 gdx-miniaudio = { module = "games.rednblack.miniaudio:miniaudio", version.ref = "gdxMiniaudio" }
+
+play-services-nearby = { module = "com.google.android.gms:play-services-nearby", version.ref = "playServicesNearby" }
 
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }

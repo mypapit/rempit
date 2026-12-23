@@ -9,6 +9,7 @@ This file lists the external libraries, fonts and assets used in Rempit! (`net.m
 | libGDX (`gdx`, `gdx-backend-android`, `gdx-freetype`, `gdx-bullet`) `1.14.2` | Cross-platform GLES 3.0 graphics, font rasterization, Bullet 3D collision sweeps | https://libgdx.com / Maven Central (`com.badlogicgames.gdx`) | Apache-2.0 | Core runtime + native `.so` libraries (`arm64-v8a`, `armeabi-v7a`, `x86_64`), 16 KB ELF aligned |
 | gdx-vfx (`gdx-vfx-core`, `gdx-vfx-effects`) `0.5.5` | Post-processing chain manager (`VfxManager`), bloom, Gaussian blur, motion blur, FXAA | https://github.com/crashinvaders/gdx-vfx | Apache-2.0 | Pure Java shaders/effects (~95 KB bytecode); reuses offscreen FBO passes with adjustable quality presets |
 | gdx-miniaudio (`miniaudio`, `gdx-miniaudio-platform`) `0.9` | 3D spatialized listener/source audio engine, drivetrain pitch modulation, pause/resume | https://github.com/rednblackgames/gdx-miniaudio | Apache-2.0 | Native `.so` libraries: `arm64-v8a` (`6,009,072` B), `armeabi-v7a` (`4,973,460` B), `x86_64` (`5,918,512` B); all `LOAD` segments verified 16 KB aligned |
+| Google Play services Nearby (`play-services-nearby`) `19.5.1` | Links two phones for multiplayer (`NearbyLink` only) | https://developers.google.com/nearby/connections/overview / Google Maven | Android Software Development Kit License (proprietary, not GPL-compatible; see `LICENSE-EXCEPTION.md`) | Client classes in the app; the service itself is part of Google Play services on the phone |
 
 ## Typography
 

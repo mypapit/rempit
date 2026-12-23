@@ -11,6 +11,8 @@ import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.physics.bullet.Bullet;
 import net.mypapit.rempit.audio.PlatformAudioHook;
 import net.mypapit.rempit.audio.RempitAudioEngine;
+import net.mypapit.rempit.net.RaceLink;
+import net.mypapit.rempit.net.RaceLobby;
 import net.mypapit.rempit.track.CircuitPreset;
 import net.mypapit.rempit.track.TrackGenerator;
 
@@ -18,6 +20,7 @@ public class MotomanGame extends Game {
 	private static boolean bulletInitialized = false;
 
 	private final RempitAudioEngine audioEngine;
+	private RaceLobby lobby;
 	private final boolean startInBaselineMode;
 	private final boolean startInBulletVerifyMode;
 	private int genTrackSegmentsSeed = ConfigHelper.DEFAULT_TRACK_SEED;
@@ -69,6 +72,16 @@ public class MotomanGame extends Game {
 		this.rideTimeOverride = rideTimeOverride;
 		this.vfxPresetOverride = vfxPresetOverride;
 		this.bikeClassOverride = bikeClassOverride;
+	}
+
+	/** Call before the game starts. Without a link, Multiplayer says that it is not available. */
+	public void setRaceLink(RaceLink link, String appVersion) {
+		lobby = new RaceLobby(link, appVersion, RaceLink::now);
+	}
+
+	/** Kept here, not on the title screen, so the connection outlives a screen change. Null without a link. */
+	public RaceLobby getLobby() {
+		return lobby;
 	}
 
 	public RempitAudioEngine getAudioEngine() {
@@ -231,6 +244,7 @@ public class MotomanGame extends Game {
 
 	@Override
 	public void render() {
+		if (lobby != null) lobby.update();
 		super.render();
 
 		Screen screen0 = getScreen();

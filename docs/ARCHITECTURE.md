@@ -37,7 +37,13 @@
 ### 6. Native Libraries (`CopyAndroidNativesTask`)
 - `app/build.gradle.kts` resolves the libGDX, FreeType, Bullet and `gdx-miniaudio` native JARs into a `natives` configuration. `CopyAndroidNativesTask` (`@InputFiles`, `@OutputDirectory`, injected `FileSystemOperations` and `ArchiveOperations`) extracts the `.so` binaries, and `variant.sources.jniLibs?.addGeneratedSourceDirectory(...)` wires them into the build so it stays compatible with the Gradle 9.6.0 Configuration Cache.
 
-### 7. Scenery rendering
+### 7. Multiplayer link (`net.mypapit.rempit.net`, `NearbyLink`)
+- `RaceLink` hides the radio from `:core`. `NearbyLink` in `:app` is the only class that uses Google's library, with the `P2P_POINT_TO_POINT` strategy and `BYTES` payloads. Its callbacks return to the game thread through `Gdx.app.postRunnable`.
+- `Wire` packs and checks every message. `ClockSync` matches the two phones' clocks from ping and pong times and reports the one-way delay. `RaceLobby` runs pairing and the lobby, and is updated from `MotomanGame.render`.
+- `RempitMultiplayerDialog` redraws when `RaceLobby.revision()` changes. The tests use `FakeLink`, which joins two lobbies in one process.
+- The design is in `docs/superpowers/specs/2026-12-23-nearby-multiplayer-design.md`.
+
+### 8. Scenery rendering
 
 Each `Track` owns a `TrackProps` clock and a lazily built `SceneryLayout`. The layout uses the existing track seed and segment geometry, never the track generator's random stream. Placement tests cover the width at both ends of every road segment, the five extra segments at each end and multiple points along each viaduct. No prop is registered with Bullet.
 

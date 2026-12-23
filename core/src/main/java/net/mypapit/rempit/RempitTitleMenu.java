@@ -40,6 +40,8 @@ public class RempitTitleMenu {
 	public interface Listener {
 		void onPlay();
 
+		void onMultiplayer();
+
 		void onHighscores();
 
 		void onSettings();
@@ -60,6 +62,7 @@ public class RempitTitleMenu {
 	private final Table setupPanel;
 	private final Label logoLabel;
 	private final TextButton playButton;
+	private final TextButton multiplayerButton;
 	private final TextButton highscoresButton;
 	private final TextButton settingsButton;
 	private final TextButton rideTimeButton;
@@ -103,6 +106,16 @@ public class RempitTitleMenu {
 			@Override
 			public void clicked(InputEvent event, float x, float y) {
 				listener.onPlay();
+			}
+		});
+
+		multiplayerButton = new TextButton("MULTIPLAYER", theme.buttonStyle);
+		RempitUiTheme.attachMenuButtonSpring(multiplayerButton);
+		multiplayerButton.addListener(new ClickListener() {
+			@Override
+			public void clicked(InputEvent event, float x, float y) {
+				listener.onClick();
+				listener.onMultiplayer();
 			}
 		});
 
@@ -434,7 +447,10 @@ public class RempitTitleMenu {
 		leftColumn.clearChildren();
 		leftColumn.add(logoLabel).width(leftW).height(46f * u).padBottom(4f * u).row();
 		leftColumn.add(garage).width(leftW).padBottom(pad).row();
-		leftColumn.add(playButton).width(leftW).height(rideH).padBottom(pad).row();
+		Table ride = new Table();
+		ride.add(playButton).width(halfW).height(rideH).padRight(pad);
+		ride.add(multiplayerButton).width(halfW).height(rideH);
+		leftColumn.add(ride).padBottom(pad).row();
 		leftColumn.add(small);
 
 		float side = 8f * u + RempitUiTheme.PANEL_GLOW;
@@ -485,6 +501,7 @@ public class RempitTitleMenu {
 		theme.fit(marksLabel, 12f, garageWidth / 3f);
 		float halfW = (garageWidth + 10f * u) * 0.5f;
 		theme.fit(highscoresButton, 15f, halfW);
+		theme.fit(multiplayerButton, 15f, halfW);
 		theme.fit(settingsButton, 15f, halfW);
 		theme.size(setupHeading, 18f);
 		theme.fit(rideTimeButton, 15f, innerWidth * 0.36f);
@@ -504,8 +521,8 @@ public class RempitTitleMenu {
 		private final Label caption;
 		private final Label value;
 		private final Label tagline;
-		private final TextButton prev;
-		private final TextButton next;
+		final TextButton prev;
+		final TextButton next;
 
 		Selector(RempitUiTheme theme, String captionText, final Runnable onPrev, final Runnable onNext) {
 			caption = new Label(captionText, theme.menuMutedStyle);

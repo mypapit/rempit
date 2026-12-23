@@ -7,6 +7,7 @@
 package net.mypapit.rempit;
 
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
@@ -22,6 +23,7 @@ public class MainActivity extends AndroidApplication implements PlatformAudioHoo
     private AudioManager audioManager;
     private AudioFocusRequest audioFocusRequest;
     private volatile AudioFocusCallback focusCallback;
+    private NearbyLink nearbyLink;
 
     private final AudioManager.OnAudioFocusChangeListener focusChangeListener = new AudioManager.OnAudioFocusChangeListener() {
         @Override
@@ -78,7 +80,24 @@ public class MainActivity extends AndroidApplication implements PlatformAudioHoo
         String rideTime = getIntent() != null ? getIntent().getStringExtra("ride_time") : null;
         String vfxPreset = getIntent() != null ? getIntent().getStringExtra("vfx_preset") : null;
         String bikeClass = getIntent() != null ? getIntent().getStringExtra("bike_class") : null;
-        initialize(new MotomanGame(this, baselineRun, bulletVerify, stuntVerify, visualVerify, audioVerify, rideTime, vfxPreset, bikeClass), cfg);
+        MotomanGame game = new MotomanGame(this, baselineRun, bulletVerify, stuntVerify, visualVerify, audioVerify, rideTime, vfxPreset, bikeClass);
+        nearbyLink = new NearbyLink(this);
+        game.setRaceLink(nearbyLink, versionName());
+        initialize(game, cfg);
+    }
+
+    private String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (PackageManager.NameNotFoundException e) {
+            return "?";
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        nearbyLink.onPermissionResult(requestCode);
     }
 
     @Override
@@ -112,6 +131,7 @@ public class MainActivity extends AndroidApplication implements PlatformAudioHoo
     @Override
     protected void onDestroy() {
         focusCallback = null;
+        nearbyLink.shutDown();
         if (audioManager != null && audioFocusRequest != null) {
             audioManager.abandonAudioFocusRequest(audioFocusRequest);
         }

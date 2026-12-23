@@ -2,6 +2,12 @@
 
 ## Unreleased — 21 December 2026
 
+### Multiplayer (in progress)
+
+- Added a Multiplayer screen that links two nearby phones with Google Nearby Connections. One rider hosts, the other joins, and both confirm a matching code.
+- Added a race lobby with circuit, scenery, track, time of day and bike choices, Ready buttons and the measured delay between the phones. The race itself comes later.
+- The app now asks for nearby device permissions, or location on Android 12 and older, the first time you host or join.
+
 ### Menus
 
 - Enlarged menu text on phones. Sizes now follow the screen instead of a fixed pixel count, so 1080p and 1440p phones no longer shrink the labels. The smallest menu text is 12 units on a 360-unit-high screen, up from about 6 on a 1080p phone.

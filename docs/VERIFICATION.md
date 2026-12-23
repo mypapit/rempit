@@ -123,3 +123,13 @@ For frame timing use the unmodified baseline harness on both APKs. It forces Cla
 ## Outlaw
 
 Select Outlaw in Race Setup. Check the POLIS light bar and panniers, the orange and violet racers, and the starting position of 4th. Pass a rival and verify the HUD position changes. Pause and resume, restart to reset the grid, and crash to check that opponents keep racing. The police lights should flash red and blue in turn with a halo and light on the road, bright at night and weaker by day, also with Bloom off. Reduced Motion should keep them steady. Listen for a soft siren and Sport 250 engine from POLIS, an inline four from Jebat and a two-stroke from Kilat. Their pitch should drop as they pass you, and all of them should go silent on pause and in the results dialog. On a 90 or 120 Hz screen, ride beside a rival and check that both bikes move smoothly. Ride into a rival’s lane and check that it moves over. Check the coloured rival dots on the minimap. After the finish, rivals should keep riding, then roll to a stop beyond the line. Stunt messages should show no marks. Finish and save a result, then check that Highscores ranks Outlaw by place and then by time. RACE should restore the bike, mode, circuit and seed. Confirm that the Time Attack PB and ghost are unchanged.
+
+## Multiplayer lobby
+
+This needs two phones with Google Play services and the same build. An emulator cannot test Nearby.
+
+1. Tap Multiplayer on both phones. Host on one, join on the other and accept the permissions. Check that both show the same code, then accept on both.
+2. As host, change the circuit, scenery, track, time and bike rule. The other phone should follow within a second.
+3. Leave the lobby open for a minute at 1, 5 and 10 metres and note the delay and worst figures.
+4. Turn off Bluetooth on one phone, walk out of range, take a call and press Home. The other phone should return to a clear message and allow another try.
+5. Deny the permissions, tap No on the code, and press Leave. Each should give a clear message and allow another try.
