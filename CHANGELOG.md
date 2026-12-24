@@ -1,8 +1,8 @@
 # Rempit! changelog
 
-## Unreleased — 21 December 2026
+## 1.0.6 (version code 6) — 24 December 2026
 
-### Multiplayer (in progress)
+### Multiplayer
 
 - Added a Multiplayer screen that links two nearby phones with Google Nearby Connections. One rider hosts, the other joins, and both confirm a matching code.
 - Added a race lobby with circuit, scenery, track, time of day and bike choices, Ready buttons and the measured delay between the phones.
@@ -42,6 +42,7 @@
 
 ### Outlaw
 
+- Added Outlaw, a four-bike sprint against POLIS, Jebat and Kilat. It has its own highscore list.
 - Fixed rivals stuttering on screens above 60 Hz. They are now drawn at the same instant as the player's bike.
 - Fixed uneven bike and camera movement above 60 Hz in every mode.
 - Rivals keep riding when you finish and roll to a stop beyond the line. They used to freeze in place.

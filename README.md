@@ -16,7 +16,7 @@ It is a modernized fork of the 2013 open-source game [Motoman](https://github.co
 
 There are six circuit layouts: Classic Circuit, Highway Sprint, Touge Hairpins, Stunt Strip, GP Circuit and City Circuit. Every track has a numeric code. Enter a code on the title screen to ride that exact track again. The highscores list can also load the track, circuit, mode and bike of any saved run.
 
-### Multiplayer (in progress)
+### Multiplayer
 
 Two phones close to each other can link through Google Nearby Connections, without internet. Tap Multiplayer, then one rider hosts and the other joins. Check that both screens show the same code. The host picks the circuit, track, scenery and time of day, and the lobby shows the measured delay between the phones. When both riders are ready, the host starts the race. Both ride the same track over half the Time Attack distance, and the lower time wins. Crashes cost time but do not end the race, and the menu does not stop it. Bikes that touch push each other gently aside, without a crash. Stay within about 5 metres: with a slower link the other bike visibly corrects itself. Multiplayer needs Google Play services, Bluetooth and Wi-Fi. Both phones need the same game version.
 
