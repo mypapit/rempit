@@ -19,7 +19,7 @@ Group each mode’s information consistently. In Stunt Show keep the clock secon
 
 ## Before the update
 
-The [earlier wheelie screenshot](screenshots/03_kapcai_wheelie.png) shows a combo, its timer and a wheelie callout above the rider. The marks and speed are on the right, where the rev bar sits just above Stunt. The map occupies 30% of the screen height. Light text and faint pedals can disappear against the sky or road.
+The [earlier wheelie screenshot](https://github.com/mypapit/rempit/blob/e18de3cec62af80ff92f92d4697400986f037e36/docs/screenshots/03_kapcai_wheelie.png) shows a combo, its timer and a wheelie callout above the rider. The marks and speed are on the right, where the rev bar sits just above Stunt. The map occupies 30% of the screen height. Light text and faint pedals can disappear against the sky or road.
 
 `MotomanGameScreen.resize` positions the instruments, Pause and Stunt. `MotorcycleControlButtonUIFactory` separately places steering and pedals. The floating stick accepts touches in the lower left 45% of the width and 50% of the height. These independent calculations make it hard to move controls without creating overlaps.
 
