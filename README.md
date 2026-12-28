@@ -56,20 +56,24 @@ Ride time (day or night), effects quality (Low, Medium, High), selective bloom, 
 
 ## Screenshots
 
-![Stunt Show dashboard during a Kapcai wheelie](docs/screenshots/09_stunt_dash.png)
+![Outlaw race at night with POLIS, Jebat and Kilat ahead](docs/screenshots/09_outlaw.png)
 
-The new dashboard is shown above on the Android emulator at 960×540. The earlier 1920×1080 phone captures below show the previous interface.
+**Outlaw.** The four-bike sprint just after the start, with the police light on the road.
 
 | | |
 |---|---|
-| ![Title screen with the RIDE! button and the Race Setup panel](docs/screenshots/01_title.png) | ![Kapcai 125 doing a Superman stunt at 108 km/h with the combo banner](docs/screenshots/02_kapcai_superman.png) |
-| **Title screen.** Neon arcade menu with the Race Setup panel: mode, circuit, bike and track code. | **Kapcai 125 Superman.** At its 108 km/h top speed the rider lies flat above the seat with his hands on the bars and his legs trailing behind; the combo banner and marks multiplier show above. |
-| ![Kapcai 125 lifting its front wheel in a wheelie](docs/screenshots/03_kapcai_wheelie.png) | ![Superbike 1000 braking hard into a Wikang stoppie at 120 km/h](docs/screenshots/04_superbike_wikang.png) |
-| **Kapcai 125 wheelie.** Stunt button below the Superman speed lifts the front wheel and starts a combo. | **Superbike 1000 Wikang.** Hard braking from speed pitches the bike onto its front wheel. |
-| ![Sport 250 on a daytime ride at 136 km/h](docs/screenshots/05_day.png) | ![Sport 250 on a night ride with the headlight cone at 175 km/h](docs/screenshots/06_night.png) |
-| **Day ride.** Sport 250 on the circuit with the minimap, floating steering stick and stunt button. | **Night ride.** Dark sky, lit chevron barriers and the bike headlight cone. |
-| ![Kapcai 125 braking into a Wikang stoppie at 72 km/h](docs/screenshots/07_kapcai_wikang.png) | ![Superbike 1000 doing a Superman stunt at 220 km/h](docs/screenshots/08_superbike_superman.png) |
-| **Kapcai 125 Wikang.** The underbone can wikang too; a hard brake from above about 68 km/h lifts the rear. | **Superbike 1000 Superman.** The same flat Superman pose at 220 km/h, seen from the side as the camera eases out. |
+| ![Title screen with the bike picker, the RIDE! button and the Race Setup panel](docs/screenshots/01_title.png) | ![Rider Clothes screen with ten colours and a preview of the rider on the bike](docs/screenshots/10_clothes.png) |
+| **Title screen.** Bike picker with handling figures, and the Race Setup panel: mode, circuit, scenery and track code. | **Rider clothes.** Ten colours each for the shirt, trousers, helmet, and gloves and boots. |
+| ![Kapcai 125 doing a Superman stunt at 108 km/h on the coastal causeway](docs/screenshots/02_kapcai_superman.png) | ![Kapcai 125 in a wheelie at 63 km/h past the shophouses](docs/screenshots/03_kapcai_wheelie.png) |
+| **Kapcai 125 Superman.** At its 108 km/h top speed on the Highway Sprint circuit, with Jambatan Pesisir scenery. | **Kapcai 125 wheelie.** The Stunt button below the Superman speed lifts the front wheel and starts a combo. |
+| ![Superbike 1000 braking into a Wikang stoppie at 137 km/h](docs/screenshots/04_superbike_wikang.png) | ![Superbike 1000 doing a Superman stunt at 300 km/h](docs/screenshots/08_superbike_superman.png) |
+| **Superbike 1000 Wikang.** Hard braking from speed pitches the bike onto its front wheel. Bandar Lama scenery. | **Superbike 1000 Superman.** The same flat pose at 300 km/h, seen from the side as the camera eases out. |
+| ![Sport 250 in Time Attack by day at 248 km/h](docs/screenshots/05_day.png) | ![Sport 250 in Time Attack at night at 248 km/h between lit city blocks](docs/screenshots/06_night.png) |
+| **Time Attack by day.** Sport 250 at golden hour, with the minimap, floating stick, and Stunt, Gas and Brake buttons. | **Time Attack at night.** City Circuit with Flyover KL scenery, neon signs and the headlight cone. |
+| ![Kapcai 125 in a Wikang stoppie at 46 km/h](docs/screenshots/07_kapcai_wikang.png) | ![Two-player race with the other rider just ahead under a name tag](docs/screenshots/11_multiplayer.png) |
+| **Kapcai 125 Wikang.** The underbone can wikang too. | **Multiplayer.** Two riders on the same track, with the position and time gap at the top. |
+
+Taken from version 1.0.6 running in a desktop test build at 1920x1080 with High effects quality. The multiplayer shot uses two copies of the game joined by a simulated link.
 
 ## Store Assets
 
@@ -80,7 +84,7 @@ Google Play listing graphics live in `store-assets/`:
 | ![Rempit! Google Play icon](store-assets/play-icon-512x512.png) | `store-assets/play-icon-512x512.png` | 512x512 app icon for the Play listing |
 | ![Rempit! Google Play feature graphic](store-assets/feature-graphic-1024x500.png) | `store-assets/feature-graphic-1024x500.png` | 1024x500 feature graphic shown at the top of the listing |
 
-The six screenshots above double as the Play Store phone screenshots. Google Play's rule for promotion eligibility is: at least 4 screenshots, with at least 3 in 16:9 or 9:16 and at least 1080 px. All six are 16:9 at 1920x1080, so the set qualifies.
+The screenshots above can double as the Play Store phone screenshots. Google Play's rule for promotion eligibility is: at least 4 screenshots, with at least 3 in 16:9 or 9:16 and at least 1080 px. All eleven are 16:9 at 1920x1080. Play accepts up to 8 per device type, so choose from the set.
 
 ## Building
 
