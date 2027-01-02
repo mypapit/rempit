@@ -10,11 +10,13 @@ It is a modernized fork of the 2013 open-source game [Motoman](https://github.co
 
 - **Stunt Show**: chain tricks for marks, then reach the finish.
 - **Time Attack**: race the clock. A crash adds 3 seconds, your best time on each track is kept as a PB, and a translucent ghost bike replays your best run. The ghost can be turned off in Settings.
-- **Outlaw** pits you against POLIS, Jebat and Kilat in a four-bike sprint. Finish first to win. There is no contact between riders: rivals move over when you share their lane. The clock and rivals keep moving during crash recovery, and the minimap shows every rider. The Outlaw leaderboard ranks finishing position first and elapsed time second.
+- **Outlaw** pits you against POLIS, Jebat and Kilat in a four-bike sprint. Finish first to win. There is no contact between riders: rivals move over when you share their lane. The clock and rivals keep moving during crash recovery, and the minimap shows every rider. Tap **Rivals** in Race Setup to choose Easy, Normal or Hard. Each level has its own leaderboard, which ranks finishing position first and elapsed time second.
+
+After a solo race, **Race Again** saves the result and restarts the same track straight away.
 
 ### Circuits and track codes
 
-There are six circuit layouts: Classic Circuit, Highway Sprint, Touge Hairpins, Stunt Strip, GP Circuit and City Circuit. Every track has a numeric code. Enter a code on the title screen to ride that exact track again. The highscores list can also load the track, circuit, mode and bike of any saved run.
+There are six circuit layouts: Classic Circuit, Highway Sprint, Touge Hairpins, Stunt Strip, GP Circuit and City Circuit. Every track has a numeric code. Enter a code on the title screen to ride that exact track again. The highscores list can also load the track, circuit, mode, Outlaw level and bike of any saved run.
 
 ### Multiplayer
 

@@ -33,6 +33,7 @@ public class ConfigHelper {
 	private static final String KEY_USE_CUSTOM_SEED = "use_custom_seed";
 	private static final String KEY_BIKE_CLASS = "bike_class";
 	private static final String KEY_GAME_MODE = "game_mode";
+	private static final String KEY_OUTLAW_LEVEL = "outlaw_level";
 	private static final String KEY_CIRCUIT = "circuit_preset";
 	private static final String KEY_SCENERY = "scenery_choice";
 	private static final String KEY_RIDER_OUTFIT = "rider_outfit";
@@ -133,6 +134,33 @@ public class ConfigHelper {
 			}
 			return null;
 		}
+	}
+
+	/** How hard the Outlaw rivals ride. */
+	public enum OutlawLevel {
+		EASY("Easy"),
+		NORMAL("Normal"),
+		HARD("Hard");
+
+		public final String displayName;
+
+		OutlawLevel(String displayName) {
+			this.displayName = displayName;
+		}
+
+		public static OutlawLevel fromStoredName(String raw) {
+			if (raw != null) {
+				for (OutlawLevel level : values()) {
+					if (level.name().equals(raw.trim())) return level;
+				}
+			}
+			return null;
+		}
+	}
+
+	/** The mode as shown to the player. Outlaw includes its level. */
+	static String modeLabel(GameMode mode, OutlawLevel level) {
+		return mode == GameMode.OUTLAW && level != null ? mode.displayName + " " + level.displayName : mode.displayName;
 	}
 
 	public enum RideTime {
@@ -413,8 +441,13 @@ public class ConfigHelper {
 		return Math.min(seed, 999999999);
 	}
 
+	/** A random six-digit track code. */
+	static int randomSeed() {
+		return 100000 + new java.util.Random().nextInt(900000);
+	}
+
 	public static int randomizeTrackSeed() {
-		int seed = 100000 + new java.util.Random().nextInt(900000);
+		int seed = randomSeed();
 		Preferences p = prefs();
 		p.putInteger(KEY_TRACK_SEED, seed);
 		p.putBoolean(KEY_USE_CUSTOM_SEED, true);
@@ -453,6 +486,17 @@ public class ConfigHelper {
 	public static void setGameMode(GameMode mode) {
 		Preferences p = prefs();
 		p.putString(KEY_GAME_MODE, mode.name());
+		p.flush();
+	}
+
+	public static OutlawLevel getOutlawLevel() {
+		OutlawLevel level = OutlawLevel.fromStoredName(prefs().getString(KEY_OUTLAW_LEVEL, OutlawLevel.NORMAL.name()));
+		return level != null ? level : OutlawLevel.NORMAL;
+	}
+
+	public static void setOutlawLevel(OutlawLevel level) {
+		Preferences p = prefs();
+		p.putString(KEY_OUTLAW_LEVEL, level.name());
 		p.flush();
 	}
 

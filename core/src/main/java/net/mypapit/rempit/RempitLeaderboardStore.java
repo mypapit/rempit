@@ -17,12 +17,13 @@ import com.badlogic.gdx.Preferences;
 
 import net.mypapit.rempit.ConfigHelper.BikeClass;
 import net.mypapit.rempit.ConfigHelper.GameMode;
+import net.mypapit.rempit.ConfigHelper.OutlawLevel;
 import net.mypapit.rempit.track.CircuitPreset;
 
 /**
  * Persistent offline highscores. Each (game mode, circuit, bike) has its own top 10.
  * Time Attack ranks by finish time, Stunt Show by marks. Personal bests per seed are kept
- * separately so the race HUD can show the time to beat.
+ * separately so the race HUD can show the time to beat. Outlaw has a table for each level.
  *
  * Version 1 (a single global top 10 of marks) is migrated once into Stunt Show / Classic.
  */
@@ -36,7 +37,9 @@ public final class RempitLeaderboardStore {
 	private static final String KEY_PB_PREFIX = "pb_";
 	private static final String KEY_LAST_NAME = "last_player_name";
 	public static final int MAX_ENTRIES = 10;
-	private static final int MAX_STORED = 400;
+	/** Room for every full table: two modes plus three Outlaw levels, on each circuit and bike. */
+	private static final int MAX_STORED = MAX_ENTRIES * (GameMode.values().length - 1 + OutlawLevel.values().length)
+			* CircuitPreset.values().length * BikeClass.values().length;
 
 	/** Minimal key/value storage so the store can be tested without libGDX. */
 	public interface Storage {
@@ -111,8 +114,16 @@ public final class RempitLeaderboardStore {
 		public final CircuitPreset circuit;
 		/** Finish time in milliseconds; 0 when the run did not finish (Stunt Show save and quit). */
 		public final int timeMs;
+		/** Outlaw level, or null in the other modes. */
+		public final OutlawLevel level;
 
+		/** An Outlaw run without a level counts as Easy, the only tuning before levels existed. */
 		public Entry(String name, int marks, int seed, BikeClass bike, GameMode mode, CircuitPreset circuit, int timeMs) {
+			this(name, marks, seed, bike, mode, circuit, timeMs, null);
+		}
+
+		public Entry(String name, int marks, int seed, BikeClass bike, GameMode mode, CircuitPreset circuit, int timeMs,
+				OutlawLevel level) {
 			this.name = sanitizeName(name);
 			this.marks = Math.max(0, marks);
 			this.seed = ConfigHelper.sanitizeSeed(seed);
@@ -120,6 +131,11 @@ public final class RempitLeaderboardStore {
 			this.mode = mode != null ? mode : GameMode.STUNTS;
 			this.circuit = circuit != null ? circuit : CircuitPreset.CLASSIC;
 			this.timeMs = Math.max(0, timeMs);
+			this.level = this.mode != GameMode.OUTLAW ? null : level != null ? level : OutlawLevel.EASY;
+		}
+
+		Entry withName(String newName) {
+			return new Entry(newName, marks, seed, bike, mode, circuit, timeMs, level);
 		}
 
 		public String getBikeLabel() {
@@ -127,7 +143,7 @@ public final class RempitLeaderboardStore {
 		}
 
 		boolean sameBucket(Entry o) {
-			return mode == o.mode && circuit == o.circuit && bike == o.bike;
+			return mode == o.mode && circuit == o.circuit && bike == o.bike && level == o.level;
 		}
 	}
 
@@ -180,10 +196,16 @@ public final class RempitLeaderboardStore {
 	 * means any seed. At most {@link #MAX_ENTRIES} are returned.
 	 */
 	public static List<Entry> query(GameMode mode, CircuitPreset circuit, BikeClass bike, Integer seed) {
+		return query(mode, null, circuit, bike, seed);
+	}
+
+	/** As above, for one Outlaw level. A null level merges all levels. */
+	public static List<Entry> query(GameMode mode, OutlawLevel level, CircuitPreset circuit, BikeClass bike, Integer seed) {
 		List<Entry> out = new ArrayList<Entry>();
 		for (Entry e : getEntries()) {
 			if (e.mode != mode || e.circuit != circuit) continue;
 			if (bike != null && e.bike != bike) continue;
+			if (mode == GameMode.OUTLAW && level != null && e.level != level) continue;
 			if (seed != null && e.seed != seed.intValue()) continue;
 			if (mode != GameMode.STUNTS && e.timeMs <= 0) continue;
 			out.add(e);
@@ -198,9 +220,7 @@ public final class RempitLeaderboardStore {
 	 */
 	public static int addEntry(Entry newEntry) {
 		setLastPlayerName(newEntry.name);
-		if (newEntry.mode == GameMode.TIME && newEntry.timeMs > 0) {
-			recordPersonalBest(newEntry);
-		}
+		recordPersonalBest(newEntry);
 		if (newEntry.mode != GameMode.STUNTS && newEntry.timeMs <= 0) {
 			return -1;
 		}
@@ -226,7 +246,9 @@ public final class RempitLeaderboardStore {
 		return Math.max(0, store().getInteger(pbKey(circuit, bike, seed), 0));
 	}
 
-	private static void recordPersonalBest(Entry e) {
+	/** Keeps the time of a finished Time Attack run if it is the best one, whether or not the run is saved as a highscore. */
+	static void recordPersonalBest(Entry e) {
+		if (e.mode != GameMode.TIME || e.timeMs <= 0) return;
 		String key = pbKey(e.circuit, e.bike, e.seed);
 		Storage s = store();
 		int prev = s.getInteger(key, 0);
@@ -272,12 +294,20 @@ public final class RempitLeaderboardStore {
 	}
 
 	static String encodeEntry(Entry e) {
-		return "2|" + e.mode.name() + "|" + e.circuit.name() + "|" + e.bike.name() + "|" + e.seed + "|"
+		// Version 3 adds the Outlaw level. Other modes keep the version 2 line.
+		return (e.level != null ? "3|" + e.level.name() : "2") + "|" + e.mode.name() + "|" + e.circuit.name() + "|" + e.bike.name() + "|" + e.seed + "|"
 				+ e.marks + "|" + e.timeMs + "|" + e.name;
 	}
 
 	static Entry decodeEntry(String line) {
 		if (line == null || line.isEmpty()) return null;
+		OutlawLevel level = null;
+		if (line.startsWith("3|")) {
+			String[] v3 = line.split("\\|", 3);
+			level = v3.length == 3 ? OutlawLevel.fromStoredName(v3[1]) : null;
+			if (level == null) return null;
+			line = "2|" + v3[2];
+		}
 		String[] p = line.split("\\|", 8);
 		if (p.length < 8 || !"2".equals(p[0])) return null;
 		try {
@@ -286,7 +316,7 @@ public final class RempitLeaderboardStore {
 			BikeClass bike = BikeClass.fromStoredName(p[3]);
 			if (mode == null || circuit == null || bike == null) return null;
 			return new Entry(p[7], Integer.parseInt(p[5].trim()), Integer.parseInt(p[4].trim()), bike, mode, circuit,
-					Integer.parseInt(p[6].trim()));
+					Integer.parseInt(p[6].trim()), level);
 		} catch (NumberFormatException ex) {
 			return null;
 		}

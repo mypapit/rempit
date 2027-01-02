@@ -237,6 +237,7 @@ public class RempitTitleScreen implements Screen {
 			@Override
 			public void onRaceTrack(RempitLeaderboardStore.Entry e) {
 				ConfigHelper.setGameMode(e.mode);
+				if (e.level != null) ConfigHelper.setOutlawLevel(e.level);
 				ConfigHelper.setCircuit(e.circuit);
 				ConfigHelper.setBikeClass(e.bike);
 				ConfigHelper.setTrackSeed(e.seed);
