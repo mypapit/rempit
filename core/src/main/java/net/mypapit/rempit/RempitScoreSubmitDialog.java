@@ -25,6 +25,10 @@ import net.mypapit.rempit.RempitUiTheme.SpringState;
 public class RempitScoreSubmitDialog {
 	public interface Callback {
 		void onSaved(int rank);
+
+		/** The run was saved and the rider wants the same track again. */
+		void onRaceAgain();
+
 		void onSkipped();
 	}
 
@@ -42,6 +46,11 @@ public class RempitScoreSubmitDialog {
 	private final TextField nameTextField;
 	private final TextButton saveButton;
 	private final TextButton skipButton;
+	private final TextButton againButton;
+	private boolean offerAgain;
+
+	private final Table buttonRow = new Table();
+	private float buttonWidth, buttonUnit;
 
 	private final SpringState openSpring = new SpringState();
 	private boolean open = false;
@@ -93,15 +102,19 @@ public class RempitScoreSubmitDialog {
 			@Override
 			public void clicked(InputEvent event, float x, float y) {
 				if (onClickSound != null) onClickSound.run();
-				String name = RempitLeaderboardStore.sanitizeName(nameTextField.getText());
-				RempitLeaderboardStore.Entry e = pending;
-				RempitLeaderboardStore.Entry named = new RempitLeaderboardStore.Entry(
-						name, e.marks, e.seed, e.bike, e.mode, e.circuit, e.timeMs);
-				int rank = RempitLeaderboardStore.addEntry(named);
-				Gdx.app.log("REMPIT_SCORE_SAVED", "rank=" + rank + " mode=" + e.mode + " circuit=" + e.circuit
-						+ " marks=" + e.marks + " time_ms=" + e.timeMs + " seed=" + e.seed + " bike=" + e.bike);
-				hide();
+				int rank = save();
 				if (callback != null) callback.onSaved(rank);
+			}
+		});
+
+		againButton = new TextButton("RACE AGAIN", theme.primaryButtonStyle);
+		RempitUiTheme.attachMenuButtonSpring(againButton);
+		againButton.addListener(new ClickListener() {
+			@Override
+			public void clicked(InputEvent event, float x, float y) {
+				if (onClickSound != null) onClickSound.run();
+				save();
+				if (callback != null) callback.onRaceAgain();
 			}
 		});
 
@@ -119,6 +132,17 @@ public class RempitScoreSubmitDialog {
 		scrimRoot.add(card);
 	}
 
+	/** Saves the run under the typed name, closes the dialog and returns the rank. */
+	private int save() {
+		RempitLeaderboardStore.Entry e = pending.withName(nameTextField.getText());
+		int rank = RempitLeaderboardStore.addEntry(e);
+		Gdx.app.log("REMPIT_SCORE_SAVED", "rank=" + rank + " mode=" + e.mode + " circuit=" + e.circuit
+				+ " marks=" + e.marks + " time_ms=" + e.timeMs + " seed=" + e.seed + " bike=" + e.bike
+				+ " level=" + e.level);
+		hide();
+		return rank;
+	}
+
 	public void setOnClickSound(Runnable onClickSound) {
 		this.onClickSound = onClickSound;
 	}
@@ -128,16 +152,23 @@ public class RempitScoreSubmitDialog {
 		stage.addActor(scrimRoot);
 	}
 
-	/** Shows the dialog for a finished or quit run. The entry's name is replaced by the typed name. */
-	public void show(String heading, RempitLeaderboardStore.Entry run) {
+	/**
+	 * Shows the dialog for a finished or quit run. The entry's name is replaced by the typed name.
+	 * offerAgain adds Race Again, which also saves the run.
+	 */
+	public void show(String heading, RempitLeaderboardStore.Entry run, boolean offerAgain) {
 		this.pending = run;
+		this.offerAgain = offerAgain;
+		// Race Again is the main action when it is there.
+		saveButton.setStyle(offerAgain ? theme.buttonStyle : theme.primaryButtonStyle);
+		buildButtons();
 
 		headingLabel.setText((heading != null ? heading : "Save Highscore").toUpperCase(java.util.Locale.US));
 		String score = run.mode != ConfigHelper.GameMode.STUNTS
 				? (run.timeMs > 0 ? RempitLeaderboardStore.formatTime(run.timeMs) : "DNF")
 				: run.marks + " MARKS";
 		scoreLabel.setText(score);
-		summaryLabel.setText(run.mode.displayName + "  \u00b7  " + run.circuit.displayName + "  \u00b7  " + run.bike.displayName
+		summaryLabel.setText(ConfigHelper.modeLabel(run.mode, run.level) + "  \u00b7  " + run.circuit.displayName + "  \u00b7  " + run.bike.displayName
 				+ "\n" + RempitSeedCodes.name(run.seed) + "  " + RempitSeedCodes.format(run.seed));
 		nameTextField.setText(RempitLeaderboardStore.getLastPlayerName());
 		nameTextField.setCursorPosition(nameTextField.getText().length());
@@ -187,14 +218,11 @@ public class RempitScoreSubmitDialog {
 		float labelW = cardW * 0.32f;
 		float rowH = 48f * u;
 		float pad = 8f * u;
-		float halfW = (cardW - pad) * 0.5f;
 
 		theme.size(headingLabel, 20f);
 		scoreLabel.setFontScale(50f * u / (theme.heroFont.getLineHeight() / theme.heroFont.getScaleY()));
 		theme.size(summaryLabel, 15f);
 		theme.size(nameLabel, 15f);
-		theme.fit(skipButton, 17f, halfW);
-		theme.fit(saveButton, 18f, halfW);
 		scrimRoot.pad(safeTop, safeLeft, safeBottom, safeRight);
 
 		card.clearChildren();
@@ -208,8 +236,23 @@ public class RempitScoreSubmitDialog {
 		nameRow.add(nameTextField).width(cardW - labelW).height(rowH);
 		card.add(nameRow).colspan(2).padBottom(pad * 1.4f).row();
 
-		card.add(skipButton).width(halfW).height(rowH).padRight(pad);
-		card.add(saveButton).width(halfW).height(rowH).row();
+		buttonWidth = cardW;
+		buttonUnit = u;
+		buildButtons();
+		card.add(buttonRow).colspan(2).row();
 		card.pack();
+	}
+
+	private void buildButtons() {
+		if (buttonWidth <= 0f) return;
+		TextButton[] buttons = offerAgain ? new TextButton[] { skipButton, saveButton, againButton }
+				: new TextButton[] { skipButton, saveButton };
+		float pad = 8f * buttonUnit;
+		float w = (buttonWidth - pad * (buttons.length - 1)) / buttons.length;
+		buttonRow.clearChildren();
+		for (int i = 0; i < buttons.length; i++) {
+			theme.fit(buttons[i], 17f, w);
+			buttonRow.add(buttons[i]).width(w).height(48f * buttonUnit).padRight(i < buttons.length - 1 ? pad : 0f);
+		}
 	}
 }

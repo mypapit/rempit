@@ -27,12 +27,12 @@ public class MotomanGame extends Game {
 	private RaceSession netRace;
 	private final boolean startInBaselineMode;
 	private final boolean startInBulletVerifyMode;
-	private int genTrackSegmentsSeed = ConfigHelper.DEFAULT_TRACK_SEED;
 	private int lastRaceSeed = ConfigHelper.DEFAULT_TRACK_SEED;
 	private ConfigHelper.BikeClass lastRaceBike = ConfigHelper.BikeClass.SUPERBIKE_1000;
 	private CircuitPreset lastRaceCircuit = CircuitPreset.CLASSIC;
 	private net.mypapit.rempit.scenery.Scenery lastRaceScenery = net.mypapit.rempit.scenery.Scenery.STREET;
 	private ConfigHelper.GameMode lastRaceMode = ConfigHelper.GameMode.STUNTS;
+	private ConfigHelper.OutlawLevel lastOutlawLevel = ConfigHelper.OutlawLevel.NORMAL;
 
 	public MotomanGame() {
 		this(null, false, false, false, false, false, null, null);
@@ -243,6 +243,10 @@ public class MotomanGame extends Game {
 		return lastRaceCircuit;
 	}
 
+	public ConfigHelper.OutlawLevel getLastOutlawLevel() {
+		return lastOutlawLevel;
+	}
+
 	public ConfigHelper.GameMode getLastRaceMode() {
 		return lastRaceMode;
 	}
@@ -330,7 +334,7 @@ public class MotomanGame extends Game {
 		} else if (ConfigHelper.isUseCustomSeed()) {
 			seed = ConfigHelper.getTrackSeed();
 		} else {
-			seed = genTrackSegmentsSeed++;
+			seed = ConfigHelper.randomSeed();
 		}
 		lastRaceSeed = seed;
 		com.badlogic.gdx.Gdx.app.log("REMPIT_SEED", "seed=" + seed + " custom=" + (!deterministicHarness && ConfigHelper.isUseCustomSeed()));
@@ -339,6 +343,7 @@ public class MotomanGame extends Game {
 		// Harness runs keep the original look so device checks stay comparable.
 		lastRaceScenery = deterministicHarness ? net.mypapit.rempit.scenery.Scenery.STREET : ConfigHelper.getActiveScenery();
 		lastRaceMode = deterministicHarness ? ConfigHelper.GameMode.STUNTS : ConfigHelper.getGameMode();
+		lastOutlawLevel = ConfigHelper.getOutlawLevel();
 		return !deterministicHarness && lastRaceMode != ConfigHelper.GameMode.TIME
 				? circuit.createStuntGenerator(seed) : circuit.createGenerator(seed);
 	}

@@ -26,11 +26,17 @@ final class OutlawRace {
 		}
 	}
 
-	final Rival[] grid = {
-		new Rival(-7, .94f, 3), // police
-		new Rival(12, .81f, 4),
-		new Rival(-23, .79f, 5)
-	};
+	/** Share of the top speed each rival aims for: police, Jebat, Kilat. Easy is the tuning from before levels existed. */
+	private static final float[][] PACE = {{.94f,.81f,.79f}, {.95f,.90f,.86f}, {.98f,.95f,.92f}};
+	/** Extra pace for a rival that is far behind the player. */
+	private static final float[] CATCH_UP = {.1f,.05f,.08f};
+	/** Pace given up by a rival that is far ahead of the player. */
+	private static final float[] EASE_OFF = {.19f,.19f,.12f};
+	/** How much rivals slow for bends. Easy rivals brake so much that they are no match on twisty circuits. */
+	private static final float[] BEND_CARE = {1.35f,.25f,.1f};
+
+	final Rival[] grid;
+	private final float catchUp, easeOff, bendCare;
 	/** Rivals keep this far to the side of the player when they share a lane. */
 	private static final float CLEARANCE = 5;
 	private static final float SHIFT_SPEED = 10;
@@ -42,7 +48,16 @@ final class OutlawRace {
 	private boolean done;
 	int place;
 
-	OutlawRace(List<TrackSegment> road, float scale, ConfigHelper.BikeClass bike) {
+	OutlawRace(List<TrackSegment> road, float scale, ConfigHelper.BikeClass bike, ConfigHelper.OutlawLevel level) {
+		float[] pace = PACE[level.ordinal()];
+		grid = new Rival[]{
+			new Rival(-7, pace[0], 3), // police
+			new Rival(12, pace[1], 4),
+			new Rival(-23, pace[2], 5)
+		};
+		catchUp = CATCH_UP[level.ordinal()];
+		easeOff = EASE_OFF[level.ordinal()];
+		bendCare = BEND_CARE[level.ordinal()];
 		int n = road.size();
 		// One extra point closes the last segment, so rivals can roll on past the line.
 		x = new float[n+1];
@@ -129,8 +144,8 @@ final class OutlawRace {
 				float curve = Math.max(Math.abs(bend[i+1]),Math.abs(bend[i])*.6f);
 				if (i+2 < bend.length) curve = Math.max(curve,.55f*Math.abs(bend[i+2]));
 				float gap = player-r.distance;
-				float chase = Math.max(-.19f,Math.min(.1f,gap/1200));
-				float target = maxSpeed*(r.pace+chase)/(1+curve*1.35f);
+				float chase = Math.max(-easeOff,Math.min(catchUp,gap/1200));
+				float target = maxSpeed*(r.pace+chase)/(1+curve*bendCare);
 				r.throttle = target > r.speed-maxSpeed*.02f;
 				r.speed += Math.max(-dt*maxSpeed, Math.min(target-r.speed,dt*acceleration*(r.pace+.055f)));
 				r.distance += dt*r.speed;

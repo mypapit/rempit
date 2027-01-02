@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 
 import net.mypapit.rempit.ConfigHelper.BikeClass;
 import net.mypapit.rempit.ConfigHelper.GameMode;
+import net.mypapit.rempit.ConfigHelper.OutlawLevel;
 import net.mypapit.rempit.RempitLeaderboardStore.Entry;
 import net.mypapit.rempit.track.CircuitPreset;
 
@@ -161,5 +162,54 @@ class RempitLeaderboardStoreTest {
 		assertEquals("B", list.get(0).name);
 		assertEquals(2, list.get(list.size()-1).marks);
 		assertEquals(0, RempitLeaderboardStore.getPersonalBestMs(CircuitPreset.CITY, BikeClass.SPORT_250, 100));
+	}
+
+	private static Entry outlaw(String name, int place, int ms, OutlawLevel level) {
+		return new Entry(name, place, 100, BikeClass.SPORT_250, GameMode.OUTLAW, CircuitPreset.CITY, ms, level);
+	}
+
+	@Test
+	void eachOutlawLevelHasItsOwnTable() {
+		for (int i = 0; i < 10; i++) RempitLeaderboardStore.addEntry(outlaw("E" + i, 1, 40_000 + i, OutlawLevel.EASY));
+		assertEquals(1, RempitLeaderboardStore.addEntry(outlaw("H", 4, 90_000, OutlawLevel.HARD)));
+		var hard = RempitLeaderboardStore.query(GameMode.OUTLAW, OutlawLevel.HARD, CircuitPreset.CITY, null, null);
+		assertEquals(1, hard.size());
+		assertEquals("H", hard.get(0).name);
+		assertEquals(OutlawLevel.HARD, hard.get(0).level);
+		assertEquals(10, RempitLeaderboardStore.query(GameMode.OUTLAW, OutlawLevel.EASY, CircuitPreset.CITY, null, null).size());
+		assertTrue(RempitLeaderboardStore.query(GameMode.OUTLAW, OutlawLevel.NORMAL, CircuitPreset.CITY, null, null).isEmpty());
+	}
+
+	@Test
+	void outlawRunsSavedBeforeLevelsCountAsEasy() {
+		Entry old = RempitLeaderboardStore.decodeEntry("2|OUTLAW|CITY|SPORT_250|100|1|50000|Ali");
+		assertEquals(OutlawLevel.EASY, old.level);
+		Entry hard = RempitLeaderboardStore.decodeEntry(RempitLeaderboardStore.encodeEntry(outlaw("Siti", 2, 61_000, OutlawLevel.HARD)));
+		assertEquals(OutlawLevel.HARD, hard.level);
+		assertEquals("Siti", hard.name);
+		assertEquals(61_000, hard.timeMs);
+		assertNull(RempitLeaderboardStore.decodeEntry("3|BRUTAL|OUTLAW|CITY|SPORT_250|100|1|50000|Ali"));
+		assertNull(RempitLeaderboardStore.decodeEntry("3|HARD"));
+		assertNull(time("A", 90_000, BikeClass.SPORT_250, 7).level);
+	}
+
+	@Test
+	void personalBestIsKeptForARunThatIsNotSaved() {
+		RempitLeaderboardStore.recordPersonalBest(time("A", 80_000, BikeClass.SPORT_250, 7));
+		RempitLeaderboardStore.recordPersonalBest(time("A", 85_000, BikeClass.SPORT_250, 7));
+		RempitLeaderboardStore.recordPersonalBest(outlaw("A", 1, 10_000, OutlawLevel.EASY));
+		assertEquals(80_000, RempitLeaderboardStore.getPersonalBestMs(CircuitPreset.TOUGE, BikeClass.SPORT_250, 7));
+		assertEquals(0, RempitLeaderboardStore.getPersonalBestMs(CircuitPreset.CITY, BikeClass.SPORT_250, 100));
+		assertTrue(RempitLeaderboardStore.getEntries().isEmpty());
+	}
+
+	@Test
+	void storeHoldsEveryFullTable() {
+		int seed = 1;
+		for (CircuitPreset circuit : CircuitPreset.values()) for (BikeClass bike : BikeClass.values())
+			for (GameMode mode : GameMode.values()) for (OutlawLevel level : OutlawLevel.values())
+				for (int i = 0; i < 10 && (mode == GameMode.OUTLAW || level == OutlawLevel.EASY); i++)
+					RempitLeaderboardStore.addEntry(new Entry("A", 1, seed++, bike, mode, circuit, 50_000, level));
+		assertEquals(6 * 3 * 5 * 10, RempitLeaderboardStore.getEntries().size());
 	}
 }

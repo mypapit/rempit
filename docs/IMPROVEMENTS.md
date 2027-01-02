@@ -10,6 +10,8 @@ This is a list of ideas for future work on Rempit! (`net.mypapit.rempit`). Each 
 - Track generation: any track code now loads in under a second; seeds that used to stall for about a minute no longer do.
 - Stunt combos: stunts chained within 2.5 s build a multiplier, and crashing with an open combo loses it.
 - Time Attack: a timed mode with a 3 s crash penalty and a personal best per track code.
+- Race Again: one tap on the results dialog saves the run and restarts the same track.
+- Outlaw levels: Easy, Normal and Hard rivals with separate highscores (`OutlawRace`).
 - Ghost replay: in Time Attack, a translucent bike replays your best run on the same circuit, bike and track code.
 - Kapcai 125 model: a dedicated step-through underbone model with its own livery, exhaust smoke and right-side backfire.
 - Engine sounds: throttle-dependent low, high-rev and overrun loops for every bike (`tools/audio/synth_engines.py`), plus turbo whine and blow-off on the Sport 250 and Superbike 1000.

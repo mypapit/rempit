@@ -201,7 +201,8 @@ public class MotomanGameScreen implements Screen {
 	private final Image mapPanel, dashPanel, resultPanel;
 	private final RideHints hints;
 	private int lastMarks = -1, lastPercentage = -1, lastClock = -1;
-	private final String scoreSuffix, personalBestText;
+	private final String scoreSuffix;
+	private String personalBestText;
 	private final Label stuntEventLabel;
 	private final RempitHudGauges.TachBar tachBar;
 	private final RempitHudGauges.ComboMeter comboMeter;
@@ -215,7 +216,7 @@ public class MotomanGameScreen implements Screen {
 	private float patrolClock = 0f;
 	private static final String[] POSITIONS = {"", "1ST", "2ND", "3RD", "4TH"};
 	private final net.mypapit.rempit.track.CircuitPreset raceCircuit;
-	private final int personalBestMs;
+	private int personalBestMs;
 	/** Time Attack ghost: best saved run for this track, circuit and bike (null if none). */
 	private net.mypapit.rempit.ghost.GhostTrack savedGhost;
 	private final net.mypapit.rempit.ghost.GhostRecorder ghostRecorder = new net.mypapit.rempit.ghost.GhostRecorder();
@@ -278,13 +279,8 @@ public class MotomanGameScreen implements Screen {
 		this.raceMode = game.getLastRaceMode();
 		this.raceCircuit = game.getLastRaceCircuit();
 		SceneryManager.apply(game.getLastRaceScenery());
-		this.personalBestMs = raceMode == ConfigHelper.GameMode.TIME
-				? RempitLeaderboardStore.getPersonalBestMs(raceCircuit, game.getLastRaceBike(), game.getLastRaceSeed())
-				: 0;
 		boolean anyHarness = baselineRun || bulletVerifyRun || stuntVerifyRun || visualVerifyRun || audioVerifyRun;
-		this.savedGhost = (raceMode == ConfigHelper.GameMode.TIME && !anyHarness)
-				? net.mypapit.rempit.ghost.GhostStore.load(raceCircuit, game.getLastRaceBike(), game.getLastRaceSeed())
-				: null;
+		loadRecords(!anyHarness);
 		this.uiHelper = new MotorcycleUIHelper();
 		rideControls = ConfigHelper.getMotorcycleControlMode();
 		uiHelper.setCalibration(ConfigHelper.usesTilt(rideControls) ? ConfigHelper.tilt() : TiltCalibration.DEFAULT);
@@ -299,7 +295,6 @@ public class MotomanGameScreen implements Screen {
 		resultPanel = panel();
 		float factor = game.getLastRaceBike().scoreMultiplier;
 		scoreSuffix = factor < 1 ? "  ·  " + factor + "x" : "";
-		personalBestText = personalBestMs > 0 ? "PB  " + RempitLeaderboardStore.formatTime(personalBestMs) : "TIME ATTACK";
 		hints = anyHarness || duel != null ? null : new RideHints(rideControls);
 		strengthLabel = new Label("RIDER", uiTheme.accentStyle);
 		strengthLabel.setAlignment(Align.left);
@@ -460,7 +455,7 @@ public class MotomanGameScreen implements Screen {
 				game.getAudioEngine().playUiClick();
 				pauseCard.setVisible(false);
 				motorcycle.bankCombo();
-				scoreSubmitDialog.show("Save Highscore", buildRunEntry(false));
+				scoreSubmitDialog.show("Save Highscore", buildRunEntry(false), false);
 			}
 		});
 		titleButton = new TextButton("Title Screen", uiTheme.chipButtonStyle);
@@ -504,7 +499,7 @@ public class MotomanGameScreen implements Screen {
 		skyBox = new SkyBox();
 		track = new Track(trackData, ConfigHelper.getTrackDecorationQuota());
 		outlaw = raceMode == ConfigHelper.GameMode.OUTLAW && duel == null
-				? new OutlawRace(trackData.trackSegments, Track.getTrackScaleFactor(), game.getLastRaceBike()) : null;
+				? new OutlawRace(trackData.trackSegments, Track.getTrackScaleFactor(), game.getLastRaceBike(), game.getLastOutlawLevel()) : null;
 		patrolKit = outlaw == null ? null : new PatrolKit();
 		rivalSfx = outlaw == null ? null : new RivalSFX(game.getAudioEngine());
 		bulletWorld = new BulletRaceWorld(track);
@@ -564,7 +559,7 @@ public class MotomanGameScreen implements Screen {
 				tag.setTouchable(Touchable.disabled);
 				ui.addActor(tag);
 			}
-			modeLabel.setText("OUTLAW");
+			modeLabel.setText(ConfigHelper.modeLabel(raceMode, game.getLastOutlawLevel()).toUpperCase(java.util.Locale.US));
 		}
 		if (duel != null) {
 			rivalTag = new Label(duel.peerName(), toast);
@@ -587,6 +582,13 @@ public class MotomanGameScreen implements Screen {
 			public void onSaved(int rank) {
 				scoreSubmitPending = false;
 				game.returnToTitleAndShowLeaderboard(rank);
+			}
+
+			@Override
+			public void onRaceAgain() {
+				// The run just finished may have set the time and ghost to beat.
+				loadRecords(true);
+				restartTrack();
 			}
 
 			@Override
@@ -635,6 +637,21 @@ public class MotomanGameScreen implements Screen {
 		tile.dispose();
 		backgroundObjs.dispose();
 		bgMusic.dispose();
+	}
+
+	/** Reads the time and ghost to beat on this track. */
+	private void loadRecords(boolean withGhost) {
+		personalBestMs = 0;
+		savedGhost = null;
+		if (raceMode == ConfigHelper.GameMode.TIME) {
+			personalBestMs = RempitLeaderboardStore.getPersonalBestMs(raceCircuit, game.getLastRaceBike(), game.getLastRaceSeed());
+			if (withGhost)
+				savedGhost = net.mypapit.rempit.ghost.GhostStore.load(raceCircuit, game.getLastRaceBike(), game.getLastRaceSeed());
+			// Older versions kept the ghost of a skipped run but not its time.
+			int ghostMs = savedGhost != null ? savedGhost.getFinishMs() : 0;
+			if (ghostMs > 0 && (personalBestMs <= 0 || ghostMs < personalBestMs)) personalBestMs = ghostMs;
+		}
+		personalBestText = personalBestMs > 0 ? "PB  " + RempitLeaderboardStore.formatTime(personalBestMs) : "TIME ATTACK";
 	}
 
 	private void createMotorcycleControlUIAndMeter() {
@@ -1004,7 +1021,7 @@ public class MotomanGameScreen implements Screen {
 		if (outlaw != null) marks = outlaw.place;
 		int timeMs = finished ? Math.round(gameTimeUsed * 1000f) : 0;
 		return new RempitLeaderboardStore.Entry(RempitLeaderboardStore.getLastPlayerName(), marks,
-				game.getLastRaceSeed(), motorcycle.getBikeClass(), raceMode, raceCircuit, timeMs);
+				game.getLastRaceSeed(), motorcycle.getBikeClass(), raceMode, raceCircuit, timeMs, game.getLastOutlawLevel());
 	}
 
 	private void updateStuntHud(float dt) {
@@ -1101,7 +1118,8 @@ public class MotomanGameScreen implements Screen {
 		}
 		pauseOverlay.setVisible(true);
 		pauseCard.setVisible(true);
-		pauseTitleLabel.setText((duel != null ? "THE RACE GOES ON\nVS " + duel.peerName() : "PAUSED\n" + raceMode.displayName) + "  /  " + raceCircuit.displayName
+		pauseTitleLabel.setText((duel != null ? "THE RACE GOES ON\nVS " + duel.peerName()
+				: "PAUSED\n" + ConfigHelper.modeLabel(raceMode, game.getLastOutlawLevel())) + "  /  " + raceCircuit.displayName
 				+ "\n" + motorcycle.getBikeClass().displayName + "  /  " + RempitSeedCodes.name(game.getLastRaceSeed()));
 		pauseTitleLabel.setAlignment(Align.center);
 		settingsDialog.hide();
@@ -1306,12 +1324,13 @@ public class MotomanGameScreen implements Screen {
 				motorcycle.sfx.gamePause();
 				bgMusic.gamePause();
 				RempitLeaderboardStore.Entry run = buildRunEntry(true);
+				RempitLeaderboardStore.recordPersonalBest(run);
 				String heading = "Race Complete!";
 				if (outlaw != null) heading = gameWined ? "Outlaw Victory!" : "Outlaw  /  " + POSITIONS[outlaw.place];
 				if (raceMode == ConfigHelper.GameMode.TIME && (personalBestMs <= 0 || run.timeMs < personalBestMs)) {
 					heading = personalBestMs <= 0 ? "Track Record Set!" : "New Personal Best!";
 				}
-				scoreSubmitDialog.show(heading, run);
+				scoreSubmitDialog.show(heading, run, true);
 			}
 		}
 		if (!motorcycleStandBy &&

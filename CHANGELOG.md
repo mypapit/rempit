@@ -1,5 +1,19 @@
 # Rempit! changelog
 
+## Unreleased
+
+### Racing again
+
+- Added Race Again to the results dialog. It saves the run and restarts the same track at once, with the new personal best and ghost to beat.
+- Time Attack keeps your personal best even when you skip saving the highscore. Before, only the ghost was kept.
+- "New track every race" now picks a random code. It used to repeat the same sequence of tracks each time the game was started.
+
+### Outlaw
+
+- Added Easy, Normal and Hard rivals, chosen with the Rivals button in Race Setup. Normal is the default. Easy rides as the rivals did before.
+- Jebat and Kilat now press a fast rider on Normal and Hard.
+- Each level has its own highscores. Results saved before this version are listed under Outlaw Easy.
+
 ## 1.0.6 (version code 6) — 24 December 2026
 
 ### Multiplayer

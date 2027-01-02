@@ -27,6 +27,7 @@ import com.badlogic.gdx.utils.Align;
 
 import net.mypapit.rempit.ConfigHelper.BikeClass;
 import net.mypapit.rempit.ConfigHelper.GameMode;
+import net.mypapit.rempit.ConfigHelper.OutlawLevel;
 import net.mypapit.rempit.ConfigHelper.RideTime;
 import net.mypapit.rempit.scenery.Scenery;
 import net.mypapit.rempit.track.CircuitPreset;
@@ -69,6 +70,9 @@ public class RempitTitleMenu {
 	private final TextButton settingsButton;
 	private final TextButton rideTimeButton;
 	private final TextButton clothesButton;
+	/** Takes the place of the panel heading while Outlaw is selected. */
+	private final TextButton levelButton;
+	private Table headingSlot;
 
 	private final Label setupHeading;
 	private final Selector modeSelector;
@@ -161,6 +165,19 @@ public class RempitTitleMenu {
 			public void clicked(InputEvent event, float x, float y) {
 				listener.onClick();
 				listener.onClothes();
+			}
+		});
+
+		levelButton = new TextButton("", theme.chipButtonStyle);
+		RempitUiTheme.attachMenuButtonSpring(levelButton);
+		levelButton.addListener(new ClickListener() {
+			@Override
+			public void clicked(InputEvent event, float x, float y) {
+				listener.onClick();
+				OutlawLevel[] all = OutlawLevel.values();
+				ConfigHelper.setOutlawLevel(all[(ConfigHelper.getOutlawLevel().ordinal() + 1) % all.length]);
+				refresh();
+				listener.onSelectionChanged(false);
 			}
 		});
 
@@ -410,7 +427,19 @@ public class RempitTitleMenu {
 		}
 
 		rideTimeButton.setText(ConfigHelper.getRideTime() == RideTime.DAY ? "DAY RIDE" : "NIGHT RIDE");
-		if (innerWidth > 0f) fitText();
+		levelButton.setText("RIVALS: " + ConfigHelper.getOutlawLevel().displayName.toUpperCase(Locale.US));
+		if (innerWidth > 0f) {
+			fillHeadingSlot();
+			fitText();
+		}
+	}
+
+	private void fillHeadingSlot() {
+		headingSlot.clearChildren();
+		headingSlot.left();
+		if (ConfigHelper.getGameMode() == GameMode.OUTLAW)
+			headingSlot.add(levelButton).width(innerWidth * 0.34f).height(RempitUiTheme.TOUCH * unit);
+		else headingSlot.add(setupHeading).left();
 	}
 
 	/** Sizes below are menu units; see {@link RempitUiTheme#menuUnit}. */
@@ -469,7 +498,9 @@ public class RempitTitleMenu {
 		float side = 8f * u + RempitUiTheme.PANEL_GLOW;
 		innerWidth = panelW - 2f * side;
 		Table heading = new Table();
-		heading.add(setupHeading).expandX().left();
+		headingSlot = new Table();
+		fillHeadingSlot();
+		heading.add(headingSlot).expandX().left();
 		heading.add(clothesButton).width(innerWidth * 0.30f).height(touch).padRight(pad);
 		heading.add(rideTimeButton).width(innerWidth * 0.32f).height(touch);
 
@@ -518,6 +549,7 @@ public class RempitTitleMenu {
 		theme.fit(multiplayerButton, 15f, halfW);
 		theme.fit(settingsButton, 15f, halfW);
 		theme.size(setupHeading, 18f);
+		theme.fit(levelButton, 15f, innerWidth * 0.34f);
 		theme.fit(clothesButton, 15f, innerWidth * 0.30f);
 		theme.fit(rideTimeButton, 15f, innerWidth * 0.32f);
 		theme.size(trackCaption, 12f);

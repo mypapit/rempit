@@ -23,6 +23,7 @@ import com.badlogic.gdx.utils.Align;
 
 import net.mypapit.rempit.ConfigHelper.BikeClass;
 import net.mypapit.rempit.ConfigHelper.GameMode;
+import net.mypapit.rempit.ConfigHelper.OutlawLevel;
 import net.mypapit.rempit.RempitLeaderboardStore.Entry;
 import net.mypapit.rempit.RempitUiTheme.SpringState;
 import net.mypapit.rempit.track.CircuitPreset;
@@ -59,6 +60,7 @@ public class RempitLeaderboardDialog {
 	private float lastSafeLeft, lastSafeTop, lastSafeRight, lastSafeBottom;
 
 	private GameMode filterMode = GameMode.STUNTS;
+	private OutlawLevel filterLevel = OutlawLevel.NORMAL;
 	private CircuitPreset filterCircuit = CircuitPreset.CLASSIC;
 	/** Null shows all bikes merged. */
 	private BikeClass filterBike = null;
@@ -86,8 +88,14 @@ public class RempitLeaderboardDialog {
 		headingLabel.setAlignment(Align.center);
 
 		modeFilter = filter("MODE", dir -> {
-			GameMode[] all = GameMode.values();
-			filterMode = all[Math.floorMod(filterMode.ordinal() + dir, all.length)];
+			// The modes in enum order, with Outlaw last and once for each level.
+			GameMode[] modes = GameMode.values();
+			OutlawLevel[] levels = OutlawLevel.values();
+			int outlaw = GameMode.OUTLAW.ordinal();
+			int now = filterMode == GameMode.OUTLAW ? outlaw + filterLevel.ordinal() : filterMode.ordinal();
+			int next = Math.floorMod(now + dir, outlaw + levels.length);
+			filterMode = modes[Math.min(next, outlaw)];
+			if (next >= outlaw) filterLevel = levels[next - outlaw];
 		});
 		circuitFilter = filter("CIRCUIT", dir -> {
 			CircuitPreset[] all = CircuitPreset.values();
@@ -139,6 +147,7 @@ public class RempitLeaderboardDialog {
 	public void show(int highlightRank) {
 		this.highlightedRank = highlightRank;
 		filterMode = ConfigHelper.getGameMode();
+		filterLevel = ConfigHelper.getOutlawLevel();
 		filterCircuit = ConfigHelper.getCircuit();
 		filterBike = highlightRank > 0 ? ConfigHelper.getBikeClass() : null;
 		rebuild();
@@ -203,9 +212,9 @@ public class RempitLeaderboardDialog {
 			cell(headerTable, headers[i], widths[i], 13f, theme.menuAccentStyle);
 		}
 
-		List<Entry> entries = RempitLeaderboardStore.query(filterMode, filterCircuit, filterBike, null);
+		List<Entry> entries = RempitLeaderboardStore.query(filterMode, filterLevel, filterCircuit, filterBike, null);
 		if (entries.isEmpty()) {
-			Label empty = new Label(outlaw ? "Finish an Outlaw race to set the first record!" : time
+			Label empty = new Label(outlaw ? "Finish an " + ConfigHelper.modeLabel(filterMode, filterLevel) + " race to set the first record!" : time
 					? "No times yet. Finish a Time Attack run to set the first record!"
 					: "No marks yet. Pull some stunts and set the first record!", theme.menuAccentStyle);
 			empty.setAlignment(Align.center);
@@ -271,7 +280,7 @@ public class RempitLeaderboardDialog {
 		float pad = 6f * u;
 		scrimRoot.pad(safeTop, safeLeft, safeBottom, safeRight);
 
-		modeFilter.setValue(filterMode.displayName.toUpperCase(Locale.US), "", RempitTitleMenu.colorFor(filterMode));
+		modeFilter.setValue(ConfigHelper.modeLabel(filterMode, filterLevel).toUpperCase(Locale.US), "", RempitTitleMenu.colorFor(filterMode));
 		circuitFilter.setValue(filterCircuit.displayName.toUpperCase(Locale.US), "",
 				RempitTitleMenu.colorFor(filterCircuit));
 		bikeFilter.setValue(filterBike == null ? "ALL BIKES" : filterBike.displayName.toUpperCase(Locale.US), "",
